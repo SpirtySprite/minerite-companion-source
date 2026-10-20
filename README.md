@@ -4,6 +4,10 @@ Mod client Fabric pour Minecraft **26.2**, avec Java **25** et Fabric Loader **0
 
 Minerite Companion rassemble le suivi du minage, les objectifs d’évolution, le calculateur de fabrication, le wiki intégré et les interfaces personnalisées du serveur. Il propose aussi un HUD déplaçable, des thèmes et dispositions, des boutons d’inventaire configurables, un catalogue de recettes, le zoom et un aperçu interactif des shulkers.
 
+## Fonctionnalités
+
+Consultez le [guide complet de la première version stable](FEATURES.md) : minage, recettes, wiki, menus serveur, inventaire, HUD, apparence, thèmes et raccourcis. Il explique aussi les données utilisées, les mises à jour et les limites connues.
+
 ## Installation
 
 Téléchargez le fichier `minerite-companion-<version>+26.2.jar` depuis les [versions publiées](https://github.com/SpirtySprite/minerite-companion/releases), puis placez-le dans le dossier `mods` de votre instance Fabric. Installez également Fabric API pour Minecraft 26.2. Cosmetica est inclus dans le mod.
