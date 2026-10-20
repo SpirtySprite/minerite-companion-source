@@ -52,6 +52,10 @@
         {
           "file": "modules",
           "caption": "Le hub des modules avec le pack Minerite chargé"
+        },
+        {
+          "file": "jeu",
+          "caption": "Le HUD en jeu : objectifs de la pioche, session de minage, compteurs, statut du joueur et objectif de fabrication"
         }
       ]
     },
@@ -81,7 +85,11 @@
         },
         {
           "file": "inventaire",
-          "caption": "L’inventaire dans le lobby, ses boutons à gauche et le catalogue de recettes à droite"
+          "caption": "L’inventaire sur Minerite, les commandes à gauche et les recettes du serveur à droite"
+        },
+        {
+          "file": "craft",
+          "caption": "L’établi /craft : recherche par rareté et aperçu des ingrédients d’un lingot primordial ; les matériaux manquants empêchent le remplissage"
         }
       ]
     },
@@ -129,7 +137,16 @@
         "Les achats et sélecteurs de quantité ont leurs propres présentations. Les boutons déclenchent les actions du vrai menu serveur : le mod ne remplace pas ses règles, prix, délais ou confirmations.",
         "F6 permet de retrouver le menu d’origine et F8 de choisir une présentation dans les menus concernés. Les interfaces du serveur peuvent être désactivées globalement ou par catégorie."
       ],
-      "images": []
+      "images": [
+        {
+          "file": "ah",
+          "caption": "L’hôtel des ventes : annonces collectées sur plusieurs pages, prix et détails du vendeur"
+        },
+        {
+          "file": "prestige",
+          "caption": "Le menu Prestige affiche le prix, les conditions remplies ou manquantes et les changements annoncés par le serveur"
+        }
+      ]
     },
     {
       "id": "inventaire",
@@ -151,7 +168,7 @@
       "images": [
         {
           "file": "inventaire",
-          "caption": "L’inventaire dans le lobby, ses boutons à gauche et le catalogue de recettes à droite"
+          "caption": "L’inventaire sur Minerite, les commandes à gauche et les recettes du serveur à droite"
         }
       ]
     },
