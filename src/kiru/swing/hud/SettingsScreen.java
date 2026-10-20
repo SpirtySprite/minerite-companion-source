@@ -16,7 +16,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
- 
+
 public abstract class SettingsScreen extends Screen {
     protected MenuGeometry menu;
     private final String subtitle;

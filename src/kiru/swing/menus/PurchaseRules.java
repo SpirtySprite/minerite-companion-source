@@ -2,7 +2,7 @@ package kiru.swing.menus;
 
 import java.util.List;
 
- 
+
 public final class PurchaseRules {
     public record Cell(int slot,String item,String name,List<String> lore){}
     public record Controls(Cell product,Cell confirm,Cell cancel,List<Cell> amounts,List<Cell> extras,boolean quantity){}

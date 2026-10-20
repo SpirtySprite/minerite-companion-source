@@ -3,7 +3,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.HashMap;
 
- 
+
 public final class UiMotion {
     private static final Map<Object,Map<String,MotionCurve>> values=new WeakHashMap<>();
     private UiMotion(){}

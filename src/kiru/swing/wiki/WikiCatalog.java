@@ -5,7 +5,7 @@ import java.io.Reader;
 import java.text.Normalizer;
 import java.util.*;
 
- 
+
 public final class WikiCatalog {
     public record Section(String title,List<String> lines){}
     public record Entry(String id,String category,String title,String subtitle,List<Section> sections,String source,String target,String world){
@@ -45,7 +45,7 @@ public final class WikiCatalog {
         String text=normalize(line).replace("lingot(s)","lingot").replace("lingots","lingot");
         String kind=text.contains("pioche")?"pioches":text.contains("lingot")?"recettes":"";
         if(kind.isEmpty())return null;
-        
+
         return entries.stream().filter(e->e.category.equals(kind)).sorted(Comparator.comparingInt((Entry e)->e.title.length()).reversed())
             .filter(e->{String name=normalize(e.title);if(text.contains(name))return true;
                 if(!kind.equals("recettes"))return false;

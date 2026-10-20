@@ -3,7 +3,7 @@ package kiru.swing.modules;
 import kiru.swing.hud.SettingsScreen;
 import net.minecraft.client.gui.screens.Screen;
 
- 
+
 public final class CompanionGuideScreen extends SettingsScreen {
     private final Screen parent;
     public CompanionGuideScreen(Screen parent){super("Guide du Companion","Retrouvez les outils, leurs réglages et les raccourcis");this.parent=parent;}

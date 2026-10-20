@@ -2,7 +2,7 @@ package kiru.swing.hud;
 import java.util.*;
 public final class CrosshairGeometry {
     public record Rect(int x,int y,int w,int h){}
-     
+
     public static List<Rect> parts(CrosshairSettings.Style s){
         int t=s.thickness*2,g=s.gap*2,l=s.length*2;var parts=new ArrayList<Rect>();
         switch(s.shape){

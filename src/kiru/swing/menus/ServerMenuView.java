@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 
- 
+
 public final class ServerMenuView {
     @FunctionalInterface public interface Click {void click(Slot slot,int index,int button,ContainerInput type);}
     private record Hit(int x,int y,int w,int h,Runnable action,Slot slot){
@@ -73,10 +73,10 @@ public final class ServerMenuView {
     public boolean choosing(){return choosing;}
     public boolean key(int key){
         if(key==297&&ServerMenus.eligible()&&menu.getCarried().isEmpty()){
-            kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());original=false;choosing=!choosing;search.setFocused(false);return true; 
+            kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());original=false;choosing=!choosing;search.setFocused(false);return true;
         }
         if(!active())return false;
-        if(key==295){AuctionBrowser.close();original=true;search.setFocused(false);return true;} 
+        if(key==295){AuctionBrowser.close();original=true;search.setFocused(false);return true;}
         if(key==256&&search.isFocused()){search.setFocused(false);return true;}
         if(!search.isFocused()&&(key==266||key==267)){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());page+=key==266?-1:1;return true;}
         return false;
@@ -108,7 +108,7 @@ public final class ServerMenuView {
         }
         if(auctionBrowser!=null){AuctionBrowser.close();auctionBrowser=null;}
 
-        
+
         if(slot.index>=0&&slot.index<menu.getRowCount()*9&&menu.slots.get(slot.index)==slot&&!slot.getItem().isEmpty()){
             selected=slot.index;detailScroll=0;
             var target=MenuRules.title(slot.getItem().getHoverName().getString());
@@ -238,7 +238,7 @@ public final class ServerMenuView {
         for(int i=0;i<menu.getRowCount()*9;i++){
             Slot slot=menu.slots.get(i);ItemStack item=slot.getItem();if(item.isEmpty())continue;
             String name=item.getHoverName().getString();
-            
+
             boolean listing=kind.auction()&&MenuRules.auctionListing(i,menu.getRowCount());
             if(listing&&auctionBrowser!=null)continue;
             if(auctionBrowser!=null&&MenuRules.auctionControl(i,menu.getRowCount())&&AuctionRules.direction(name)!=0)continue;
@@ -343,7 +343,7 @@ public final class ServerMenuView {
         if(kiru.swing.ui.UiOptions.current.cardStyle!=kiru.swing.ui.SurfaceStyle.TEXT)UiTheme.rounded(g,x+10,y+10,32,32,0xFF181818);
         upgradeIcon(g,main,x+14,y+14,24);
         styled(g,main.getItem().getHoverName(),x+52,y+12,w-66,1f);
-        
+
         hover(g,main,over,mx,my);
         int bw=Math.min(270,w-66),by=y+h-29;
         upgradeButton(g,action,main.getItem(),x+52,by,bw,22,UpgradeRules.label(state),UpgradeRules.maxed(state),mx,my);
@@ -363,7 +363,7 @@ public final class ServerMenuView {
         if(!upgradeSprite.isEmpty())kiru.swing.hud.ServerIcons.draw(g,upgradeSprite,x+5,y+(h-16)/2,16);else item(g,icon,x+5,y+(h-16)/2,1);
         float scale=Math.min(.8f,(w-32f)/Math.max(1,mc.font.width(label)));
         UiTheme.menuTitle(g,mc.font,label,x+27,y+(h-(int)(9*scale))/2,scale,disabled?UiTheme.MUTED:UiTheme.TEXT);
-        
+
         var expected=purchaseCell(action);
         if(!disabled)hits.add(new Hit(x,y,w,h,()->{if(purchaseCell(action).equals(expected))activate(action);},action));
         if(over){hover(g,action,true,mx,my);g.setTooltipForNextFrame(mc.font,action.getItem(),mx,my);}

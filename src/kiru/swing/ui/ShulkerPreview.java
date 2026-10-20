@@ -11,7 +11,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.lwjgl.glfw.GLFW;
 
- 
+
 public final class ShulkerPreview {
     private static final HoldPreviewSession session=new HoldPreviewSession();
     private static Screen offeredScreen;private static ItemStack offered=ItemStack.EMPTY,source=ItemStack.EMPTY;
@@ -40,7 +40,7 @@ public final class ShulkerPreview {
     private static int sh(){return Minecraft.getInstance().getWindow().getGuiScaledHeight();}
     private static void warp(double gx,double gy){
         var mc=Minecraft.getInstance();var window=mc.getWindow();
-        
+
         double rawX=gx*Math.max(1,window.getScreenWidth())/Math.max(1,sw()),rawY=gy*Math.max(1,window.getScreenHeight())/Math.max(1,sh());
         var access=(kiru.swing.mixin.PreviewMouseAccessor)mc.mouseHandler;access.companion$previewX(rawX);access.companion$previewY(rawY);
         mc.mouseHandler.setIgnoreFirstMove();GLFW.glfwSetCursorPos(window.handle(),rawX,rawY);

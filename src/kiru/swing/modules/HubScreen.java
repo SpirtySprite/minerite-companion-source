@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
- 
+
 public final class HubScreen extends Screen {
     private record Module(String id, String name, String description, String category, Item icon,
             String stateLabel, BooleanSupplier enabled, Runnable toggle, Runnable editor) {

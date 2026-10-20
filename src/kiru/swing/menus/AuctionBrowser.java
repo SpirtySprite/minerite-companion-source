@@ -9,7 +9,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
- 
+
 public final class AuctionBrowser {
     private record Listing(int page,int source,Slot snapshot,String text) {}
     private String filteredQuery;
@@ -62,11 +62,11 @@ public final class AuctionBrowser {
         Listing listing=listings.get(slot.index);
         if(listing==null||!AuctionListingIdentity.matches(slot.getItem(),listing.snapshot.getItem())){notice="Annonce actualis\u00e9e. S\u00e9lectionnez-la de nouveau.";return;}
         pending=listing;notice="V\u00e9rification de l'annonce\u2026";pages.resume();
-        
+
         if(pages.current()==listing.page&&!pages.waiting()){
             var refresh=control(0);
             if(refresh!=null){revision=ServerMenus.contentRevision(menu.containerId);pages.interact(System.nanoTime());click.click(refresh,refresh.index,0,ContainerInput.PICKUP);refreshDeadline=System.nanoTime()+4_000_000_000L;return;}
-            
+
             validate();
         }
     }
@@ -118,11 +118,11 @@ public final class AuctionBrowser {
         int found=AuctionListingIdentity.locate(wanted.snapshot.getItem(),live,wanted.source-start);
         if(found>=0){
             notice="";pages.interact(System.nanoTime());Slot slot=menu.slots.get(start+found);
-            
+
             click.click(slot,slot.index,0,ContainerInput.PICKUP);
         }else{
             notice=found==AuctionListingIdentity.AMBIGUOUS?"Plusieurs annonces identiques. Sélectionnez l’annonce actualisée.":"Annonce introuvable après actualisation. Sélectionnez une annonce actualisée.";
-            
+
             var old=wanted.snapshot.getItem();var atSource=menu.slots.get(wanted.source).getItem();
             var differences=new ArrayList<String>();
             if(!atSource.isEmpty())for(var type:net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE)if(!java.util.Objects.equals(old.get(type),atSource.get(type)))differences.add(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type).toString());

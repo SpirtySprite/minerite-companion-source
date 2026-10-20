@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 
- 
+
 public final class HoldPreviewSession {
     public record Point(double x,double y){}
     private Object owner;private double x,y;private boolean blocked;

@@ -3,7 +3,7 @@ package kiru.swing.ui;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
- 
+
 public final class UiOptions {
     public enum Theme { OBSIDIAN, GRAPHITE, MIDNIGHT, PAPER, SLATE, AMETHYST, MOCHA, FOREST, ROSE, ABYSS }
     public enum Layout { STANDARD, COMPACT, FOCUS, LIST, GALLERY, INSPECTOR, RAIL, WIDE }

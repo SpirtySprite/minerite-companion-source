@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 
- 
+
 public final class MotionChecks {
     public static void main(String[] args){
         long start=1_000_000_000L;

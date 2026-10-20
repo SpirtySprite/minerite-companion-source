@@ -7,7 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 public final class RarityOutlines {
-     
+
     public static void drawBorder(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int color){
         if(color==0)return;
         if(!ModuleSettings.data.rarityBorder)return;

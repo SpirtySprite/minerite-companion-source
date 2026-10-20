@@ -4,10 +4,10 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
- 
+
 public final class AuctionListingIdentity {
     public static final int MISSING=-1,AMBIGUOUS=-2;
-     
+
     public static int locate(ItemStack expected,java.util.List<ItemStack> live,int preferred){
         if(preferred>=0&&preferred<live.size()&&matches(expected,live.get(preferred)))return preferred;
         int found=MISSING;

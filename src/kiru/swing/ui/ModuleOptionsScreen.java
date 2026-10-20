@@ -5,7 +5,7 @@ import kiru.swing.hud.SettingsScreen;
 import kiru.swing.modules.ModuleCatalog;
 import net.minecraft.client.gui.screens.Screen;
 
- 
+
 public final class ModuleOptionsScreen extends SettingsScreen {
     private final String id;
     private final Screen parent;

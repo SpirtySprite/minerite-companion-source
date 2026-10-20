@@ -1,6 +1,6 @@
 package kiru.swing.modules;
 
- 
+
 public record PickaxePose(double x,double y,double z,double pitch,double yaw,double roll,double scaleX,double scaleY,double scaleZ) {
     public static PickaxePose of(ModuleSettings.Appearance settings,boolean thirdPerson,int handSign){
         double sign=settings.mirrorLeftHand?handSign:1;

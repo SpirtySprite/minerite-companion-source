@@ -17,7 +17,7 @@ public abstract class AutoBackgroundMixin {
         if (AutoMining.active()) { callback.cancel(); }
     }
 
-    
+
     @Redirect(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MouseHandler;isMouseGrabbed()Z"))
     private boolean kiru$backgroundAttack(MouseHandler mouse) {
         return mouse.isMouseGrabbed() || (AutoMining.active() && ModuleSettings.data.autoMining.mine);

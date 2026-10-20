@@ -1,6 +1,6 @@
 package kiru.swing.hud;
 
- 
+
 public record HudEditorGeometry(int x,int y,int width,int height){
     public static HudEditorGeometry fit(int width,int height,boolean top,boolean session){
         int h=session?132:110;

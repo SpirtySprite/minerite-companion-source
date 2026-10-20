@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 
- 
+
 public final class KiruStorageScreen extends AbstractContainerScreen<ChestMenu> {
     private final MenuRules.Kind kind;
     private int panelX,panelY;

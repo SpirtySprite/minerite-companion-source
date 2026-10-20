@@ -19,7 +19,7 @@ public abstract class RaritySlotMixin implements kiru.swing.ui.TooltipSource {
     @Inject(method = "extractSlot", at = @At("HEAD"))
     private void kiru$raritySlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo callback) {
         int color = RarityOutlines.color(slot.getItem());
-        
+
         var player=net.minecraft.client.Minecraft.getInstance().player;
         boolean selected=player!=null&&slot.container==player.getInventory()&&slot.getContainerSlot()==player.getInventory().getSelectedSlot();
         boolean hovered=mouseX>=leftPos+slot.x&&mouseX<leftPos+slot.x+16&&mouseY>=topPos+slot.y&&mouseY<topPos+slot.y+16;

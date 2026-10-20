@@ -6,7 +6,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
- 
+
 public final class UtilityHud {
     private static KeyMapping inventoryKey;
     public static void initialize(KeyMapping.Category category) {

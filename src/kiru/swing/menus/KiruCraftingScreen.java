@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.*;
 
- 
+
 public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMenu> {
     private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int browserRows,browserCols;
     private record Recipe(RecipeDisplayEntry entry,ItemStack output){}
@@ -58,9 +58,9 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     private boolean craftable(){
         if(!live())return false;
         var contents=new net.minecraft.world.entity.player.StackedItemContents();
-        
-        
-        
+
+
+
         for(int i=1;i<menu.slots.size();i++)contents.accountStack(menu.slots.get(i).getItem());
         return selected.entry().canCraft(contents);
     }
@@ -102,8 +102,8 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         for(var card:cards)if(event.button()==0&&event.y()>=panelY+82&&event.y()<panelY+82+browserRows*38-6&&event.x()>=card.x()&&event.x()<card.x()+32&&event.y()>=card.y()&&event.y()<card.y()+32){
             batch.stop();selected=card.recipe();search.setFocused(false);setFocused(null);fillGrid();return true;
         }
-        
-        
+
+
         for(var child:children())if(child.mouseClicked(event,twice)){setFocused(child);setDragging(false);return true;}
         search.setFocused(false);setFocused(null);
         if(event.button()==0||event.button()==1)for(var slot:menu.slots){

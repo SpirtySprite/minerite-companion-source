@@ -1,6 +1,6 @@
 package kiru.swing.modules;
 
- 
+
 public final class AutoMiningState {
     public boolean active;
     public boolean sprint;

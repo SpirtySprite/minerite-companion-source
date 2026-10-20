@@ -15,7 +15,7 @@ public final class HudAlignment {
                 double next=target-offset,d=Math.abs(next-y);if(next>=0&&next<=height-moving.h&&d<bestY){bestY=d;hy=target;}
             }
         }
-        
+
         if(vx!=null){double best=Double.MAX_VALUE,nextX=x;for(double off:new double[]{0,moving.w/2,moving.w})if(Math.abs(vx-off-x)<best){best=Math.abs(vx-off-x);nextX=vx-off;}x=nextX;}
         if(hy!=null){double best=Double.MAX_VALUE,nextY=y;for(double off:new double[]{0,moving.h/2,moving.h})if(Math.abs(hy-off-y)<best){best=Math.abs(hy-off-y);nextY=hy-off;}y=nextY;}
         for(var left:others)for(var right:others){

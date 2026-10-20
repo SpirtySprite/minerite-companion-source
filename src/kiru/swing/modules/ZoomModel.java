@@ -1,6 +1,6 @@
 package kiru.swing.modules;
 import kiru.swing.ui.MotionCurve;
- 
+
 public final class ZoomModel {
     private final MotionCurve curve=new MotionCurve(0);
     private boolean held;

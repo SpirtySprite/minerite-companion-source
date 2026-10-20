@@ -36,7 +36,7 @@ public abstract class ChatAppearanceMixin {
         kiru.swing.hud.ChatFeedRenderer.draw(g,font,trimmedMessages,chatScrollbarPos,getLinesPerPage(),getLineHeight(),(int)Math.ceil(getWidth()/getScale()),(float)getScale(),ticks,mx,my,mode.foreground);
     }
 
-    
+
     @ModifyConstant(method = "lambda$extractRenderState$0", constant = @Constant(floatValue = 4f))
     private static float kiru$chatInset(float original) { return ModuleSettings.data.chatStyle.enabled ? 20 : original; }
 

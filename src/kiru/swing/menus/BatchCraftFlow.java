@@ -1,6 +1,6 @@
 package kiru.swing.menus;
 
- 
+
 public final class BatchCraftFlow {
     public enum Action { NONE, FILL_MAX, TAKE_MAX }
     private enum Phase { STOPPED, FILL, TAKE, WAIT_FILL, WAIT_TAKE }

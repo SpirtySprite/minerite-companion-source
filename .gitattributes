@@ -8,3 +8,4 @@ gradlew.bat text eol=crlf
 *.png binary
 *.ttf binary
 *.jar binary
+assets/kiru/lang/companion_fr.tsv whitespace=-blank-at-eol

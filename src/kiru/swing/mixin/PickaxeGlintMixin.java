@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
- 
+
 @Mixin(value = ItemStack.class, remap = false)
 public abstract class PickaxeGlintMixin {
     @Inject(method = "hasFoil", at = @At("HEAD"), cancellable = true)

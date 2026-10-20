@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
- 
+
 public final class FrenchItemNames {
     private static ClientLanguage french;
     private static final java.util.Map<Component,Component> cache=new java.util.LinkedHashMap<>();

@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
- 
+
 public final class ImportDecodeChecks {
     public static void main(String[] args) {
         net.minecraft.SharedConstants.tryDetectVersion();

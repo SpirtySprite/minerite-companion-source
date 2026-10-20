@@ -9,7 +9,7 @@ import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
 import static kiru.swing.menus.InventoryButtonGeometry.Box;
 
- 
+
 public final class InventoryButtonEditorScreen extends Screen {
     private final Screen parent;
     private InventoryButtonSettings.Shortcut selected,dragging;
@@ -40,7 +40,7 @@ public final class InventoryButtonEditorScreen extends Screen {
         if(s.snap){int step=Math.max(8,s.grid);for(int x=left%step;x<width;x+=step)g.fill(x,48,x+1,height-38,0x103F4855);for(int y=50+top%step;y<height-38;y+=step)g.fill(0,y,width,y+1,0x103F4855);}
         UiTheme.panel(g,left-4,top-4,iw+8,ih+8,.8f);
         UiTheme.label(g,"ZONE DE L’INVENTAIRE",left+8,top+9,iw-16,.8f,UiTheme.MUTED,false);
-        
+
         for(int row=0;row<4;row++)for(int col=0;col<9;col++){int x=left+8+col*18,y=top+ih-81+row*18;UiTheme.rounded(g,x,y,16,16,0xFF262B34);}
         if(layoutDirty)place();
         for(var hit:hits){boolean over=hit.box().contains(mx,my);InventoryButtons.paint(g,hit.button(),hit.box(),over,hit.button()==selected);if(!hit.button().enabled)g.outline(hit.box().x(),hit.box().y(),hit.box().w(),hit.box().h(),UiTheme.MUTED);if(over&&dragging==null)g.setTooltipForNextFrame(font,Component.literal(hit.button().label+" · clic droit : personnaliser"),mx,my);}

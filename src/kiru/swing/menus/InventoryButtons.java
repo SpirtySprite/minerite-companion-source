@@ -18,7 +18,7 @@ import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonParser;
 import static kiru.swing.menus.InventoryButtonGeometry.Box;
 
- 
+
 public final class InventoryButtons {
     public record Hit(InventoryButtonSettings.Shortcut button,Box box){}
     private final Screen owner;
@@ -49,7 +49,7 @@ public final class InventoryButtons {
     public boolean contains(double x,double y){return edit!=null&&edit.contains(x,y)||hits.stream().anyMatch(h->h.box.contains(x,y));}
     public boolean click(MouseButtonEvent event,boolean carrying){
         if(!contains(event.x(),event.y()))return false;
-        
+
         if(event.button()!=0||carrying)return true;
         var mc=Minecraft.getInstance();
         if(edit!=null&&edit.contains(event.x(),event.y())){mc.gui.setScreen(new InventoryButtonEditorScreen(owner));return true;}

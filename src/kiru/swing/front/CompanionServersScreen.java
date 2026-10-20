@@ -18,7 +18,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.client.renderer.RenderPipelines;
 
- 
+
 public final class CompanionServersScreen extends JoinMultiplayerScreen {
     public static boolean vanillaNext;
     private static final java.util.concurrent.ExecutorService PINGS=java.util.concurrent.Executors.newFixedThreadPool(4,Thread.ofPlatform().daemon().name("minerite-server-ping-",0).factory());
@@ -74,7 +74,7 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
     }
     private void nativeButton(String key,int x,int y,int w,boolean primary){var b=nativeButtons.get(key);if(b!=null)addRenderableWidget(new FrontButton(x,y,w,22,b,primary));}
     private void choose(ServerData data){
-        
+
         selected=data;if(serverSelectionList==null)return;
         var entry=serverSelectionList.children().stream().filter(e->e instanceof ServerSelectionList.OnlineServerEntry online&&online.getServerData()==data).findFirst().orElse(null);
         serverSelectionList.setSelected(entry);onSelectedChange();

@@ -13,7 +13,7 @@ import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
- 
+
 public final class WikiScreen extends Screen {
     private static final String[] CATEGORIES={"tous","pioches","prestiges","minerais","recettes","favoris"};
     private static final String[] LABELS={"Tout","Pioches","Prestiges","Minerais","Recettes","Favoris"};

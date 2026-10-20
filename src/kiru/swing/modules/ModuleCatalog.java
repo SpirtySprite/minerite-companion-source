@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
- 
+
 public final class ModuleCatalog {
     public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes"};
     public static final List<String> ORDER=List.of("session","objectives","crafting","alerts","counters",

@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
- 
+
 public final class MenuRules {
     public enum Kind {
         SERVERS("Servers", "Choose your destination"), SHOP("Shop", "Browse the server catalogue"),

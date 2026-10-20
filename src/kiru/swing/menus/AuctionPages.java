@@ -2,7 +2,7 @@ package kiru.swing.menus;
 
 import java.util.*;
 
- 
+
 public final class AuctionPages<T> {
     private final Map<Integer,List<T>> pages=new LinkedHashMap<>();
     private int current,total=1,expected;
@@ -10,7 +10,7 @@ public final class AuctionPages<T> {
     private boolean stopped;
     public void accept(int page,int count,List<T> entries,long now){
         if(page<1||count<page||count>4096)return;
-        
+
         if(expected!=0&&page==current)return;
         if(expected!=0&&page!=expected){stopped=true;expected=0;return;}
         current=page;total=count;pages.keySet().removeIf(p->p>total);

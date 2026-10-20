@@ -20,7 +20,7 @@ public final class Nameplates {
             pose.translate(attachment.x,attachment.y+.5+s.offset,attachment.z);
             pose.scale((float)s.scale,(float)s.scale,(float)s.scale);
             pose.translate(-attachment.x,-attachment.y-.5,-attachment.z);
-            
+
             collector.submitNameTag(pose,attachment,y,text,seeThrough,light,camera);
         }finally{pose.popPose();if(previous==null)rendering.remove();else rendering.set(previous);}
     }

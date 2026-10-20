@@ -3,7 +3,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentPatch;
- 
+
 public record RecipeItemIdentity(String item,String model,DataComponentPatch components) {
     public static RecipeItemIdentity of(ItemStack stack){
         if(stack==null||stack.isEmpty())throw new IllegalArgumentException("Empty catalogue item");

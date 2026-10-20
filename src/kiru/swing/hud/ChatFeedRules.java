@@ -1,7 +1,7 @@
 package kiru.swing.hud;
 import java.util.ArrayList;
 import java.util.List;
- 
+
 public final class ChatFeedRules {
     public record Line(Object parent,int width,float alpha){}
     public record Card(int first,int last,int width,float alpha){

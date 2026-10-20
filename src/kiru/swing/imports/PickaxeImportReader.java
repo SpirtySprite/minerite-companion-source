@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
 
- 
+
 public final class PickaxeImportReader {
     public record Entry(String id, String name, String group, String source, String animation, int breakFrames) { }
     public record Catalog(List<Entry> entries, List<String> errors) { }

@@ -1,6 +1,6 @@
 package kiru.swing.imports;
 
- 
+
 public final class CisailleAnimation {
     public record Frame(float frame, float cooldown) { }
     public static Frame sample(float ticks, float swing) {
@@ -23,8 +23,8 @@ public final class CisailleAnimation {
             held = mining;
             if (Float.isFinite(start) && ticks < finish) {
                 float phase = (ticks - start) % frames;
-                
-                
+
+
                 return new Frame(64, Math.max(0.0001f, 1 - phase / frames));
             }
             return CisailleAnimation.sample(ticks, 0);

@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 import net.fabricmc.loader.api.FabricLoader;
 
- 
+
 public final class WikiLibrary {
     private static WikiCatalog catalog;
     private static final Set<String> favourites=new LinkedHashSet<>();

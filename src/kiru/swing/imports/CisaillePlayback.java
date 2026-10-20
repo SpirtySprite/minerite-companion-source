@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.HitResult;
 
- 
+
 public final class CisaillePlayback {
     private static final CisailleAnimation.Playback[] players = {new CisailleAnimation.Playback(), new CisailleAnimation.Playback()};
     private static final String[] models = {"", ""};

@@ -3,7 +3,7 @@ package kiru.swing.hud;
 import java.util.Map;
 import kiru.swing.modules.RarityRules;
 
- 
+
 public record DropDisplayName(String name, String rarity, int color) {
     public static DropDisplayName of(String raw, String model, Map<String, String> glyphs) {
         String name = raw == null ? "" : raw.replaceAll("§.", ""); String key = "";

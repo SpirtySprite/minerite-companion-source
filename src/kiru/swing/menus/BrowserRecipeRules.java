@@ -1,6 +1,6 @@
 package kiru.swing.menus;
 import java.util.*;
- 
+
 public final class BrowserRecipeRules {
     private static final List<Set<String>> FAMILIES=List.of(
         Set.of("coal","coal_block"),Set.of("iron_ingot","iron_nugget","iron_block"),Set.of("gold_ingot","gold_nugget","gold_block"),

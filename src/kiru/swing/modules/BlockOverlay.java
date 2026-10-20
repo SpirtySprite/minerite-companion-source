@@ -15,13 +15,13 @@ public final class BlockOverlay {
     public static BlockOverlaySettings settings(){return ModuleSettings.data.blockOverlay;}
     public static void initialize(KeyMapping.Category category){toggle=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.block_overlay",-1,category));}
     public static void tick(){while(toggle!=null&&toggle.consumeClick()){var mc=Minecraft.getInstance();if(mc.player!=null&&mc.gui.screen()==null){settings().enabled=!settings().enabled;ModuleSettings.save();}}}
-     
+
     public static void submit(PoseStack pose,SubmitNodeCollector collector,LevelRenderState level){
         var target=level.blockOutlineRenderState;if(target==null)return;
         var mc=Minecraft.getInstance();var s=settings();if(s.onlyMining&&!mc.options.keyAttack.isDown())return;
         var shape=s.fullCube?Shapes.block():target.shape();if(shape.isEmpty())return;
         var camera=level.cameraRenderState.pos;var pos=target.pos();double time=System.nanoTime()/1e9;
-        
+
         var snapshot=copy(s);
         pose.pushPose();try{
             pose.translate(pos.getX()-camera.x,pos.getY()-camera.y,pos.getZ()-camera.z);

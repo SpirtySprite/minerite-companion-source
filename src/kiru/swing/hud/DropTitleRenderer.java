@@ -10,7 +10,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 
- 
+
 public final class DropTitleRenderer {
     private static final Map<String, Component> CACHE = new HashMap<>();
     private static final Map<Component, String> ENCODED = new HashMap<>();

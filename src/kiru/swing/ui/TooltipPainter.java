@@ -8,14 +8,14 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
- 
+
 public final class TooltipPainter {
     private static ItemStack item=ItemStack.EMPTY;private static long changed,lastSeen;private static String previous="";
     public static float alpha=1;
     private static TooltipGeometry.Rect anchor;
     public static void anchor(int x,int y,int width,int height){anchor=new TooltipGeometry.Rect(x,y,width,height);}
     public static void item(ItemStack stack){item=stack==null?ItemStack.EMPTY:stack;}
-     
+
     public static ItemStack contentItem(ItemStack candidate,boolean inWorld){return !inWorld||candidate==null||candidate.isEmpty()?ItemStack.EMPTY:candidate;}
     public static String itemLabel(ItemStack stack){return stack==null||stack.isEmpty()?"":stack.getHoverName().getString();}
     public static void resetItem(){item=ItemStack.EMPTY;anchor=null;}

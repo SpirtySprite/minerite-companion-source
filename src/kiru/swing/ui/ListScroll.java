@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
- 
+
 public final class ListScroll {
     public final SmoothScroll motion=new SmoothScroll();
     private int page=-1,stride=1,viewport=1;

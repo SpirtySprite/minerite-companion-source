@@ -9,7 +9,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
- 
+
 public final class FrontButton extends Button {
     private final AbstractButton original;
     private final boolean primary;

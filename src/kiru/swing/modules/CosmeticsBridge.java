@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
- 
+
 public final class CosmeticsBridge {
     private static boolean shortcutsChecked;
     public static String error="";

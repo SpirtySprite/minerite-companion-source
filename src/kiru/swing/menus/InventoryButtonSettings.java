@@ -4,7 +4,7 @@ import java.util.*;
 import kiru.swing.ui.SurfaceStyle;
 import kiru.swing.ui.UiOptions;
 
- 
+
 public final class InventoryButtonSettings {
     public boolean enabled=true,snap=true;
     public int grid=4,active;

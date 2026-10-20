@@ -1,6 +1,6 @@
 package kiru.swing.modules;
 
- 
+
 public final class BlockOverlaySettings {
     public enum Style { BORDER, FILLED, BOTH }
     public enum ColourMode { STATIC, CHROMA, RAINBOW }

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
- 
+
 public final class PreviewStage {
     private static final Identifier ELLIPSE=Identifier.parse("kiru:textures/ui/studio_ellipse.png");
     public static void draw(GuiGraphicsExtractor g,int x,int y,int width,int height){

@@ -1,7 +1,7 @@
 package kiru.swing.menus;
 import java.util.*;
 import com.google.gson.*;
- 
+
 public final class VanillaRecipeReferences {
     public record Recipe(String output,int count,List<List<String>> ingredients,String station){}
     private static List<Recipe> loaded;

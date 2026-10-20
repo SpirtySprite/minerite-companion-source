@@ -10,7 +10,7 @@ import net.minecraft.client.model.HumanoidModel;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
- 
+
 public final class PlayerPickaxePreview {
     public static void draw(GuiGraphicsExtractor g,int x,int y,int width,int height,PreviewOrbit orbit){
         var mc=Minecraft.getInstance();var player=mc.player;if(player==null||width<1||height<1)return;
@@ -20,7 +20,7 @@ public final class PlayerPickaxePreview {
         state.shadowPieces.clear();state.outlineColor=0;state.nameTag=null;state.scoreText=null;state.displayFireAnimation=false;
         state.bodyRot=180;state.yRot=0;state.xRot=0;state.attackTime=0;state.walkAnimationSpeed=0;
         state.boundingBoxWidth/=state.scale;state.boundingBoxHeight/=state.scale;state.scale=1;
-        
+
         ItemStack stack=PickaxeLibrary.pickaxe(player.getMainHandItem())?player.getMainHandItem().copy():new ItemStack(Items.NETHERITE_PICKAXE);
         boolean left=player.getMainArm()==HumanoidArm.LEFT;
         if(left){state.leftHandItemStack=stack;state.leftArmPose=HumanoidModel.ArmPose.ITEM;}

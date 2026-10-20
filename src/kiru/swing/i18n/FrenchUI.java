@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 
- 
+
 public final class FrenchUI {
     private static final Map<String,String> COPY=load();
     private record Rule(java.util.regex.Pattern pattern,String replacement){}

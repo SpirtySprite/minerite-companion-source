@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 
- 
+
 public record ShulkerPreviewGeometry(int x,int y,int width,int height,int cell) {
     public static ShulkerPreviewGeometry fit(int sw,int sh,int sourceX,int sourceY){
         int cell=Math.max(6,Math.min(22,Math.min((sw-30)/9,(sh-66)/3)));

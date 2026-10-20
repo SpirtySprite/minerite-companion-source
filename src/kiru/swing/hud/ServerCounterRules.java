@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
- 
+
 public final class ServerCounterRules {
     public enum Counter { MONEY, GEMS, PRESTIGE }
     private static final Pattern VALUE=Pattern.compile("[0-9]+(?:[,. \\u00a0\\u202f][0-9]+)*(?:[kKmMbBtT])?");
@@ -26,11 +26,11 @@ public final class ServerCounterRules {
             Counter counter=icon(plain.charAt(i));if(counter==null)continue;
             int end=i+1;while(end<plain.length()&&icon(plain.charAt(end))==null)end++;
             String segment=plain.substring(i+1,end).codePoints()
-                
-                
+
+
                 .filter(c->!(c>=0xb001&&c<=0xb014)&&Character.getType(c)!=Character.PRIVATE_USE&&Character.getType(c)!=Character.FORMAT)
                 .collect(StringBuilder::new,StringBuilder::appendCodePoint,StringBuilder::append).toString().strip();
-            
+
             segment=segment.replaceAll("^[\\s:»|$€]+","").replaceAll("[\\s|$€]+$","");
             if(!VALUE.matcher(segment).matches()||result.put(counter,segment)!=null)return Map.of();
             i=end-1;

@@ -2,7 +2,7 @@ package kiru.swing.imports;
 
 import java.awt.image.BufferedImage;
 
- 
+
 public final class HandSkinTexture {
     public static BufferedImage prepare(BufferedImage source, boolean slim) {
         if (source.getWidth() != 64 || source.getHeight() != 64) { throw new IllegalArgumentException("Expected a normalized 64x64 player skin"); }

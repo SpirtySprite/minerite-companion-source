@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 
- 
+
 public final class KeybindScreen extends Screen {
     private int x,y,w,h,rows,page;private String query="",message="Click a binding to change it";private KeyMapping capture;
     private final Screen parent;
@@ -25,7 +25,7 @@ public final class KeybindScreen extends Screen {
     @Override protected void init(){
         rowWidgets.clear();viewport.clear();w=Math.min(640,width-20);h=Math.min(420,height-20);x=(width-w)/2;y=(height-h)/2;rows=Math.max(1,(h-124)/42);
         var search=addRenderableWidget(new EditBox(font,x+14,y+46,w-28,22,kiru.swing.i18n.FrenchUI.component("Search shortcuts")));search.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());search.setTextShadow(false);search.setHint(kiru.swing.i18n.FrenchUI.component("Search shortcuts"));search.setValue(query);search.setResponder(v->{query=v;page=0;rebuildRows();});
-        
+
         buildRows();
         button(parent==null?"Module hub":"Retour",x+14,y+h-30,86,this::onClose);button("Reset Kiru",x+106,y+h-30,86,()->{for(var key:all())key.setKey(key.getDefaultKey());save();message="Kiru shortcuts restored";rebuildWidgets();});
         button("<",x+w-72,y+h-30,24,()->{listScroll.pageButton();page=Math.max(0,page-1);rebuildWidgets();});button(">",x+w-40,y+h-30,24,()->{listScroll.pageButton();if((page+1)*rows<filtered().size())page++;rebuildWidgets();});

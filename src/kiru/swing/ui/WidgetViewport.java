@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
- 
+
 public final class WidgetViewport {
     private final LinkedHashMap<AbstractWidget,Integer> widgets=new LinkedHashMap<>();
     private int x,y,width,height;

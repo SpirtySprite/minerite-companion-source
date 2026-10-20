@@ -1,6 +1,6 @@
 package kiru.swing.front;
 
- 
+
 public final class FrontGeometry {
     public record Menu(int x,int y,int width,int height,boolean split,int controlsX,int controlsY,int controlsWidth,int primaryHeight,int rowHeight,int columns){
         public int buttonX(int index){return index==0?controlsX:controlsX+(index-1)%columns*(buttonWidth(index)+6);}

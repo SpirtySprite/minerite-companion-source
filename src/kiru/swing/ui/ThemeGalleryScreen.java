@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
- 
+
 public final class ThemeGalleryScreen extends Screen {
     private static final String[] TABS={"Thèmes","Dispositions","Cartes","HUD"};
     private final Screen parent;
@@ -66,7 +66,7 @@ public final class ThemeGalleryScreen extends Screen {
             if(active)UiTheme.icon(g,"check",x+w-22,y+9,12,palette.text());
             if(tab==1){drawLayout(g,x+10,y+31,w-20,55,UiOptions.Layout.values()[index]);return;}
             if(tab>=2){
-                
+
                 for(int i=0;i<5;i++)g.fill(x+10+i*(w-20)/5,y+31,x+10+(i+1)*(w-20)/5,y+86,palette.tint(i%2==0?0xFF24272E:0xFF1B1E24));
                 SurfacePainter.draw(g,x+15,y+36,w-30,44,SurfaceStyle.choices().get(index),UiTheme.ACCENT,0,false,1);
             }else UiTheme.roundedRaw(g,x+10,y+31,w-20,55,palette.tint(0xFF262A32));

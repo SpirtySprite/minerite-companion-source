@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
- 
+
 public final class CompanionInventoryScreen extends InventoryScreen {
     private net.minecraft.client.gui.components.Button close;
     private InventoryRecipes recipes;
@@ -86,7 +86,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     }
     @Override protected List<Component> getTooltipFromContainerItem(ItemStack stack){
         var original=super.getTooltipFromContainerItem(stack);
-        
+
         if(stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return original;
         return original.stream().map(kiru.swing.i18n.FrenchItemNames::localize).toList();
     }

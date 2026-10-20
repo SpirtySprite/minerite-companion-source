@@ -3,7 +3,7 @@ package kiru.swing.ui;
 import kiru.swing.hud.SettingsScreen;
 import net.minecraft.client.gui.screens.Screen;
 
- 
+
 public final class CompanionSettingsScreen extends SettingsScreen {
     private final Screen parent;
     public CompanionSettingsScreen(Screen parent){super("Réglages du Companion","Thèmes, couleurs, disposition et préférences des modules");this.parent=parent;}

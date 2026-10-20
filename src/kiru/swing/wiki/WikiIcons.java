@@ -12,7 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
- 
+
 public final class WikiIcons {
     public record Icon(String kind,String model,String material,int number){}
     public record Badge(String source,int width,int height,int[] bounds,String sha256){}
@@ -32,7 +32,7 @@ public final class WikiIcons {
         if(icon==null)return;
         if(icon.kind.equals("prestige")){prestige(g,icon.number,x,y,size);return;}
         var mc=Minecraft.getInstance();
-        
+
         if(mc.level==null){UiTheme.icon(g,entry.category().equals("pioches")?"pickaxe":entry.category().equals("minerais")?"ore":"coin",x,y,size,UiTheme.MUTED);return;}
         if(resources!=mc.getResourceManager()||level!=mc.level){resources=mc.getResourceManager();level=mc.level;stacks.clear();}
         ItemStack stack=stacks.computeIfAbsent(entry.id(),id->{

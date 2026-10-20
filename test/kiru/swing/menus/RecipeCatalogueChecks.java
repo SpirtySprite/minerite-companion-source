@@ -6,8 +6,8 @@ import net.minecraft.resources.Identifier;
 public final class RecipeCatalogueChecks {
     public static void main(String[] args){
         net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();
-        
-        
+
+
         for(var item:java.util.List.of(Items.NETHERITE_INGOT,Items.PAPER,Items.SHULKER_BOX)){
             String id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
             item.builtInRegistryHolder().bindComponents(net.minecraft.core.component.DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE,64).set(DataComponents.ITEM_MODEL,Identifier.parse(id)).build());

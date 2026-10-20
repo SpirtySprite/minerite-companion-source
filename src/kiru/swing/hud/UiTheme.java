@@ -60,7 +60,7 @@ public final class UiTheme {
         rounded(g,x,y,w,h,mix(active?0xFF343840:0xFF24272C,0xFF626873,hover));
         rounded(g,x+1,y+1,w-2,h-2,mix(active?0xFF24282F:0xFF1B1E23,0xFF343A44,hover));
     }
-     
+
     public static void label(GuiGraphicsExtractor g,String text,int x,int y,int width,float scale,int color,boolean heading){
         if(width<=0)return;
         if(kiru.swing.ui.UiOptions.current.smoothText)scale=Math.max(.8f,scale);
@@ -76,7 +76,7 @@ public final class UiTheme {
     }
     public static void menuTitle(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,String text,int x,int y,float size,int color){
         text=kiru.swing.i18n.FrenchUI.text(text);
-        
+
         label(g,text,x,y,Math.max(1,(int)Math.ceil(font.width(text)*size)),size,color,size>=1.1f);
     }
     public static void title(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, String text, int x, int y, float size, int color) {

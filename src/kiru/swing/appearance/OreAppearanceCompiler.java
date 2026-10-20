@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 
- 
+
 public final class OreAppearanceCompiler {
     public interface Source {
         byte[] read(String resource) throws Exception;
@@ -40,7 +40,7 @@ public final class OreAppearanceCompiler {
             try {
                 String original = source.originalModel(key, model);
                 String token = UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)).toString().replace("-", "");
-                
+
                 String iconSource = styles.icon.mode == OreStyle.Mode.PACK ? model : original;
                 String iconModel = cloneModel(iconSource, styles.icon, "icon/" + token, new LinkedHashMap<>(), 0);
                 String aliasIcon = iconModel;
@@ -70,7 +70,7 @@ public final class OreAppearanceCompiler {
                     if (replaceModels(json, icons)) { put(item, json.toString()); }
                 } catch (Exception failure) { errors.add(item + ": " + failure.getMessage()); }
             }
-            
+
             String atlas = "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"kiru_ores\",\"prefix\":\"kiru_ores/\"}]}";
             put("minecraft:atlases/blocks.json", atlas); put("minecraft:atlases/items.json", atlas);
         }

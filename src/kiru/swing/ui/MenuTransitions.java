@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import java.util.ArrayList;
 import java.util.List;
 
- 
+
 public final class MenuTransitions {
     private record Bounds(int x,int y,int width,int height){}
     private record Snapshot(GpuTexture texture,GpuTextureView view,int width,int height,Bounds area) {
@@ -67,7 +67,7 @@ public final class MenuTransitions {
         closing=next==null;opening=old==null;destination=next;
         duration=closing?UiOptions.current.closeMillis:opening?UiOptions.current.openMillis:UiOptions.current.switchMillis;
         style=UiOptions.current.motion;
-        
+
         boolean liveChange=next!=null&&(old instanceof AbstractContainerScreen<?>||next instanceof AbstractContainerScreen<?>)&&!opening;
         if(canCapture&&!liveChange)capture(opening?null:presentedBounds);
         else if(next!=null)veil=true;
@@ -92,7 +92,7 @@ public final class MenuTransitions {
             guiWidth=mc.getWindow().getGuiScaledWidth();guiHeight=mc.getWindow().getGuiScaledHeight();
             if(width<=0||height<=0||guiWidth<=0||guiHeight<=0)return;
             texture=device.createTexture("Minerite menu transition",GpuTexture.USAGE_COPY_DST|GpuTexture.USAGE_TEXTURE_BINDING,source.getFormat(),width,height,1,1);
-            
+
             device.createCommandEncoder().copyTextureToTexture(source,texture,0,0,0,0,0,width,height);
             view=device.createTextureView(texture);
             Bounds crop=area==null?new Bounds(0,0,guiWidth,guiHeight):clip(area,guiWidth,guiHeight);
@@ -135,7 +135,7 @@ public final class MenuTransitions {
         }catch(RuntimeException|LinkageError failure){failed=true;cancel();org.slf4j.LoggerFactory.getLogger("MineriteCompanion").warn("Menu transition rendering disabled",failure);}
     }
     public static void presented(){
-        
+
         for(var old:retired)old.close();retired.clear();
         var mc=Minecraft.getInstance();
         presented=extracting;presentedBounds=bounds;hasPresented=true;presentedOverlay=drawnOverlay;

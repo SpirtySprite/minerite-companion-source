@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
- 
+
 public final class FrontActionsScreen extends Screen {
     private final Screen parent;
     private final List<AbstractButton> actions;

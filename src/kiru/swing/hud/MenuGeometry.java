@@ -1,6 +1,6 @@
 package kiru.swing.hud;
 
- 
+
 public record MenuGeometry(int x, int y, int width, int height, int rail, int contentX, int contentY, int contentWidth, int contentHeight) {
     public static MenuGeometry fit(int sw, int sh) {
         boolean focus=kiru.swing.ui.UiOptions.current.layout==kiru.swing.ui.UiOptions.Layout.FOCUS||kiru.swing.ui.UiOptions.current.layout==kiru.swing.ui.UiOptions.Layout.WIDE;

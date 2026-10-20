@@ -67,7 +67,7 @@ public abstract class FrontScreenMixin extends Screen {
         UiTheme.rounded(g,l.edge(),l.edge(),profileWidth,l.dockSize(),0x90101115);
         int textX=l.edge()+10;
         if(pause&&minecraft.player!=null){net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g,minecraft.player.getSkin(),l.edge()+6,l.edge()+5,l.dockSize()-10);textX=l.edge()+l.dockSize();}
-        
+
         FrontTheme.fit(g,minecraft.getUser().getName(),textX,l.edge()+(l.dockSize()-10)/2,profileWidth-(textX-l.edge())-8,.95f,FrontTheme.TEXT,false);
         if(height>=320)FrontTheme.text(g,"Minerite Companion "+FrontTheme.version(),l.edge(),height-12,.65f,FrontTheme.MUTED,false);
         super.extractRenderState(g,mx,my,dt);ci.cancel();

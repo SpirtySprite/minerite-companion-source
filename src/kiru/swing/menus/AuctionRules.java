@@ -3,7 +3,7 @@ import java.util.Map;
 public final class AuctionRules {
     private static final java.util.regex.Pattern EXPIRY=java.util.regex.Pattern.compile(
         "(?:expire dans|expires in|temps restant|time remaining)\\s*:\\s*(?:\\d+\\s*(?:jours?|j|days?|d|heures?|hours?|h|minutes?|min|m|secondes?|seconds?|sec|s)\\s*)+");
-     
+
     public static boolean expiry(String text){
         return EXPIRY.matcher(MenuRules.normalize(text).replaceFirst("^[^a-z0-9]+", "")).matches();
     }

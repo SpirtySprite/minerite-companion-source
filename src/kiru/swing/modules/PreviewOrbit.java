@@ -1,5 +1,5 @@
 package kiru.swing.modules;
- 
+
 public final class PreviewOrbit {
     public float yaw=-25,pitch=8,zoom=1;
     private float shownYaw=yaw,shownPitch=pitch,shownZoom=zoom;private long last;

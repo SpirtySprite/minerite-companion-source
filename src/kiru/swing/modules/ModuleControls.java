@@ -4,7 +4,7 @@ import kiru.swing.hud.HudLayout;
 import kiru.swing.hud.PlayUiSettings;
 import net.minecraft.client.Minecraft;
 
- 
+
 public final class ModuleControls {
     public static boolean enabled(String id){return switch(id){
         case "session"->HudLayout.settings.session.visible;case "objectives"->HudLayout.settings.objectives.visible&&kiru.swing.KiruSwing.objectivesEnabled();

@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 
- 
+
 public final class MotionCurve {
     private double start,target; private long since; private int duration;
     public MotionCurve(double initial){start=target=initial;}

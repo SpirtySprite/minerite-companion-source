@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.*;
 
- 
+
 public final class InventoryRecipes {
     private record Signature(RecipeItemIdentity item,int count,Map<RecipeItemIdentity,Integer> ingredients){}
     private final java.util.Set<Signature> recipeSignatures=new HashSet<>();
@@ -57,7 +57,7 @@ public final class InventoryRecipes {
             for(var ingredient:recipe.recipe())for(int i=0;i<ingredient.amount()&&ingredients.size()<9;i++)ingredients.add(CraftingTracker.icon(ingredient.id()));
             while(ingredients.size()<9)ingredients.add(ItemStack.EMPTY);
             var output=CraftingTracker.icon(recipe.id());if(output.isEmpty())continue;var title=CraftingTracker.title(recipe.id());
-            
+
             var existing=catalogue.get(key(output));
             if(existing==null||existing.recipes.isEmpty())addRecipe(new Recipe(output,title,ingredients,"Recette Minerite",searchText(output,title)+" "+recipe.id().replace('_',' ')));
         }

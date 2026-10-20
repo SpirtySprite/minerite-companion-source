@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import kiru.swing.modules.PickaxeLibrary;
 
- 
+
 public final class PersonalHandSkin {
     private static volatile byte[] skin;
     private static boolean loaded;
@@ -55,8 +55,8 @@ public final class PersonalHandSkin {
                 }
                 image = HandSkinTexture.prepare(image, playerSkin.model() == net.minecraft.world.entity.player.PlayerModelType.SLIM);
                 var out = new ByteArrayOutputStream(); ImageIO.write(image, "PNG", out); byte[] bytes = out.toByteArray();
-                
-                
+
+
                 observed = key;
                 if (!java.util.Arrays.equals(skin, bytes)) {
                     skin = bytes; loaded = true; pending = true;

@@ -25,7 +25,7 @@ public final class CustomTab {
         var l=PlayUiGeometry.tab(g.guiWidth(),g.guiHeight(),players.size(),58+head,28+foot);
         UiTheme.panel(g,l.x(),l.y(),l.width(),l.height(),(float)s.tabOpacity);
         UiTheme.title(g,mc.font,"MINERITE / JOUEURS",l.x()+14,l.y()+12,.9f,UiTheme.TEXT);
-        
+
         UiTheme.title(g,mc.font,players.size()+" joueurs",l.x()+14,l.y()+30,.7f,UiTheme.MUTED);
         if(head>0)serverText(g,access.companion$header(),l.x()+14,l.y()+45,l.width()-28,25);
         int visible=Math.min(players.size(),l.capacity());

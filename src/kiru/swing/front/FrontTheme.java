@@ -11,7 +11,7 @@ public final class FrontTheme {
     public static final int RED=0xFFE07A70;
     public static int TEXT=0xFFE9EAED, MUTED=0xFF8E949F, LINE=0xFF292D35;
     public static final Identifier LOGO=Identifier.parse("kiru:textures/ui/minerite.png");
-     
+
     public static Component type(String text,boolean heading){
         var component=Component.literal(text);
         if(kiru.swing.ui.UiOptions.current.smoothText&&text.codePoints().noneMatch(c->Character.getType(c)==Character.PRIVATE_USE||c>=0xA000&&c<=0xAFFF))

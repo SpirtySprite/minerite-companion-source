@@ -61,7 +61,7 @@ public final class AutoMining {
         if (state.active && mc.player != null) { mc.player.setSprinting(false); }
         state.stop(); sessionLevel = null;
     }
-     
+
     public static boolean input(KeyMapping key, boolean physical) {
         if (!active()) { return physical; }
         var mc = Minecraft.getInstance();

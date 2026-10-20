@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import kiru.swing.hud.DropTitleRenderer;
 import kiru.swing.stats.SessionBook;
 
- 
+
 public final class CraftingTracker {
     private static final com.google.gson.Gson GSON=new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE=FabricLoader.getInstance().getGameDir().resolve("kiru/crafting.json");

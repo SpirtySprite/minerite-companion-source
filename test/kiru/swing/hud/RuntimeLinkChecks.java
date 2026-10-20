@@ -1,6 +1,6 @@
 package kiru.swing.hud;
 
- 
+
 public final class RuntimeLinkChecks {
     public static void main(String[] args)throws Exception{
         var updateMetadata=com.google.gson.JsonParser.parseString("{\"depends\":{\"java\":\">=25\",\"fabricloader\":\">=0.19.0\",\"minecraft\":\"26.2\"}}").getAsJsonObject();
@@ -11,7 +11,7 @@ public final class RuntimeLinkChecks {
         updateMetadata.getAsJsonObject("depends").addProperty("java",">=25");updateMetadata.getAsJsonObject("depends").addProperty("fabricloader",">=0.20.0");
         if(kiru.swing.update.UpdateCompatibility.matches(updateMetadata,available::get))throw new AssertionError("Incompatible loader update accepted");
         System.out.println("UPDATE_COMPATIBILITY_CHECKS_PASSED actual Fabric version predicates, Java and loader compatibility");
-        
+
         var empty=net.minecraft.world.item.ItemStack.EMPTY;
         if(!kiru.swing.ui.TooltipPainter.itemLabel(empty).isEmpty()||!kiru.swing.ui.TooltipPainter.itemLabel(null).isEmpty())throw new AssertionError("Empty tooltips attempted an item-name lookup");
         if(kiru.swing.ui.TooltipPainter.contentItem(empty,false)!=empty||kiru.swing.ui.TooltipPainter.contentItem(null,false)!=empty)throw new AssertionError("Title-screen tooltip retained item content");

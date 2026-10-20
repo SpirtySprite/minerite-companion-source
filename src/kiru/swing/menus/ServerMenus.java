@@ -53,7 +53,7 @@ public final class ServerMenus {
         return (server==null?"":server.ip.toLowerCase(java.util.Locale.ROOT))+"|"+rows+"|"+title;
     }
     private static String bindingKey(String title,ChestMenu menu){
-        
+
         String key=key(title,menu.getRowCount());
         if(MenuRules.normalize(title).replaceAll("[\\p{Co}\\s]", "").isEmpty()){
             var shape=new StringBuilder();

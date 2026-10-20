@@ -1,6 +1,6 @@
 package kiru.swing.hud;
 
- 
+
 public record HubGeometry(int x, int y, int width, int height, int sidebar, int detailWidth,
         int contentX, int contentWidth, int columns, int rows, int cardWidth, int cardHeight) {
     public static HubGeometry fit(int screenWidth, int screenHeight) {

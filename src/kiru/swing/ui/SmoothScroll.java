@@ -1,6 +1,6 @@
 package kiru.swing.ui;
 
- 
+
 public final class SmoothScroll {
     private double position,target,max;private long last,interaction;
     public void range(double content,double viewport){max=Math.max(0,content-viewport);target=Math.clamp(target,0,max);position=Math.clamp(position,0,max);}
