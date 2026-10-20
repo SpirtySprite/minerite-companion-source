@@ -1,4 +1,10 @@
 {
   "schema": 1,
-  "disabled": {}
+  "disabled": {
+    "fps": {
+      "reason": "Test du contrôle distant",
+      "minimum": "9.9.9",
+      "maximum": "9.9.9"
+    }
+  }
 }
