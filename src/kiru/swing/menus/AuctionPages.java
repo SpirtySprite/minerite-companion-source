@@ -8,13 +8,14 @@ public final class AuctionPages<T> {
     private int current,total=1,expected;
     private long deadline,nextRequest;
     private boolean stopped;
-    public void accept(int page,int count,List<T> entries,long now){
-        if(page<1||count<page||count>4096)return;
+    public boolean accept(int page,int count,List<T> entries,long now){
+        if(page<1||count<page||count>4096)return false;
 
-        if(expected!=0&&page==current)return;
-        if(expected!=0&&page!=expected){stopped=true;expected=0;return;}
+        if(expected!=0&&page==current)return false;
+        if(expected!=0&&page!=expected){stopped=true;expected=0;return false;}
         current=page;total=count;pages.keySet().removeIf(p->p>total);
         pages.put(page,List.copyOf(entries));expected=0;nextRequest=now+150_000_000L;
+        return true;
     }
     public int direction(int destination,long now){
         if(expected!=0){if(now>deadline){expected=0;stopped=true;}return 0;}

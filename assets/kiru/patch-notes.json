@@ -2,6 +2,19 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.42.0-beta.2",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "beta",
+      "title": "Stabilisation avant la première version stable",
+      "summary": "Cette version corrige un plantage au démarrage et réduit le travail effectué pendant les réglages, les recherches et le défilement des menus.",
+      "sections": [
+        {"title": "Correctifs", "items": ["Correction des deux interceptions de déplacement de souris de l’aperçu des shulkers, qui ciblaient une méthode ne contenant plus ces appels dans Minecraft 26.2.", "Une réponse d’une ancienne page de l’AH ne peut plus être traitée comme une page fraîchement chargée pour valider une sélection.", "Suppression des inscriptions de textures en double dans les atlas ; les textures de minerais générées pour le monde et pour les objets sont séparées."]},
+        {"title": "Optimisations", "items": ["Les modifications successives des réglages sont regroupées et enregistrées en arrière-plan. Les changements en attente sont enregistrés à la fermeture du jeu.", "Les copies des réglages de pioche ne passent plus par une sérialisation JSON.", "Les textes des annonces sont préparés une seule fois pour la recherche, avec prise en charge des accents et des raretés en glyphes.", "Le cache des animations reste borné pendant le défilement prolongé des menus.", "Les expressions régulières utilisées pour les noms de menus et les raretés sont réutilisées."]},
+        {"title": "Vérifications", "items": ["Le build contrôle désormais les cibles des interceptions directement dans le bytecode de Minecraft.", "De nouveaux tests vérifient les atlas, l’enregistrement des préférences à la fermeture et les limites du cache d’animations.", "Cette version reste en bêta pendant la validation avant publication stable."]}
+      ]
+    },
+    {
       "version": "1.42.0-beta.1",
       "github": true,
       "date": "2026-10-20",

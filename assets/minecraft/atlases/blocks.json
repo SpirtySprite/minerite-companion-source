@@ -1,6 +1,0 @@
-{
-  "sources": [
-    {"type": "minecraft:directory", "source": "server", "prefix": "server/"},
-    {"type": "minecraft:directory", "source": "ours", "prefix": "ours/"}
-  ]
-}

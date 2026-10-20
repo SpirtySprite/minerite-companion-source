@@ -35,6 +35,11 @@ public final class AuctionListingChecks {
         changed=live.copy();changed.set(DataComponents.ITEM_MODEL,Identifier.parse("nexo:ultime_fragment"));require(!AuctionListingIdentity.matches(cached,changed),"Changed model/rarity accepted");
         changed=live.copy();changed.set(DataComponents.CUSTOM_NAME,Component.literal("Other fragment"));require(!AuctionListingIdentity.matches(cached,changed),"Changed name accepted");
         require(!AuctionListingIdentity.matches(cached,ItemStack.EMPTY),"Sold listing accepted");
+        var unexpected=new AuctionPages<String>();require(unexpected.accept(1,4,List.of("first"),0),"Initial page rejected");unexpected.requested(1,1);
+        require(!unexpected.accept(1,4,List.of("old correction"),2)&&unexpected.waiting(),"Old page accepted as a fresh response");
+        require(!unexpected.accept(4,4,List.of("wrong page"),3)&&unexpected.stopped()&&unexpected.entries().equals(List.of("first")),"Unexpected page eligible for pending purchase validation");
+        var glyphs=java.util.Map.of("\ua595","primordial");String searchable=AuctionRules.searchText("Éclat de Netherite \ua595",glyphs);
+        for(String query:List.of("ECLAT primordial","netherite","  primordial   eclat  ","antique","other"))require(AuctionRules.matchesSearch(searchable,AuctionRules.searchTokens(query))==AuctionRules.matches("Éclat de Netherite \ua595",query,glyphs),"Indexed search changed glyph or accent matching");
         require(cached.get(DataComponents.LORE).lines().getLast().getString().endsWith("59s")&&live.get(DataComponents.LORE).lines().getLast().getString().endsWith("57s"),"Comparison mutated server stacks");
         System.out.println("AUCTION_LISTING_CHECKS_PASSED reordered slots, old-page corrections, ambiguous matches, countdown, price/seller/quantity/model/name validation and unchanged native stacks");
     }

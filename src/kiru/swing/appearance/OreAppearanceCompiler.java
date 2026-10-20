@@ -71,8 +71,8 @@ public final class OreAppearanceCompiler {
                 } catch (Exception failure) { errors.add(item + ": " + failure.getMessage()); }
             }
 
-            String atlas = "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"kiru_ores\",\"prefix\":\"kiru_ores/\"}]}";
-            put("minecraft:atlases/blocks.json", atlas); put("minecraft:atlases/items.json", atlas);
+            put("minecraft:atlases/blocks.json", "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"kiru_ores/world\",\"prefix\":\"kiru_ores/world/\"}]}");
+            put("minecraft:atlases/items.json", "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"kiru_ores/icon\",\"prefix\":\"kiru_ores/icon/\"},{\"type\":\"minecraft:directory\",\"source\":\"kiru_ores/item\",\"prefix\":\"kiru_ores/item/\"}]}");
         }
         return new Result(Map.copyOf(output), List.copyOf(errors));
     }

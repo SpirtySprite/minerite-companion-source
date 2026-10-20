@@ -6,6 +6,7 @@ import java.util.Locale;
 
 
 public final class MenuRules {
+    private static final java.util.regex.Pattern MARKS=java.util.regex.Pattern.compile("\\p{M}"),FORMATTING=java.util.regex.Pattern.compile("§.");
     public enum Kind {
         SERVERS("Servers", "Choose your destination"), SHOP("Shop", "Browse the server catalogue"),
         ORES("Ore index", "Explore ores and rarities"), UPGRADES("Upgrades", "Your pickaxe, further"),
@@ -20,8 +21,7 @@ public final class MenuRules {
         public boolean transaction(){return this==PURCHASE_CONFIRM||this==QUANTITY;}
     }
     public static String normalize(String value){
-        return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFD)
-            .replaceAll("\\p{M}", "").replaceAll("§.", "").toLowerCase(Locale.ROOT).trim();
+        return FORMATTING.matcher(MARKS.matcher(Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFD)).replaceAll("")).replaceAll("").toLowerCase(Locale.ROOT).trim();
     }
     public static boolean storageOrConfirmation(String text){
         String s=normalize(text);

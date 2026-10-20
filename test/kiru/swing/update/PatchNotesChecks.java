@@ -7,7 +7,8 @@ public final class PatchNotesChecks {
     public static void main(String[] args)throws Exception{
         java.util.List<PatchNotesCatalog.Release> notes;
         try(var reader=Files.newBufferedReader(Path.of("assets/kiru/patch-notes.json"))){notes=PatchNotesCatalog.read(reader);}
-        require(notes.size()>=6&&notes.getFirst().version().equals("1.42.0-beta.1"),"Release history incomplete or unordered");
+        String current=com.google.gson.JsonParser.parseString(Files.readString(Path.of("fabric.mod.json"))).getAsJsonObject().get("version").getAsString();
+        require(notes.size()>=6&&notes.getFirst().version().equals(current),"Release history incomplete or unordered");
         require(PatchNotesCatalog.filter(notes,"beta").size()==notes.size()&&PatchNotesCatalog.filter(notes,"stable").isEmpty(),"Historical beta marked as stable");
         for(var release:notes)require(!release.sections().isEmpty()&&release.sections().stream().allMatch(section->!section.items().isEmpty()),"Release has no structured patch notes");
         String json="{\"releases\":[{\"version\":\"2.0.0\",\"date\":\"2026-10-20\",\"channel\":\"stable\",\"title\":\"Stable\",\"summary\":\"Notes\",\"sections\":[]},{\"version\":\"2.1.0-beta.1\",\"date\":\"2026-10-20\",\"channel\":\"stable\",\"title\":\"Wrong channel\",\"summary\":\"Notes\",\"sections\":[]}]}";

@@ -11,6 +11,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ModuleSettings {
     public static Data data = new Data();
     private static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("kiru-modules.json");
+    private static final com.google.gson.Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final SettingsWriter writer=new SettingsWriter(FILE,failure->System.getLogger("KiruModules").log(System.Logger.Level.WARNING,"Could not save module settings",failure));
     public static void load() {
         try {
             if (Files.exists(FILE)) {
@@ -49,13 +51,9 @@ public final class ModuleSettings {
     }
     public static void save() {
         rememberAppearance();
-        try {
-            Files.createDirectories(FILE.getParent());
-            var temporary = FILE.resolveSibling("kiru-modules.tmp");
-            Files.writeString(temporary, new GsonBuilder().setPrettyPrinting().create().toJson(data));
-            Files.move(temporary, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception failure) { System.getLogger("KiruModules").log(System.Logger.Level.WARNING, "Could not save module settings", failure); }
+        writer.submit(GSON.toJson(data));
     }
+    public static void flush(){writer.flush();}
     public static Appearance copy(Appearance input) { return input.copy(); }
     public static void rememberAppearance() { data.rememberAppearance(); }
     public static void selectModel(String model) { data.selectModel(model); }
@@ -129,7 +127,14 @@ public final class ModuleSettings {
         public Command(String label, String command) { this.label = label; this.command = command; }
     }
     public static final class Appearance {
-        public Appearance copy(){var gson=new GsonBuilder().create();return gson.fromJson(gson.toJson(this),Appearance.class);}
+        public Appearance copy(){
+            var result=new Appearance();result.enabled=enabled;result.glint=glint;result.model=model;
+            result.size=size;result.x=x;result.y=y;result.z=z;result.pitch=pitch;result.yaw=yaw;result.roll=roll;
+            result.stretchX=stretchX;result.stretchY=stretchY;result.stretchZ=stretchZ;
+            result.thirdPerson=thirdPerson==null?null:thirdPerson.copy();result.mirrorLeftHand=mirrorLeftHand;result.authoredAnimation=authoredAnimation;
+            result.swingTravel=swingTravel;result.swingPitch=swingPitch;result.swingYaw=swingYaw;result.swingRoll=swingRoll;result.swing=swing;result.style=style;
+            return result;
+        }
         public boolean enabled = true;
         public boolean glint = true;
         public String model = "";
@@ -155,6 +160,7 @@ public final class ModuleSettings {
         private static double finite(double value, double min, double max, double fallback) { return Math.clamp(Double.isFinite(value) ? value : fallback, min, max); }
     }
     public static final class HandPose {
+        public HandPose copy(){var result=new HandPose();result.size=size;result.x=x;result.y=y;result.z=z;result.pitch=pitch;result.yaw=yaw;result.roll=roll;result.stretchX=stretchX;result.stretchY=stretchY;result.stretchZ=stretchZ;return result;}
         public double size=1, x, y, z, pitch, yaw, roll;
         public double stretchX=1, stretchY=1, stretchZ=1;
         public void sanitize(){

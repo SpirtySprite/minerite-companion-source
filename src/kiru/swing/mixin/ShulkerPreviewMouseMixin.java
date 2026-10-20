@@ -13,8 +13,8 @@ public abstract class ShulkerPreviewMouseMixin {
     private boolean companion$release(Screen screen,MouseButtonEvent event){return ShulkerPreview.mouseRelease(screen,event.button())||screen.mouseReleased(event);}
     @Redirect(method="onScroll",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
     private boolean companion$scroll(Screen screen,double x,double y,double dx,double dy){return ShulkerPreview.capture(screen)||screen.mouseScrolled(x,y,dx,dy);}
-    @Redirect(method="onMove",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/screens/Screen;mouseDragged(Lnet/minecraft/client/input/MouseButtonEvent;DD)Z"))
+    @Redirect(method="handleAccumulatedMovement",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/screens/Screen;mouseDragged(Lnet/minecraft/client/input/MouseButtonEvent;DD)Z"))
     private boolean companion$drag(Screen screen,MouseButtonEvent event,double dx,double dy){return ShulkerPreview.drag(screen)||screen.mouseDragged(event,dx,dy);}
-    @Redirect(method="onMove",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/screens/Screen;mouseMoved(DD)V"))
+    @Redirect(method="handleAccumulatedMovement",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/screens/Screen;mouseMoved(DD)V"))
     private void companion$move(Screen screen,double x,double y){if(!ShulkerPreview.capture(screen))screen.mouseMoved(x,y);}
 }

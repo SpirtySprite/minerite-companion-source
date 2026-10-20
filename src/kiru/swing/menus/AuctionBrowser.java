@@ -87,11 +87,13 @@ public final class AuctionBrowser {
                 ItemStack stack=menu.slots.get(i).getItem();if(stack.isEmpty())continue;
                 snapshot.setItem(i,stack.copy());Slot slot=new Slot(snapshot,i,0,0);slot.index=1000+(page-1)*54+i;
                 String text=stack.getHoverName().getString()+" "+String.join(" ",Screen.getTooltipFromItem(Minecraft.getInstance(),stack).stream().map(c->c.getString()).toList());
-                entries.add(new Listing(page,i,slot,text));
+                entries.add(new Listing(page,i,slot,AuctionRules.searchText(text,RarityOutlines.glyphNames())));
             }
-            pages.accept(page,total,entries,now);filteredQuery=null;listings.clear();for(var entry:pages.entries())listings.put(entry.snapshot.index,entry);
-            allSlots=pages.entries().stream().map(Listing::snapshot).toList();allGroups=allSlots.stream().map(List::of).toList();
-            if(pending!=null&&pages.current()==pending.page&&!pages.waiting()){refreshDeadline=0;validate();return;}
+            if(pages.accept(page,total,entries,now)){
+                filteredQuery=null;listings.clear();var loaded=pages.entries();for(var entry:loaded)listings.put(entry.snapshot.index,entry);
+                allSlots=loaded.stream().map(Listing::snapshot).toList();allGroups=allSlots.stream().map(List::of).toList();
+                if(pending!=null&&pages.current()==pending.page&&!pages.waiting()){refreshDeadline=0;validate();return;}
+            }
         }
         if(refreshDeadline!=0){if(now>refreshDeadline){pending=null;refreshDeadline=0;notice="Actualisation indisponible. Rouvrez l'annonce.";}return;}
         int direction=pages.direction(pending==null?0:pending.page,now);
@@ -134,7 +136,8 @@ public final class AuctionBrowser {
         if(query.isBlank())return allSlots;
         if(!query.equals(filteredQuery)){
             filteredQuery=query;
-            filtered=pages.entries().stream().filter(entry->AuctionRules.matches(entry.text,query,RarityOutlines.glyphNames())).map(Listing::snapshot).toList();
+            var tokens=AuctionRules.searchTokens(query);
+            filtered=pages.entries().stream().filter(entry->AuctionRules.matchesSearch(entry.text,tokens)).map(Listing::snapshot).toList();
             filteredGroups=filtered.stream().map(List::of).toList();
         }
         return filtered;

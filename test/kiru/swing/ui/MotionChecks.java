@@ -2,7 +2,7 @@ package kiru.swing.ui;
 
 
 public final class MotionChecks {
-    public static void main(String[] args){
+    public static void main(String[] args)throws Exception{
         long start=1_000_000_000L;
         var curve=new MotionCurve(0);
         close(curve.to(1,start,160,true),0,"Start jumped");
@@ -29,7 +29,12 @@ public final class MotionChecks {
         if(!old.animations||!old.menuAnimations||!old.controlAnimations||old.openMillis!=170||old.motion!=UiOptions.Motion.GLIDE)throw new AssertionError("Existing config lost animation defaults");
         old.motion=null;old.openMillis=-1;old.closeMillis=10000;old.switchMillis=0;old.controlMillis=0;old.sanitize();
         if(old.motion==null||old.openMillis!=60||old.closeMillis!=300||old.switchMillis!=60||old.controlMillis!=60)throw new AssertionError("Invalid timing survived migration");
-        System.out.println("MOTION_CHECKS_PASSED interrupted/reversed toggles, 5 frame rates, reduced motion and config migration");
+        Object owner=new Object();var cacheField=UiMotion.class.getDeclaredField("values");cacheField.setAccessible(true);
+        for(int i=0;i<10000;i++){UiMotion.value(owner,"scrolling-slot:"+i,0);UiMotion.value(owner,"visible-toggle",0);}
+        var caches=(java.util.Map<?,?>)cacheField.get(null);var cache=(java.util.Map<?,?>)caches.get(owner);
+        if(cache.size()>2048||!cache.containsKey("visible-toggle"))throw new AssertionError("Scrolling animation cache grew without bounds or evicted active control");
+        if(UiMotion.value(owner,"visible-toggle",1)>=1)throw new AssertionError("Active control animation reset during cache eviction");
+        System.out.println("MOTION_CHECKS_PASSED interrupted/reversed toggles, 5 frame rates, reduced motion, config migration and bounded scrolling animation cache");
     }
     private static void close(double actual,double expected,String message){if(Math.abs(actual-expected)>1e-9)throw new AssertionError(message);}
 }

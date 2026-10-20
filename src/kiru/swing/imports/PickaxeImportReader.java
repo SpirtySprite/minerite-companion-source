@@ -77,7 +77,7 @@ public final class PickaxeImportReader {
         var catalog = new Catalog(List.copyOf(entries), List.copyOf(errors));
         if (!entries.isEmpty()) {
             byte[] atlas = "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"imports\",\"prefix\":\"imports/\"}]}".getBytes(StandardCharsets.UTF_8);
-            output.put("minecraft:atlases/items.json", atlas); output.put("minecraft:atlases/blocks.json", atlas);
+            output.put("minecraft:atlases/items.json", atlas);
         }
         if (!entries.isEmpty() || !errors.isEmpty()) { output.put(CATALOG, new Gson().toJson(catalog).getBytes(StandardCharsets.UTF_8)); }
         return new Snapshot(Map.copyOf(output), catalog);

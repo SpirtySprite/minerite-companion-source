@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.42.0-beta.2
+
+- Correction du plantage au démarrage provoqué par les interceptions de souris de l’aperçu des shulkers.
+- Validation des cibles des mixins dans le bytecode de Minecraft à chaque build.
+- Suppression des inscriptions en double dans les atlas de textures.
+- Enregistrement des préférences regroupé en arrière-plan, avec sauvegarde des changements en attente à la fermeture.
+- Recherche des annonces indexée, copies des réglages de pioche sans JSON et cache d’animations borné.
+- Protection de la sélection AH contre les réponses de pages ignorées.
+
 ## 1.42.0-beta.1
 
 - Mode développeur désactivé par défaut ; son activation ajoute les mises à jour bêta.

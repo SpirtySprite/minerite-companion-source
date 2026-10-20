@@ -15,9 +15,15 @@ public final class AuctionRules {
     }
     public static boolean refresh(String text){String n=MenuRules.normalize(text);return n.contains("actualis")||n.contains("refresh")||n.contains("rafraich");}
     public static boolean matches(String text,String query,Map<String,String> glyphs){
+        return matchesSearch(searchText(text,glyphs),searchTokens(query));
+    }
+    public static String searchText(String text,Map<String,String> glyphs){
         for(var glyph:glyphs.entrySet())text=text.replace(glyph.getKey()," "+glyph.getValue().replace('_',' ')+" ");
-        String haystack=MenuRules.normalize(text).replace('_',' ');
-        for(String token:MenuRules.normalize(query).split("\\s+"))if(!haystack.contains(token))return false;
+        return MenuRules.normalize(text).replace('_',' ');
+    }
+    public static String[] searchTokens(String query){return MenuRules.normalize(query).split("\\s+");}
+    public static boolean matchesSearch(String haystack,String[] tokens){
+        for(String token:tokens)if(!haystack.contains(token))return false;
         return true;
     }
 }

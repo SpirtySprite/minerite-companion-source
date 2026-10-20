@@ -7,6 +7,7 @@ import java.util.Map;
 
 public final class RarityRules {
     private static final Map<String, Integer> COLORS = new LinkedHashMap<>();
+    private static final java.util.regex.Pattern MARKS=java.util.regex.Pattern.compile("\\p{M}"),SEPARATORS=java.util.regex.Pattern.compile("[^a-z0-9]+");
     static {
         COLORS.put("common", 0xC6CCD5); COLORS.put("commun", 0xC6CCD5);
         COLORS.put("uncommon", 0x55DDA7); COLORS.put("peu_commun", 0x55DDA7);
@@ -24,7 +25,7 @@ public final class RarityRules {
         COLORS.put("excellyth", 0xFF9DD7); COLORS.put("astrallyth", 0xBCA2FF); COLORS.put("nebullyth", 0xCB7CFA);
     }
     public static String normalize(String text) {
-        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("[^a-z0-9]+", "_");
+        return SEPARATORS.matcher(MARKS.matcher(Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)).replaceAll("")).replaceAll("_");
     }
     public static int color(String text) {
         return COLORS.getOrDefault(match(text), 0);
