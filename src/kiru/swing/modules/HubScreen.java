@@ -1,0 +1,339 @@
+package kiru.swing.modules;
+
+import java.util.List;
+import java.util.ArrayList;
+import java.util.function.BooleanSupplier;
+import kiru.swing.hud.HubGeometry;
+import kiru.swing.hud.HudLayout;
+import kiru.swing.hud.UiTheme;
+import kiru.swing.stats.StatsScreen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+ 
+public final class HubScreen extends Screen {
+    private record Module(String id, String name, String description, String category, Item icon,
+            String stateLabel, BooleanSupplier enabled, Runnable toggle, Runnable editor) {
+        Module{name=kiru.swing.i18n.FrenchUI.text(name);description=kiru.swing.i18n.FrenchUI.text(description);stateLabel=kiru.swing.i18n.FrenchUI.text(stateLabel);category=ModuleCatalog.category(id);var view=kiru.swing.ui.UiOptions.current.module(id);if(!view.alias.isBlank())name=view.alias;}
+    }
+    private static final String[] CATEGORIES = ModuleCatalog.CATEGORIES;
+    private static int lastCategory, lastPage;
+    private static String lastQuery="", lastSelected="session";
+    private String query=lastQuery;
+    private net.minecraft.client.gui.components.EditBox search;
+    private final List<net.minecraft.client.gui.components.AbstractWidget> resultWidgets=new ArrayList<>();
+    private HubGeometry layout;
+    private final kiru.swing.ui.SmoothScroll scroll=new kiru.swing.ui.SmoothScroll();
+    private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget,Integer> scrollWidgets=new java.util.LinkedHashMap<>();
+    private int scrollPage=-1;
+
+    private List<Module> modules = List.of();
+    private int category=lastCategory, page=lastPage;
+    private String selected = lastSelected;
+    private boolean compactDetail;
+    private final List<DetailLabel> labels = new ArrayList<>();
+    private record DetailLabel(String text, int x, int y) { }
+    public HubScreen() { super(kiru.swing.i18n.FrenchUI.component("Kiru module hub")); }
+
+    @Override protected void init() {
+        layout = HubGeometry.fit(width, height); labels.clear(); resultWidgets.clear();
+        modules = List.of(
+            new Module("zoom", "Zoom", "Maintenir C et ajuster avec la molette", "Appearance", Items.SPYGLASS,
+                "Zoom fluide", ()->SmoothZoom.settings().enabled,
+                ()->{SmoothZoom.settings().enabled=!SmoothZoom.settings().enabled;ModuleSettings.save();},
+                ()->minecraft.gui.setScreen(new ZoomScreen())),
+            new Module("nameplates", "Noms des joueurs", "Taille, fond et distance, avec les grades du serveur", "Appearance", Items.NAME_TAG,
+                "Noms personnalis\u00e9s", ()->kiru.swing.hud.PlayUiSettings.get().nameplates.enabled,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.nameplates.enabled=!s.nameplates.enabled;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.NameplateScreen())),
+            new Module("playerstatus", "\u00c9tat du joueur", "Sant\u00e9, faim, armure et exp\u00e9rience", "Display", Items.GOLDEN_APPLE,
+                "HUD personnalis\u00e9", ()->kiru.swing.hud.PlayUiSettings.get().status.enabled,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.status.enabled=!s.status.enabled;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.PlayerStatusScreen())),
+            new Module("crosshair", "Viseur", "Forme, pr\u00e9cision et styles selon la cible", "Appearance", Items.TARGET,
+                "Viseur personnalis\u00e9", ()->kiru.swing.hud.PlayUiSettings.get().crosshair.enabled,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.crosshair.enabled=!s.crosshair.enabled;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.CrosshairScreen())),
+            new Module("inventoryStyle", "Inventaire", "Équipement et fabrication dans une interface noire", "Appearance", Items.CHEST,
+                "Inventaire personnalisé", ()->kiru.swing.hud.PlayUiSettings.get().inventory,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.inventory=!s.inventory;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.InventoryStyleScreen())),
+            new Module("tab", "Liste des joueurs", "Joueurs, grades et icônes du serveur", "Appearance", Items.PLAYER_HEAD,
+                "Liste personnalisée", ()->kiru.swing.hud.PlayUiSettings.get().tab,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.tab=!s.tab;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.PlayUiScreen(true))),
+            new Module("hotbar", "Barre d’accès rapide", "Cases, espacement et sélection animée", "Appearance", Items.CHEST,
+                "Barre personnalisée", ()->kiru.swing.hud.PlayUiSettings.get().hotbar,
+                ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.hotbar=!s.hotbar;kiru.swing.hud.PlayUiSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.PlayUiScreen(false))),
+            new Module("counters", "Compteurs du serveur", "Solde, gemmes et prestige déplaçables", "Mining", Items.GOLD_INGOT,
+                "Remplacer l’affichage du serveur", ()->HudLayout.settings.serverCounters,
+                ()->{HudLayout.settings.serverCounters=!HudLayout.settings.serverCounters;HudLayout.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.ServerCountersScreen())),
+            new Module("frontmenus", "Accueil et serveurs", "Accueil, pause et serveurs favoris", "Appearance", Items.COMPASS,
+                "Menus du Companion", ()->kiru.swing.front.FrontSettings.get().enabled,
+                ()->{var s=kiru.swing.front.FrontSettings.get();s.enabled=!s.enabled;ModuleSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.front.FrontSettingsScreen())),
+            new Module("servermenus", "Server menus", "Menus, storage, crafting and prestige", "Appearance", Items.COMPASS,
+                "Custom server menus", ()->kiru.swing.menus.ServerMenus.settings().enabled,
+                ()->{var s=kiru.swing.menus.ServerMenus.settings();s.enabled=!s.enabled;ModuleSettings.save();},
+                ()->minecraft.gui.setScreen(new kiru.swing.menus.ServerMenuSettingsScreen())),
+            new Module("crafting", "Crafting calculator", "Recipes, storage counts and pinned targets", "Mining", Items.CRAFTING_TABLE,
+                "Show pinned target", ()->HudLayout.settings.craft.visible, ()->{HudLayout.settings.craft.visible=!HudLayout.settings.craft.visible;HudLayout.save();}, ()->minecraft.gui.setScreen(new kiru.swing.craft.CraftScreen())),
+            new Module("overlay", "Block overlay", "Outline, fill, colours and animated chroma", "Appearance", Items.GLASS,
+                "Block overlay", ()->BlockOverlay.settings().enabled, ()->{BlockOverlay.settings().enabled=!BlockOverlay.settings().enabled;ModuleSettings.save();}, ()->minecraft.gui.setScreen(new BlockOverlayScreen())),
+            new Module("fps", "FPS", "Live frames per second", "Controls", Items.CLOCK,
+                "Show fps", () -> HudLayout.settings.fps.visible,
+                () -> { HudLayout.settings.fps.visible = !HudLayout.settings.fps.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.FPS))),
+            new Module("coordinates", "Coordinates", "Position, facing, yaw and pitch", "Controls", Items.MAP,
+                "Show coordinates", () -> HudLayout.settings.coordinates.visible,
+                () -> { HudLayout.settings.coordinates.visible = !HudLayout.settings.coordinates.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.COORDINATES))),
+            new Module("inventory", "Inventory preview", "Hold a key to view your carried items", "Controls", Items.CHEST,
+                "Show inventory preview", () -> HudLayout.settings.inventory.visible,
+                () -> { HudLayout.settings.inventory.visible = !HudLayout.settings.inventory.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.INVENTORY))),
+            new Module("cosmetics", "Wardrobe", "Capes, hats and player accessories", "Appearance", Items.ELYTRA,
+                "Show 3D accessories", CosmeticsBridge::accessories, CosmeticsBridge::toggleAccessories, () -> minecraft.gui.setScreen(new CosmeticsScreen())),
+            new Module("session", "Mining session", "Drops, earnings and session history", "Mining", Items.NETHERITE_SCRAP,
+                "Show session HUD", () -> HudLayout.settings.session.visible,
+                () -> { HudLayout.settings.session.visible = !HudLayout.settings.session.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new StatsScreen())),
+            new Module("objectives", "Evolution objectives", "Live objectives from your pickaxe", "Mining", Items.EXPERIENCE_BOTTLE,
+                "Show objectives HUD", () -> HudLayout.settings.objectives.visible && kiru.swing.KiruSwing.objectivesEnabled(),
+                () -> { boolean show = !(HudLayout.settings.objectives.visible && kiru.swing.KiruSwing.objectivesEnabled()); HudLayout.settings.objectives.visible = show; kiru.swing.KiruSwing.setObjectivesEnabled(show); HudLayout.save(); },
+                () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(HudLayout.Widget.OBJECTIVES))),
+            new Module("alerts", "Ore alerts", "Titles for newly exposed ores", "Mining", Items.DIAMOND,
+                "Ore alerts enabled", kiru.swing.alerts.OreAlerts::enabled, kiru.swing.alerts.OreAlerts::toggleEnabled,
+                () -> minecraft.gui.setScreen(new kiru.swing.alerts.OreAlertsScreen())),
+            new Module("studio", "Pickaxe studio", "Models, hand position and animation", "Appearance", Items.NETHERITE_PICKAXE,
+                "Appearance enabled", () -> ModuleSettings.data.appearance.enabled,
+                () -> { ModuleSettings.data.appearance.enabled = !ModuleSettings.data.appearance.enabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new AppearanceScreen())),
+            new Module("textures", "Ore textures", "A separate look for every ore", "Appearance", Items.DIAMOND_ORE,
+                "Texture overrides", kiru.swing.appearance.OreAppearances::enabled, kiru.swing.appearance.OreAppearances::toggleEnabled,
+                () -> minecraft.gui.setScreen(new kiru.swing.appearance.OreAppearanceScreen())),
+            new Module("rarity", "Rarity outlines", "Inventory borders by item rarity", "Appearance", Items.AMETHYST_SHARD,
+                "Rarity outlines", () -> ModuleSettings.data.rarityOutlines,
+                () -> { ModuleSettings.data.rarityOutlines = !ModuleSettings.data.rarityOutlines; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new RarityScreen())),
+            new Module("chat", "Chat", "Chat and command suggestions", "Appearance", Items.PAPER,
+                "Chat styling", () -> ModuleSettings.data.chatStyle.enabled,
+                () -> { ModuleSettings.data.chatStyle.enabled = !ModuleSettings.data.chatStyle.enabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.ChatStyleScreen())),
+            new Module("auto", "Auto mining", "Forward movement and held mining", "Controls", Items.IRON_PICKAXE,
+                "Allow auto mining", () -> ModuleSettings.data.autoMiningEnabled,
+                () -> { ModuleSettings.data.autoMiningEnabled = !ModuleSettings.data.autoMiningEnabled; if (!ModuleSettings.data.autoMiningEnabled) { AutoMining.stop(); } ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
+            new Module("wheel", "Command wheel", "Your commands, one key away", "Controls", Items.COMPASS,
+                "Command wheel", () -> ModuleSettings.data.commandWheel,
+                () -> { ModuleSettings.data.commandWheel = !ModuleSettings.data.commandWheel; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new WheelSettingsScreen())),
+            new Module("angles", "Saved angles", "One key for your yaw and pitch", "Controls", Items.SPYGLASS,
+                "Angle shortcut", () -> ModuleSettings.data.viewAnglesEnabled,
+                () -> { ModuleSettings.data.viewAnglesEnabled = !ModuleSettings.data.viewAnglesEnabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new LookAnglesScreen()))
+        );
+        modules=modules.stream().sorted(java.util.Comparator.<Module>comparingInt(m->kiru.swing.ui.UiOptions.current.module(m.id()).favourite?0:1).thenComparingInt(m->ModuleCatalog.ORDER.indexOf(m.id()))).toList();
+        var l = layout;
+        addRenderableWidget(new StatsScreen.FlatButton(l.x()+12,l.y()+l.height()-26,82,"Raccourcis",()->minecraft.gui.setScreen(new KeybindScreen())));
+        addRenderableWidget(new StatsScreen.FlatButton(l.x()+100,l.y()+l.height()-26,78,"Réglages",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
+        if(l.width()>=440)addRenderableWidget(new StatsScreen.FlatButton(l.x()+184,l.y()+l.height()-26,64,"Wiki",()->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this))));
+        addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 154, l.y() + 12, 74, "Edit HUD", () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor())));
+        addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 73, l.y() + 12, 61, "Close", this::onClose));
+        if (l.sidebar() > 0) {
+            for (int i = 0; i < CATEGORIES.length; i++) {
+                int index = i;
+                addRenderableWidget(new NavButton(l.x() + 8, l.y() + 76 + i * 29, l.sidebar() - 16, CATEGORIES[i], category == i,
+                    () -> { chooseCategory(index); }));
+            }
+        } else {
+            addRenderableWidget(new StatsScreen.FlatButton(l.x() + 12, l.y() + 45, 112, CATEGORIES[category], () -> { chooseCategory((category+1)%CATEGORIES.length); }));
+        }
+        search=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,l.sidebar()>0?l.contentX()+8:l.x()+136,l.y()+54,l.sidebar()>0?l.contentWidth()-16:l.width()-156,14,Component.literal("Rechercher un module")));
+        search.setBordered(false);search.setTextShadow(false);search.setTextColor(UiTheme.TEXT);
+        search.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());
+        search.setHint(kiru.swing.front.FrontTheme.type("Rechercher un module…",false));search.setMaxLength(80);search.setValue(query);
+        search.setResponder(value->{query=value;page=0;refreshResults();});
+        if(compactDetail&&!l.split()){search.visible=false;search.active=false;}
+        buildResults();
+        if (l.split() || compactDetail) { buildDetails(); }
+    }
+    private void refreshResults(){scroll.snap(0);scrollPage=0;scrollWidgets.clear();for(var widget:resultWidgets)removeWidget(widget);resultWidgets.clear();buildResults();}
+    private <T extends net.minecraft.client.gui.components.AbstractWidget> T result(T widget){resultWidgets.add(widget);return addRenderableWidget(widget);}
+    private void buildResults(){
+        var l=layout;
+        var list = filtered(); page = Math.min(page, Math.max(0, (list.size() - 1) / l.capacity()));
+        scroll.range(Math.max(0,((list.size()+l.columns()-1)/l.columns())*(l.cardHeight()+7)-7),l.rows()*(l.cardHeight()+7)-7);
+        if(scrollPage!=page){scroll.target(page*l.rows()*(l.cardHeight()+7),System.nanoTime());scrollPage=page;}
+        scrollWidgets.clear();
+        if (!compactDetail || l.split()) {
+            for (int i = 0; i < list.size(); i++) {
+                var module = list.get(i); int position = i, x = l.cardX(position), y = l.cardY(position);
+                var card=result(new ModuleCard(x,y,l.cardWidth(),l.cardHeight(),module));scrollWidgets.put(card,y);
+                var toggle=result(new ToggleButton(x+l.cardWidth()-28,y+4,24,22,module.name(),module.enabled(),()->{module.toggle().run();rebuildWidgets();}));scrollWidgets.put(toggle,y+4);
+            }
+            if (list.size() > l.capacity()) {
+                result(new StatsScreen.FlatButton(l.contentX() + l.contentWidth() - 54, l.y() + l.height() - 26, 23, "<", () -> { scrollPage=-1;page = Math.max(0, page - 1); rebuildWidgets(); }));
+                result(new StatsScreen.FlatButton(l.contentX() + l.contentWidth() - 25, l.y() + l.height() - 26, 23, ">", () -> { scrollPage=-1;page = Math.min((list.size() - 1) / l.capacity(), page + 1); rebuildWidgets(); }));
+            }
+        }
+    }
+    private void chooseCategory(int next){if(category==next)return;scroll.snap(0);scrollPage=0;category=next;page=0;compactDetail=false;var list=filtered();if(!list.isEmpty())selected=list.getFirst().id();rebuildWidgets();}
+    private List<Module> filtered() { return modules.stream().filter(m -> category == 0 || m.category().equals(CATEGORIES[category])).filter(m->ModuleCatalog.matches(query,m.name(),m.description(),m.category())).toList(); }
+    private Module selected() { return modules.stream().filter(m -> m.id().equals(selected)).findFirst().orElse(modules.getFirst()); }
+    private void open(Module module) { if(!module.id().equals(selected)||!compactDetail)kiru.swing.ui.MenuTransitions.contentChanged(this); selected = module.id(); compactDetail = true; rebuildWidgets(); }
+    private int detailX() { return layout.split() ? layout.detailX() + 12 : layout.contentX()+2; }
+    private int detailWidth() { return layout.split() ? layout.detailWidth() - 24 : layout.contentWidth()-4; }
+    private void buildDetails() {
+        var module = selected(); int x = detailX(), w = detailWidth(), y = layout.y() + (layout.split() ? 103 : 99);
+        int bottom = layout.y() + layout.height() - 88;
+        if (!layout.split()) {
+            addRenderableWidget(new StatsScreen.FlatButton(layout.x() + layout.width() - 99, layout.y() + 45, 87, "< Modules", () -> { kiru.swing.ui.MenuTransitions.contentChanged(this); compactDetail = false; rebuildWidgets(); }));
+        }
+        if (y + 22 <= bottom) { quickToggle(x, y, w, module.stateLabel(), module.enabled(), module.toggle()); y += 27; }
+        switch (module.id()) {
+            case "session" -> {
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Hourly income", () -> HudLayout.settings.showHourlyIncome, () -> { HudLayout.settings.showHourlyIncome = !HudLayout.settings.showHourlyIncome; HudLayout.save(); }); y += 27; }
+                if (y + 22 <= bottom) { addRenderableWidget(new StatsScreen.FlatButton(x, y, w, "Visible rows: " + HudLayout.settings.dropRows, () -> { HudLayout.settings.dropRows = HudLayout.settings.dropRows >= 16 ? 3 : HudLayout.settings.dropRows + 1; HudLayout.save(); rebuildWidgets(); })); }
+            }
+            case "studio" -> {
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Enchantment glint", () -> ModuleSettings.data.appearance.glint, () -> { ModuleSettings.data.appearance.glint = !ModuleSettings.data.appearance.glint; ModuleSettings.save(); }); y += 27; }
+                if (y + 22 <= bottom) { labels.add(new DetailLabel(PickaxeLibrary.entries.size() + " models available", x, y + 6)); }
+            }
+            case "chat" -> {
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Command suggestions", () -> ModuleSettings.data.chatStyle.commandSuggestions, () -> { ModuleSettings.data.chatStyle.commandSuggestions = !ModuleSettings.data.chatStyle.commandSuggestions; ModuleSettings.save(); }); y += 27; }
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Chat header", () -> ModuleSettings.data.chatStyle.header, () -> { ModuleSettings.data.chatStyle.header = !ModuleSettings.data.chatStyle.header; ModuleSettings.save(); }); }
+            }
+            case "auto" -> {
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Walk forward", () -> ModuleSettings.data.autoMining.forward, () -> { ModuleSettings.data.autoMining.forward = !ModuleSettings.data.autoMining.forward; ModuleSettings.save(); }); y += 27; }
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Hold mining input", () -> ModuleSettings.data.autoMining.mine, () -> { ModuleSettings.data.autoMining.mine = !ModuleSettings.data.autoMining.mine; ModuleSettings.save(); }); y += 27; }
+                if (y + 22 <= bottom) { quickToggle(x, y, w, "Apply saved angles", () -> ModuleSettings.data.autoMining.applyAngles, () -> { ModuleSettings.data.autoMining.applyAngles = !ModuleSettings.data.autoMining.applyAngles; ModuleSettings.save(); }); }
+            }
+            case "objectives" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Completed goals stay visible", x, y + 5)); } }
+            case "angles" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Shortcut: " + LookAngles.binding(), x, y + 5)); } }
+            default -> { }
+        }
+        addRenderableWidget(new StatsScreen.FlatButton(x,layout.y()+layout.height()-77,w,"Personnaliser ce module",()->minecraft.gui.setScreen(new kiru.swing.ui.ModuleOptionsScreen(module.id(),this))));
+        String action = switch (module.id()) { case "session" -> "Sessions & history"; case "objectives" -> "Edit HUD layout"; default -> "Open full editor"; };
+        addRenderableWidget(new StatsScreen.FlatButton(x, layout.y() + layout.height() - 51, w, action, module.editor()));
+    }
+    private void quickToggle(int x, int y, int w, String label, BooleanSupplier state, Runnable action) {
+        addRenderableWidget(new ToggleButton(x, y, w, 22, label, state, () -> { action.run(); rebuildWidgets(); }));
+    }
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+        var l = layout; UiTheme.screen(g, l.x(), l.y(), l.width(), l.height());
+        int listTop=l.y()+74,listBottom=listTop+l.rows()*(l.cardHeight()+7)-7;
+        int offset=(int)Math.round(kiru.swing.ui.ScrollChrome.step(scroll));
+        for(var entry:scrollWidgets.entrySet()){var widget=entry.getKey();widget.setY(entry.getValue()-offset);widget.visible=widget.getY()<listBottom&&widget.getY()+widget.getHeight()>listTop;}
+
+        g.fill(l.x() + 1, l.y() + 42, l.x() + l.width() - 1, l.y() + 43, UiTheme.LINE);
+        kiru.swing.front.FrontTheme.logo(g,l.x()+12,l.y()+10,22);
+        UiTheme.label(g,"Minerite Companion",l.x()+42,l.y()+13,l.width()-210,1.05f,UiTheme.TEXT,true);
+        UiTheme.label(g,"Modules",l.x()+42,l.y()+27,l.width()-210,.65f,UiTheme.MUTED,false);
+        if (l.sidebar() > 0) {
+            g.fill(l.x() + 1, l.y() + 43, l.x() + l.sidebar(), l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(0xFF101010),(float)kiru.swing.ui.UiOptions.current.opacity));
+            g.fill(l.x() + l.sidebar(), l.y() + 43, l.x() + l.sidebar() + 1, l.y() + l.height() - 30, UiTheme.LINE);
+            if(l.sidebar()>70)UiTheme.label(g,"MODULES",l.x()+14,l.y()+60,l.sidebar()-28,.8f,UiTheme.MUTED,false);
+            kiru.swing.ui.SelectionPill.draw(g,this,"category",l.x()+8,l.y()+76+category*29,l.sidebar()-16,24);
+        }
+        if (l.split()) {
+            g.fill(l.detailX(), l.y() + 43, l.x() + l.width() - 1, l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(0xFF101010),(float)kiru.swing.ui.UiOptions.current.opacity));
+            g.fill(l.detailX(), l.y() + 43, l.detailX() + 1, l.y() + l.height() - 30, UiTheme.LINE);
+        }
+        if (!compactDetail || l.split()) {
+            UiTheme.rounded(g,l.sidebar()>0?l.contentX():l.x()+128,l.y()+48,l.sidebar()>0?l.contentWidth():l.width()-140,22,0xFF202329);
+            if(filtered().isEmpty()){
+                UiTheme.label(g,"Aucun module trouvé",l.contentX()+12,l.y()+101,l.contentWidth()-24,1,UiTheme.TEXT,true);
+                UiTheme.label(g,"Essayez un autre mot ou la catégorie Tous.",l.contentX()+12,l.y()+121,l.contentWidth()-24,.8f,UiTheme.MUTED,false);
+            }
+        }
+        if (l.split() || compactDetail) {
+            var module = selected(); int x = detailX(), w = detailWidth(), y = l.y() + (l.split() ? 56 : 72);
+            if(minecraft.level!=null)g.item(new ItemStack(module.icon()), x, y);else UiTheme.icon(g,"hud",x,y,16,UiTheme.MUTED);
+            UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.name(), (int) ((w - 23) / .9)), x + 23, y + 1, .9f, UiTheme.TEXT);
+            UiTheme.label(g,module.category(),x+23,y+13,w-23,.75f,UiTheme.MUTED,false);
+            if (l.split()) { UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.description(), (int) (w / .75)), x, y + 33, .75f, UiTheme.MUTED); }
+            for (var label : labels) { UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,label.text(), (int) (w / .8)), label.x(), label.y(), .8f, UiTheme.MUTED); }
+        }
+        g.fill(l.x() + 1, l.y() + l.height() - 30, l.x() + l.width() - 1, l.y() + l.height() - 29, UiTheme.LINE);
+
+        if (!compactDetail || l.split()) {
+            var count = filtered().size(); String pages = (page + 1) + " / " + Math.max(1, (count + l.capacity() - 1) / l.capacity());
+            UiTheme.menuTitle(g, font, pages, l.contentX() + l.contentWidth() - 96, l.y() + l.height() - 18, .8f, UiTheme.MUTED);
+        }
+        for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable){boolean clip=child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&scrollWidgets.containsKey(widget);if(clip)g.enableScissor(l.contentX(),listTop,l.contentX()+l.contentWidth(),listBottom);renderable.extractRenderState(g,mx,clip&&(my<listTop||my>=listBottom)?-10000:my,dt);if(clip)g.disableScissor();}
+        kiru.swing.ui.ScrollChrome.draw(g,scroll,l.contentX()+l.contentWidth()-2,listTop,listBottom-listTop);
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (vertical==0 || search.isFocused() || layout.split() && x >= layout.detailX() || compactDetail && !layout.split()) { return false; }
+        if(y<layout.y()+74||y>=layout.y()+74+layout.rows()*(layout.cardHeight()+7)-7)return false;
+        boolean changed=scroll.wheel(vertical,layout.cardHeight()+7,System.nanoTime());if(changed){page=(int)(scroll.target()/(layout.rows()*(layout.cardHeight()+7)));scrollPage=page;}return changed;
+    }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
+        int top=layout.y()+74,bottom=top+layout.rows()*(layout.cardHeight()+7)-7;
+        if(event.y()>=top&&event.y()<bottom)return super.mouseClicked(event,twice);
+        var visible=new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();for(var widget:scrollWidgets.keySet())if(widget.visible){widget.visible=false;visible.add(widget);}
+        try{return super.mouseClicked(event,twice);}finally{visible.forEach(widget->widget.visible=true);}
+    }
+    @Override public void removed(){lastCategory=category;lastPage=page;lastQuery=query;lastSelected=selected;}
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { if (ModuleHub.hubKey(event)) { onClose(); return true; } return super.keyPressed(event); }
+    @Override public boolean isPauseScreen() { return false; }
+
+    private final class ModuleCard extends Button {
+        private final Module module;
+        ModuleCard(int x, int y, int w, int h, Module module) {
+            super(x, y, w, h, kiru.swing.i18n.FrenchUI.component(module.name()), b -> open(module), DEFAULT_NARRATION); this.module = module;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(module.name() + "\n" + module.description())));
+        }
+        @Override public boolean isMouseOver(double mouseX, double mouseY) {
+            return super.isMouseOver(mouseX, mouseY) && !HubGeometry.toggleContains(getX(), getY(), getWidth(), mouseX, mouseY);
+        }
+        @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float dt) {
+            boolean chosen = module.id().equals(selected); int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            float selection=kiru.swing.ui.UiMotion.value(HubScreen.this,"card:"+module.id(),chosen?1:0);
+            float hover=kiru.swing.ui.UiMotion.value(this,"hover",isHoveredOrFocused()?1:0);
+            var preferences=kiru.swing.ui.UiOptions.current;var view=preferences.module(module.id());
+            int accent=view.accent.isBlank()?UiTheme.ACCENT:0xFF000000|Integer.parseInt(view.accent,16);
+            kiru.swing.ui.SurfacePainter.draw(g,x,y,w,h,preferences.cardStyle(module.id()),accent,hover,chosen,(float)preferences.opacity);
+            if(selection>.001f)UiTheme.rounded(g,x+1,y+15+Math.round((1-selection)*(h-30)/2),2,Math.max(1,Math.round((h-30)*selection)),UiTheme.alpha(accent,selection));
+            boolean icon=preferences.icons&&view.icon;
+            boolean gallery=preferences.layout==kiru.swing.ui.UiOptions.Layout.GALLERY;
+            if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);if(minecraft.level==null)UiTheme.icon(g,module.category().equals("Minage")?"pickaxe":"hud",ix,iy,size,UiTheme.MUTED);else{g.pose().pushMatrix();try{g.pose().translate(ix,iy);g.pose().scale(size/16f,size/16f);g.item(new ItemStack(module.icon()),0,0);}finally{g.pose().popMatrix();}}}
+            int textX=x+(icon?42:12);
+            UiTheme.label(g,module.name(),gallery?x+12:textX,y+(gallery?58:12),gallery?w-24:w-(icon?75:45),1,UiTheme.TEXT,true);
+            if(preferences.descriptions&&view.description)UiTheme.label(g,module.description(),x+12,y+(gallery?83:h<64?36:44),w-24,.85f,UiTheme.MUTED,false);
+            if(view.favourite)UiTheme.title(g,font,"★",x+w-17,y+h-14,.7f,accent);
+        }
+    }
+    private static final class ToggleButton extends Button {
+        private final BooleanSupplier state;
+        ToggleButton(int x, int y, int w, int h, String label, BooleanSupplier state, Runnable action) {
+            super(x, y, w, h, kiru.swing.i18n.FrenchUI.component(label.isEmpty() ? "Toggle module" : label), b -> action.run(), DEFAULT_NARRATION); this.state = state;setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(label)));
+        }
+        @Override public Component getMessage() { return kiru.swing.i18n.FrenchUI.component(super.getMessage().getString() + ": " + (state != null && state.getAsBoolean() ? "Activé" : "Désactivé")); }
+        @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float dt) {
+            boolean on = state.getAsBoolean(); int x = getX(), y = getY(), w = getWidth();
+            if (w > 30) {
+                if (isHoveredOrFocused()) { UiTheme.rounded(g, x, y, w, getHeight(), 0xFF232323); }
+                UiTheme.menuTitle(g, net.minecraft.client.Minecraft.getInstance().font, kiru.swing.i18n.FrenchUI.trim(net.minecraft.client.Minecraft.getInstance().font,super.getMessage().getString(), (int) ((w - 30) / .85)), x + 2, y + 7, .85f, UiTheme.TEXT);
+                g.fill(x, y + getHeight(), x + w, y + getHeight() + 1, UiTheme.LINE);
+            }
+            int sx = x + w - 22, sy = y + (getHeight() - 10) / 2;
+            float progress=kiru.swing.ui.UiMotion.value(net.minecraft.client.Minecraft.getInstance().gui.screen(),"toggle:"+super.getMessage().getString(),on?1:0);
+            UiTheme.rounded(g, sx, sy, 20, 10, UiTheme.mix(0xFF424242,UiTheme.ACCENT,progress));
+            UiTheme.rounded(g, sx + 2+Math.round(progress*10), sy + 2, 6, 6, UiTheme.mix(0xFFAAAAAA,0xFFFFFFFF,progress));
+        }
+    }
+    private static final class NavButton extends Button {
+        private final boolean selected;
+        NavButton(int x, int y, int w, String name, boolean selected, Runnable action) {
+            super(x, y, w, 24, kiru.swing.i18n.FrenchUI.component(name), b -> action.run(), DEFAULT_NARRATION); this.selected = selected;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(name)));
+        }
+        @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float dt) {
+            float selection=kiru.swing.ui.UiMotion.value(net.minecraft.client.Minecraft.getInstance().gui.screen(),"nav:"+getMessage().getString(),0);
+            float hover=kiru.swing.ui.UiMotion.value(this,"hover",isHoveredOrFocused()?1:0);
+            UiTheme.rounded(g,getX(),getY(),getWidth(),getHeight(),UiTheme.alpha(0xFF242424,hover*.6f));
+            String icon=switch(getMessage().getString()){case "Minage"->"pickaxe";case "Affichage"->"hud";case "Apparence"->"brush";case "Interfaces"->"chat";case "Commandes"->"wheel";default->"settings";};
+            UiTheme.icon(g,icon,getX()+(getWidth()<60?(getWidth()-12)/2:7),getY()+6,12,selected?UiTheme.TEXT:UiTheme.MUTED);
+            if(getWidth()>=60)UiTheme.label(g,getMessage().getString(),getX()+27,getY()+8,getWidth()-33,.85f,selected?UiTheme.TEXT:UiTheme.MUTED,selected);
+        }
+    }
+}

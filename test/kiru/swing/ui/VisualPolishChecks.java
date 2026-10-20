@@ -1,0 +1,29 @@
+package kiru.swing.ui;
+
+import kiru.swing.modules.PreviewOrbit;
+
+public final class VisualPolishChecks {
+    public static void main(String[] args){
+        long start=1_000_000_000L;
+        for(int fps:new int[]{20,30,60,144,240}){
+            var scroll=new SmoothScroll();scroll.range(1200,240);scroll.step(start,true,180);
+            require(scroll.wheel(-1,40,start),"Wheel input ignored");require(scroll.target()==80,"Wheel did not accumulate a row target");
+            double previous=0;
+            for(int frame=1;frame<=fps;frame++){double value=scroll.step(start+(long)(frame*1e9/fps),true,180);require(value>=previous&&value<=80,"Scroll overshot or reversed");previous=value;}
+            require(Math.abs(scroll.position()-80)<.1,"Scroll did not settle at a different frame rate");
+            scroll.wheel(-100,40,start+1_000_000_000L);require(scroll.target()==960,"Scroll escaped bottom");
+            scroll.range(100,240);require(scroll.target()==0&&scroll.position()==0,"Filtering retained an invalid offset");
+            scroll.range(1200,240);scroll.wheel(-2,40,start+2_000_000_000L);scroll.step(start+2_100_000_000L,false,180);require(scroll.position()==160,"Reduced motion still glided");
+            require(scroll.visibility(start+2_000_000_000L)==1&&scroll.visibility(start+4_000_000_000L)==0,"Scrollbar did not fade");
+        }
+        var panel=new HudSizeMotion(236,120);panel.size(236,200,start,true);var mid=panel.size(236,200,start+80_000_000L,true);require(mid.height()>120&&mid.height()<200,"HUD jumped to its new size");
+        var reverse=panel.size(236,100,start+80_000_000L,true);require(reverse.height()==mid.height(),"Interrupted HUD resize jumped");require(panel.size(236,100,start+300_000_000L,true).height()==100,"HUD did not finish shrinking");require(panel.size(300,180,start+310_000_000L,false).height()==180,"Editor geometry still animated");
+        for(int sw:new int[]{320,640,854,1920})for(int sh:new int[]{240,360,1080})for(var source:java.util.List.of(new TooltipGeometry.Rect(20,20,80,24),new TooltipGeometry.Rect(sw-100,sh-40,80,24),new TooltipGeometry.Rect(sw/2-20,sh/2,40,24))){
+            var tip=TooltipGeometry.place(sw,sh,160,90,source.x()+5,source.y()+5,source);require(tip.x()>=0&&tip.y()>=0&&tip.x()+tip.width()<=sw&&tip.y()+tip.height()<=sh,"Tooltip escaped viewport");require(!tip.overlaps(source),"Tooltip covered its source despite available room");
+        }
+        var orbit=new PreviewOrbit();orbit.drag(100,20);float target=orbit.yaw;orbit.view(start,true);var view=orbit.view(start+20_000_000L,true);require(view.yaw()>-25&&view.yaw()<target&&orbit.yaw==target,"Preview camera jumped or changed the input target");require(orbit.view(start+40_000_000L,false).yaw()==target,"Reduced-motion preview still animated");
+        var defaults=new com.google.gson.Gson().fromJson("{}",UiOptions.class);defaults.sanitize();require(defaults.smoothScrolling&&defaults.hudResize&&defaults.styledTooltips&&defaults.softSurfaces,"Existing configs did not receive visual defaults");
+        System.out.println("VISUAL_POLISH_CHECKS_PASSED bounded scrolling at 5 frame rates, shrinking lists, fading bars, reversible HUD sizes, tooltip placement and orbit damping");
+    }
+    private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+}

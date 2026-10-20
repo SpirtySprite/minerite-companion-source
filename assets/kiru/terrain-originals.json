@@ -1,0 +1,15 @@
+{
+  "block:minecraft:stone": "kiru_library:server/minecraft/block/stone",
+  "block:minecraft:deepslate": "kiru_library:server/minecraft/block/deepslate",
+  "block:minecraft:granite": "kiru_library:server/minecraft/block/granite",
+  "block:minecraft:diorite": "kiru_library:server/minecraft/block/diorite",
+  "block:minecraft:andesite": "kiru_library:server/minecraft/block/andesite",
+  "block:minecraft:tuff": "kiru_library:server/minecraft/block/tuff",
+  "block:minecraft:calcite": "kiru_library:server/minecraft/block/calcite",
+  "block:minecraft:cobblestone": "kiru_library:server/minecraft/block/cobblestone",
+  "block:minecraft:cobbled_deepslate": "kiru_library:server/minecraft/block/cobbled_deepslate",
+  "block:minecraft:smooth_basalt": "kiru_library:server/minecraft/block/smooth_basalt",
+  "block:minecraft:blackstone": "kiru_library:server/minecraft/block/blackstone",
+  "block:minecraft:netherrack": "kiru_library:server/minecraft/block/netherrack",
+  "block:minecraft:end_stone": "kiru_library:server/minecraft/block/end_stone"
+}

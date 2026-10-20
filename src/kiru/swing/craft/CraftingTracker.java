@@ -1,0 +1,96 @@
+package kiru.swing.craft;
+
+import com.google.gson.GsonBuilder;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.multiplayer.ClientLevel;
+import kiru.swing.hud.DropTitleRenderer;
+import kiru.swing.stats.SessionBook;
+
+ 
+public final class CraftingTracker {
+    private static final com.google.gson.Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE=FabricLoader.getInstance().getGameDir().resolve("kiru/crafting.json");
+    private static final ExecutorService WRITER=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"Kiru crafting saves");t.setDaemon(true);return t;});
+    private static CraftData data=new CraftData();private static CraftData.Profile profile=new CraftData.Profile();
+    private static String context="",openSource="";private static int menuId=-1,ticks;private static boolean dirty,prompt;
+    private static long nextSave,expectedEc,expectedHeld,usedAt;private static BlockPos usedPos;private static String usedDimension="";private static ItemStack usedHeld=ItemStack.EMPTY;
+    public static Map<String,Long> inventory=Map.of(),stored=Map.of(),owned=Map.of();
+    public static int unknownShulkers;public static String error="";
+    public static void initialize(){try{if(Files.exists(FILE)){var loaded=GSON.fromJson(Files.readString(FILE),CraftData.class);if(loaded!=null&&loaded.profiles!=null)data=loaded;}}catch(Exception e){error="Storage history could not be loaded";try{Files.copy(FILE,FILE.resolveSibling("crafting-unreadable-"+System.currentTimeMillis()+".json"));}catch(Exception ignored){}}}
+    public static CraftData.Profile profile(){return profile;}
+    private static String identity(){var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return "";var server=mc.getCurrentServer();return mc.player.getUUID()+"|"+(server==null?"singleplayer:"+(mc.getSingleplayerServer()==null?mc.level.dimension().toString():mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize().toString()):server.ip);}
+    private static void syncContext(){
+        String key=identity();if(!key.equals(context)){context=key;profile=key.isEmpty()?new CraftData.Profile():data.profiles.computeIfAbsent(key,k->new CraftData.Profile());menuId=-1;openSource="";expectedEc=0;expectedHeld=0;usedAt=0;prompt=false;inventory=Map.of();stored=Map.of();owned=Map.of();}
+        if(profile.extra==null)profile.extra=new LinkedHashMap<>();if(profile.storage==null)profile.storage=new LinkedHashMap<>();if(profile.items==null)profile.items=new LinkedHashMap<>();
+        if(!CraftRecipes.ITEMS.containsKey(profile.pinned))profile.pinned="";profile.target=Math.clamp(profile.target,1,1_000_000);
+    }
+    public static void tick(){
+        var mc=Minecraft.getInstance();syncContext();if(mc.player==null||mc.level==null)return;
+        if(mc.player.containerMenu.containerId!=menuId){menuId=mc.player.containerMenu.containerId;openSource="";}
+        if(++ticks%5==0)refresh();
+        if(prompt&&mc.gui.screen()==null){prompt=false;mc.gui.hud.resetTitleTimes();mc.gui.hud.setTitle(kiru.swing.i18n.FrenchUI.component("Run /ec once"));mc.gui.hud.setSubtitle(kiru.swing.i18n.FrenchUI.component("Open shulkers too"));}
+        if(dirty&&System.nanoTime()>nextSave){flush();nextSave=System.nanoTime()+5_000_000_000L;}
+    }
+    public static void pin(String id,long target){profile.pinned=id;profile.target=Math.clamp(target,1,1_000_000);dirty=true;prompt=true;refresh();}
+    public static void unpin(){profile.pinned="";prompt=false;dirty=true;}
+    public static void changed(){dirty=true;refresh();}
+    public static void command(String command){syncContext();String c=command.strip().toLowerCase(Locale.ROOT).split(" ")[0];if(List.of("ec","enderchest","echest").contains(c))expectedEc=System.nanoTime()+10_000_000_000L;
+        if(List.of("shulker","shulkers","sb").contains(c)){var mc=Minecraft.getInstance();if(mc.player!=null){usedHeld=mc.player.getMainHandItem().copy();usedAt=System.nanoTime();usedPos=null;if(shulker(usedHeld))expectedHeld=usedAt+10_000_000_000L;}}}
+    public static void heldUse(ItemStack stack){if(!shulker(stack))return;syncContext();usedHeld=stack.copy();usedAt=System.nanoTime();usedPos=null;expectedHeld=usedAt+10_000_000_000L;}
+    public static void use(BlockPos pos,ItemStack held){syncContext();expectedHeld=0;var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return;usedAt=System.nanoTime();usedPos=pos.immutable();usedDimension=mc.level.dimension().toString();usedHeld=held.copy();if(shulker(usedHeld)&&mc.level.getBlockState(pos).getMenuProvider(mc.level,pos)==null)expectedHeld=usedAt+10_000_000_000L;if(mc.level.getBlockState(pos).getBlock() instanceof EnderChestBlock)expectedEc=usedAt+10_000_000_000L;}
+    public static void contents(int id,boolean full){
+        syncContext();
+        var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)||mc.player.containerMenu==mc.player.inventoryMenu||screen.getMenu().containerId!=id)return;
+        if(menuId!=id){menuId=id;openSource="";}if(!full&&openSource.isEmpty())return;
+        if(openSource.isEmpty()){
+            String title=kiru.swing.modules.RarityRules.normalize(screen.getTitle().getString());var source=new CraftData.Storage();
+            if(System.nanoTime()<expectedEc||List.of("ender_chest","enderchest","coffre_de_l_ender","coffre_de_ender").contains(title)){openSource="ender";source.kind="ender";source.name="Ender Chest";expectedEc=0;}
+            else if(System.nanoTime()<expectedHeld||screen instanceof ShulkerBoxScreen||screen.getMenu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu||title.contains("shulker")){
+                expectedHeld=0;boolean recent=System.nanoTime()-usedAt<10_000_000_000L;
+                if(recent&&usedPos!=null&&usedDimension.equals(mc.level.dimension().toString())&&mc.level.getBlockState(usedPos).getBlock() instanceof ShulkerBoxBlock){source.kind="world";source.position=usedPos.asLong();source.dimension=usedDimension;source.name="Shulker "+usedPos.getX()+", "+usedPos.getY()+", "+usedPos.getZ();openSource="world:"+usedDimension+":"+source.position;}
+                else if(recent&&shulker(usedHeld)){source.kind="carried";source.heldIdentity=boxIdentity(usedHeld);source.name=usedHeld.getHoverName().getString();openSource="carried:"+source.heldIdentity;}
+                else{source.kind="unlinked";source.included=false;source.name="Unlinked shulker / "+screen.getTitle().getString();openSource="unlinked:"+UUID.randomUUID();}
+            }else return;
+            profile.storage.putIfAbsent(openSource,source);while(profile.storage.size()>128)profile.storage.remove(profile.storage.keySet().iterator().next());
+        }
+        var source=profile.storage.get(openSource);if(source==null)return;
+        var counts=new LinkedHashMap<String,Long>();var boxes=new LinkedHashMap<String,Long>();
+        for(var slot:screen.getMenu().slots)if(slot.container!=mc.player.getInventory()&&!slot.isFake())scan(slot.getItem(),counts,boxes,0);
+        source.counts=counts;source.direct=new LinkedHashMap<>(counts);source.unknownBoxes=boxes;source.updated=System.currentTimeMillis();dirty=true;refresh();
+    }
+    public static void blockUpdate(ClientLevel level,BlockPos pos,BlockState replacement){var mc=Minecraft.getInstance();if(level!=mc.level||replacement.getBlock() instanceof ShulkerBoxBlock)return;var source=profile.storage.remove("world:"+level.dimension()+":"+pos.asLong());if(source!=null)dirty=true;}
+    private static boolean shulker(ItemStack stack){return !stack.isEmpty()&&stack.getItem() instanceof BlockItem block&&block.getBlock() instanceof ShulkerBoxBlock;}
+    private static String boxIdentity(ItemStack stack){return BuiltInRegistries.ITEM.getKey(stack.getItem())+"|"+stack.getHoverName().getString()+"|"+Objects.toString(stack.get(DataComponents.CUSTOM_DATA),"")+"|"+Objects.toString(stack.get(DataComponents.ITEM_MODEL),"");}
+    private static void scan(ItemStack stack,Map<String,Long> counts,Map<String,Long> boxes,int depth){scan(stack,counts,boxes,depth,1);}
+    private static void scan(ItemStack stack,Map<String,Long> counts,Map<String,Long> boxes,int depth,long multiplier){
+        if(stack.isEmpty()||depth>3)return;String material=BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();var modelId=stack.get(DataComponents.ITEM_MODEL);String model=modelId==null?"":modelId.toString(),id=CraftRecipes.identify(material,model);
+        if(!id.isEmpty()){counts.merge(id,multiplier*stack.getCount(),Long::sum);var previous=profile.items.get(id);String title=DropTitleRenderer.encode(stack.getHoverName());if(previous==null||!Objects.equals(previous.titleJson,title)){var item=new SessionBook.Drop(material,model,stack.getHoverName().getString());item.titleJson=title;profile.items.put(id,item);dirty=true;}}
+        if(shulker(stack)){var contents=stack.get(DataComponents.CONTAINER);if(contents!=null)contents.nonEmptyItemCopyStream().forEach(child->scan(child,counts,boxes,depth+1,multiplier*stack.getCount()));else boxes.merge(boxIdentity(stack),multiplier*stack.getCount(),Long::sum);}
+    }
+    public static void refresh(){
+        var mc=Minecraft.getInstance();if(mc.player==null)return;
+        var live=new LinkedHashMap<String,Long>();var cache=new LinkedHashMap<String,Long>();var boxes=new LinkedHashMap<String,Long>();
+        for(int i=0;i<36;i++)scan(mc.player.getInventory().getItem(i),live,boxes,0);scan(mc.player.getOffhandItem(),live,boxes,0);
+        var totals=StorageTotals.combine(profile,live,boxes);inventory=Map.copyOf(live);stored=totals.storage();owned=totals.owned();unknownShulkers=totals.unknown();
+    }
+    public static Component title(String id){var seen=profile.items.get(id);return seen==null?kiru.swing.i18n.FrenchUI.component(CraftRecipes.ITEMS.get(id).name()):DropTitleRenderer.title(seen);}
+    public static ItemStack icon(String id){var seen=profile.items.get(id);var recipe=CraftRecipes.ITEMS.get(id);String material=seen==null?recipe.material():seen.item,model=seen==null?recipe.model():seen.model;var stack=new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(material)));if(!model.isBlank()){var idModel=Identifier.parse(model);if(Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath(idModel.getNamespace(),"items/"+idModel.getPath()+".json")).isPresent())stack.set(DataComponents.ITEM_MODEL,idModel);}return stack;}
+    private static void flush(){if(WRITER.isShutdown())return;String json=GSON.toJson(data);dirty=false;WRITER.submit(()->{try{Files.createDirectories(FILE.getParent());var temp=FILE.resolveSibling("crafting.tmp");Files.writeString(temp,json);Files.move(temp,FILE,StandardCopyOption.REPLACE_EXISTING);error="";}catch(Exception e){error="Crafting data could not be saved";}});}
+    public static void shutdown(){if(WRITER.isShutdown())return;flush();WRITER.shutdown();try{WRITER.awaitTermination(3,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+}

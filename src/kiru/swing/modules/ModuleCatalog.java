@@ -1,0 +1,44 @@
+package kiru.swing.modules;
+
+import java.text.Normalizer;
+import java.util.List;
+import java.util.Locale;
+
+ 
+public final class ModuleCatalog {
+    public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes"};
+    public static final List<String> ORDER=List.of("session","objectives","crafting","alerts","counters",
+        "fps","coordinates","inventory","playerstatus","nameplates","studio","textures","cosmetics","rarity","overlay","crosshair","zoom",
+        "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus","wheel","angles","auto");
+    public static String name(String id){return switch(id){
+        case "session"->"Session de minage";case "objectives"->"Objectifs d’évolution";case "crafting"->"Calculateur de fabrication";case "alerts"->"Alertes de minerais";
+        case "counters"->"Compteurs du serveur";case "fps"->"FPS";case "coordinates"->"Coordonnées";case "inventory"->"Aperçu de l’inventaire";
+        case "studio"->"Atelier de pioches";case "textures"->"Textures des minerais";case "cosmetics"->"Garde-robe";case "rarity"->"Bordures de rareté";case "overlay"->"Surbrillance des blocs";
+        case "playerstatus"->"\u00c9tat du joueur";case "nameplates"->"Noms des joueurs";case "zoom"->"Zoom";case "crosshair"->"Viseur";case "chat"->"Tchat";case "inventoryStyle"->"Inventaire";case "hotbar"->"Barre d’accès rapide";case "tab"->"Liste des joueurs";case "servermenus"->"Menus du serveur";case "frontmenus"->"Accueil et serveurs";
+        case "wheel"->"Roue de commandes";case "angles"->"Angles enregistrés";case "auto"->"Minage automatique";default->id;
+    };}
+    public static List<kiru.swing.hud.HudLayout.Widget> widgets(String id){return switch(id){
+        case "session"->List.of(kiru.swing.hud.HudLayout.Widget.SESSION);case "objectives"->List.of(kiru.swing.hud.HudLayout.Widget.OBJECTIVES);
+        case "crafting"->List.of(kiru.swing.hud.HudLayout.Widget.CRAFT);case "alerts"->List.of(kiru.swing.hud.HudLayout.Widget.ALERTS);
+        case "counters"->List.of(kiru.swing.hud.HudLayout.Widget.BALANCE,kiru.swing.hud.HudLayout.Widget.GEMS,kiru.swing.hud.HudLayout.Widget.PRESTIGE);
+        case "fps"->List.of(kiru.swing.hud.HudLayout.Widget.FPS);case "coordinates"->List.of(kiru.swing.hud.HudLayout.Widget.COORDINATES);case "inventory"->List.of(kiru.swing.hud.HudLayout.Widget.INVENTORY);default->List.of();
+    };}
+    public static String widgetName(kiru.swing.hud.HudLayout.Widget widget){return switch(widget){
+        case SESSION->"Session de minage";case OBJECTIVES->"Objectifs de pioche";case CRAFT->"Objectif de fabrication";case ALERTS->"Alertes de minerais";
+        case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case FPS->"FPS";case COORDINATES->"Coordonnées";case INVENTORY->"Aperçu d’inventaire";
+    };}
+    public static String category(String id){return switch(id){
+        case "session","objectives","crafting","alerts" -> "Minage";
+        case "counters","fps","coordinates","inventory","playerstatus" -> "Affichage";
+        case "studio","textures","cosmetics","rarity","overlay","crosshair","zoom","nameplates" -> "Apparence";
+        case "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus" -> "Interfaces";
+        default -> "Commandes";
+    };}
+    public static String normalize(String value){return Normalizer.normalize(value,Normalizer.Form.NFD)
+        .replaceAll("\\p{M}+", "").toLowerCase(Locale.FRANCE).strip();}
+    public static boolean matches(String query,String... values){
+        String haystack=normalize(String.join(" ",values));
+        return java.util.Arrays.stream(normalize(query).split("\\s+")).allMatch(haystack::contains);
+    }
+    private ModuleCatalog(){}
+}

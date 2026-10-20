@@ -1,0 +1,142 @@
+package kiru.swing.menus;
+
+import java.text.Normalizer;
+import java.util.List;
+import java.util.Locale;
+
+ 
+public final class MenuRules {
+    public enum Kind {
+        SERVERS("Servers", "Choose your destination"), SHOP("Shop", "Browse the server catalogue"),
+        ORES("Ore index", "Explore ores and rarities"), UPGRADES("Upgrades", "Your pickaxe, further"),
+        AUCTIONS("Auction house", "Browse player listings"), MY_AUCTIONS("My items", "Manage your auction listings"),
+        SELL("Sell", "Choose what to sell"), BALTOP("Balance leaderboard", "The server's wealthiest players"),
+        AUTOSELL("Autosell", "Choose what sells automatically"), ENDER_CHEST("Ender Chest", "Your personal storage"),
+        PRESTIGE("Prestige", "Your next milestone"), CRAFTING("Crafting", "Recipes and your crafting grid"),
+        PURCHASE_CONFIRM("Confirm purchase", "Review this server purchase"), QUANTITY("Choose quantity", "Choose the amount to buy");
+        public final String title, subtitle;
+        Kind(String title,String subtitle){this.title=title;this.subtitle=subtitle;}
+        public boolean auction(){return this==AUCTIONS||this==MY_AUCTIONS;}
+        public boolean transaction(){return this==PURCHASE_CONFIRM||this==QUANTITY;}
+    }
+    public static String normalize(String value){
+        return Normalizer.normalize(value == null ? "" : value, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "").replaceAll("§.", "").toLowerCase(Locale.ROOT).trim();
+    }
+    public static boolean storageOrConfirmation(String text){
+        String s=normalize(text);
+        return s.contains("ender")||s.contains("shulker")||s.contains("coffre")||s.contains("chest")
+            ||s.contains("confirm")||s.contains("achat")||s.contains("purchase")||s.contains("inventaire")||s.contains("inventory");
+    }
+    public static Kind title(String title){
+        String clean=normalize(title);
+        if(PurchaseRules.confirmationTitle(title))return Kind.PURCHASE_CONFIRM;
+        if(clean.matches("(?:ender chest|enderchest|coffre de l'ender|coffre de l’ender)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.ENDER_CHEST;
+        if(storageOrConfirmation(title))return null;
+        if(title.indexOf('\ue100')>=0||title.indexOf('\ua4d2')>=0)return Kind.UPGRADES;
+        if(title.indexOf('\ua4d3')>=0||title.indexOf('\ua4d4')>=0)return Kind.SHOP;
+        String s=normalize(title);
+        if(s.matches("(?:vente auto|vente automatique|autosell|auto sell)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.AUTOSELL;
+        if(s.matches("(?:sell|vente|vendre|menu de vente)"))return Kind.SELL;
+        if(s.equals("prestiges")||s.equals("prestige"))return Kind.PRESTIGE;
+        if(s.matches("classement\\s*[·•»|:-]\\s*argent")||s.equals("baltop")||s.equals("balance leaderboard"))return Kind.BALTOP;
+        if(s.equals("crafting")||s.equals("craft")||s.equals("etabli"))return Kind.CRAFTING;
+        if(s.matches("(?:hotel des ventes|auction house|auctions)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.AUCTIONS;
+        if(s.matches("(?:mes objets|my items|my auctions|mes ventes)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.MY_AUCTIONS;
+        if(s.contains("amelioration")||s.equals("upgrades")||s.equals("pickaxe upgrades"))return Kind.UPGRADES;
+        if(s.equals("shop")||s.equals("boutique")||s.equals("server shop"))return Kind.SHOP;
+        if(s.contains("index")&&(s.contains("ore")||s.contains("minera")))return Kind.ORES;
+        if(s.equals("serveurs")||s.equals("servers")||s.equals("menu principal")||s.equals("main menu"))return Kind.SERVERS;
+        return null;
+    }
+    public static Kind command(String command){
+        String s=normalize(command).replaceFirst("^/", "");
+        if(s.indexOf(' ')>=0)return null;
+        return switch(s){
+            case "menu","serveurs","servers","server" -> Kind.SERVERS;
+            case "shop","boutique" -> Kind.SHOP;
+            case "ores","oreindex","index","minerais" -> Kind.ORES;
+            case "upgrade","upgrades","ameliorations","amelioration" -> Kind.UPGRADES;
+            case "ah","auction","auctionhouse","hdv" -> Kind.AUCTIONS;
+            case "sell","vente","vendre" -> Kind.SELL;
+            case "baltop","balancetop" -> Kind.BALTOP;
+            case "autosell" -> Kind.AUTOSELL;
+            case "prestige","prestiges" -> Kind.PRESTIGE;
+            case "ec","enderchest","echest" -> Kind.ENDER_CHEST;
+            case "craft","workbench" -> Kind.CRAFTING;
+            default -> null;
+        };
+    }
+    public static boolean auctionListing(int slot,int rows){return slot>=9&&slot<(rows-1)*9;}
+    public static boolean auctionControl(int slot,int rows){return slot==4||slot>=(rows-1)*9;}
+    public static int recipeGridSlot(int ingredient,int width,int height,boolean shaped){
+        if(ingredient<0||width<1||width>3||height<1||height>3||ingredient>=width*height)return -1;
+        int x=ingredient%width,y=ingredient/width;
+        if(shaped){x+=(3-width)/2;y+=(3-height)/2;}
+        return 1+y*3+x;
+    }
+    public static String sourcePage(String title){
+        var match=java.util.regex.Pattern.compile("\\((\\d+)\\s*/\\s*(\\d+)\\)\\s*$").matcher(normalize(title));
+        return match.find()?match.group(1)+" / "+match.group(2):"";
+    }
+    public static boolean navigation(String name,String item){
+        String s=normalize(name);
+        return item.equals("minecraft:barrier")||s.equals("retour")||s.equals("back")||s.equals("fermer")||s.equals("close")
+            ||s.startsWith("page suivante")||s.startsWith("page precedente")||s.startsWith("next page")||s.startsWith("previous page");
+    }
+    public static String oreCategory(String name){
+        String text=normalize(name).replace('’','\'');
+        if(text.matches(".*\\boverworld\\b.*"))return "overworld";
+        if(text.matches(".*\\bnether\\b.*"))return "nether";
+        if(text.matches(".*\\b(?:l'|the )?end\\b.*"))return "end";
+        if(text.matches(".*\\bheavens?\\b.*"))return "heavens";
+        return "";
+    }
+    public static List<Integer> oreCategorySlots(List<Integer> slots,List<String> names){
+        var result=new java.util.LinkedHashMap<String,Integer>();
+        for(int i=0;i<Math.min(slots.size(),names.size());i++){
+            String category=oreCategory(names.get(i));
+            if(slots.get(i)<9&&!category.isEmpty())result.putIfAbsent(category,slots.get(i));
+        }
+        return List.copyOf(result.values());
+    }
+    public static Kind contents(List<Integer> slots,List<String> names,boolean barrierAt49){
+        if(oreCategorySlots(slots,names).size()==4)return Kind.ORES;
+        if(!barrierAt49)return null;
+        String words=normalize(String.join(" ",names));
+        if(slots.containsAll(List.of(13,28,30,32,34))&&slots.size()<=12
+                &&(words.contains("monde")||words.contains("serveur")||words.contains("world")||words.contains("mine")))return Kind.SERVERS;
+        if(slots.containsAll(List.of(1,3,5,7,20,21,22,23,24,29,30,31,32,33))&&slots.size()<=22
+                &&(words.contains("minera")||words.contains("ore")||words.contains("rarete")||words.contains("netherite")||words.contains("debris")))return Kind.ORES;
+        return null;
+    }
+    public static <T> List<T> page(List<T> entries,int page,int capacity){
+        int start=Math.clamp(page,0,Math.max(0,(entries.size()-1)/capacity))*capacity;
+        return entries.subList(start,Math.min(entries.size(),start+capacity));
+    }
+    public static <T> List<List<T>> groups(List<T> entries,Kind kind,java.util.function.ToIntFunction<T> slot){
+        var groups=new java.util.LinkedHashMap<Integer,java.util.ArrayList<T>>();
+        for(T entry:entries){int index=slot.applyAsInt(entry);groups.computeIfAbsent(kind==Kind.UPGRADES?index/9:index,k->new java.util.ArrayList<>()).add(entry);}
+        return groups.values().stream().map(v->(List<T>)List.copyOf(v)).toList();
+    }
+    public record Layout(int x,int y,int width,int height,int detail,int columns,int rows,int cardWidth,int cardHeight,int categoryHeight){
+        public int bodyX(){return x+16;} public int bodyY(){return y+91+categoryHeight;}
+        public int bodyWidth(){return width-32-(detail>0?detail+14:0);}
+        public int capacity(){return columns*rows;}
+    }
+    public static Layout fit(int sw,int sh,Kind kind){
+        return fit(sw,sh,kind,false);
+    }
+    public static Layout fit(int sw,int sh,Kind kind,boolean categories){
+        int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
+        int categoryHeight=categories?32:0;
+        var mode=kiru.swing.ui.UiOptions.current.layout;
+        int detail=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS&&w>=620&&h>=300&&kind!=Kind.PRESTIGE?202:0;
+        int body=w-32-(detail>0?detail+14:0);
+        int columns=kind==Kind.UPGRADES||kind==Kind.BALTOP||kind==Kind.PRESTIGE?1:Math.max(1,body/(kind==Kind.SERVERS?160:kind==Kind.ORES?88:126));
+        int target=kind==Kind.PRESTIGE?Math.max(68,h-134):kind==Kind.SERVERS?94:kind==Kind.UPGRADES?68:kind.auction()?90:76;
+        if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT&&kind!=Kind.PRESTIGE&&kind!=Kind.UPGRADES)target=Math.max(48,target-12);
+        int rows=Math.max(1,(h-134-categoryHeight)/target),ch=Math.max(28,(h-134-categoryHeight)/rows-7);
+        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight);
+    }
+}

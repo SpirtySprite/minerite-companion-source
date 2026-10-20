@@ -1,0 +1,40 @@
+package kiru.swing.alerts;
+import java.util.List;
+import java.util.Locale;
+import kiru.swing.hud.UiTheme;
+import kiru.swing.stats.StatsScreen;
+import kiru.swing.modules.HubScreen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+public final class OreAlertsScreen extends Screen {
+ private int x,y,w,h,cols,rows,cell,page,filter;private String query="";
+ private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int scrollOffset;
+ public OreAlertsScreen(){super(kiru.swing.i18n.FrenchUI.component("Ore alerts"));}
+ @Override protected void init(){w=Math.min(740,width-20);h=Math.min(440,height-20);x=(width-w)/2;y=(height-h)/2;cols=Math.max(2,(w-28)/124);cell=(w-28)/cols;rows=Math.max(1,(h-146)/62);
+  button(OreAlerts.enabled()?"Alerts on":"Alerts off",x+w-100,y+13,84,()->{OreAlerts.toggleEnabled();rebuildWidgets();});
+  var search=addRenderableWidget(new EditBox(font,x+14,y+50,w-190,22,kiru.swing.i18n.FrenchUI.component("Search ores")));search.setHint(kiru.swing.i18n.FrenchUI.component("Search ores"));search.setValue(query);search.setResponder(v->{query=v;page=0;listScroll.reset();});
+  button(filterLabel(),x+w-168,y+50,84,()->{listScroll.reset();filter=(filter+1)%4;page=0;rebuildWidgets();});button("Refresh",x+w-78,y+50,64,()->{BlockCatalog.rebuild();page=0;});
+  int size=(w-40)/3,footer=y+h-29;button("Select shown",x+14,footer,size,()->OreAlerts.select(filtered(),true));button("Clear shown",x+20+size,footer,size,()->OreAlerts.select(filtered(),false));button("Module hub",x+26+size*2,footer,size,this::onClose);
+  button("<",x+w-94,y+h-64,23,()->{listScroll.pageButton();page=Math.max(0,page-1);});button(">",x+w-37,y+h-64,23,()->{listScroll.pageButton();if((page+1)*rows*cols<filtered().size())page++;});
+ }
+ private void button(String label,int a,int b,int size,Runnable action){addRenderableWidget(new StatsScreen.FlatButton(a,b,size,label,action));}
+ private String filterLabel(){return new String[]{"All ores","Custom","Vanilla","Selected"}[filter];}
+ private List<BlockCatalog.Entry> filtered(){String q=query.toLowerCase(Locale.ROOT);return BlockCatalog.entries.stream().filter(e->(e.name()+" "+e.model()+" "+e.key()).toLowerCase(Locale.ROOT).contains(q)).filter(e->filter==0||filter==1&&e.custom()||filter==2&&!e.custom()||filter==3&&OreAlerts.selected(e)).toList();}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){UiTheme.screen(g,x,y,w,h);UiTheme.menuTitle(g,font,"Ore alerts",x+16,y+15,1.25f,UiTheme.TEXT);UiTheme.menuTitle(g,font,"Choose the ores worth announcing when uncovered",x+16,y+34,.8f,UiTheme.MUTED);var list=filtered();int per=cols*rows;page=Math.min(page,Math.max(0,(list.size()-1)/per));
+  scrollOffset=listScroll.prepare(page,list.size(),cols,62,rows*62-6);g.enableScissor(x+14,y+85,x+14+cols*cell,y+85+rows*62-6);
+  for(int index=Math.max(0,scrollOffset/62*cols);index<Math.min(list.size(),(scrollOffset/62+rows+2)*cols);index++){var e=list.get(index);int i=index,a=x+14+i%cols*cell,b=y+85+i/cols*62-scrollOffset;boolean chosen=OreAlerts.selected(e),hover=mx>=a&&mx<a+cell-6&&my>=b&&my<b+55&&my>=y+85&&my<y+85+rows*62-6;UiTheme.surface(g,a,b,cell-6,55,chosen);
+   if(e.custom()&&e.iconModel()==null&&e.texture()!=null)g.blit(RenderPipelines.GUI_TEXTURED,e.texture(),a+9,b+10,0,0,18,18,16,16);else g.item(BlockCatalog.icon(e),a+9,b+10);
+   var lines=font.split(kiru.swing.i18n.FrenchUI.component(e.name()),(int)((cell-44)/.8));for(int line=0;line<Math.min(2,lines.size());line++){g.pose().pushMatrix();g.pose().translate(a+33,b+10+line*11);g.pose().scale(.8f,.8f);kiru.swing.i18n.FrenchUI.menu(g,font,lines.get(line),0,0,UiTheme.TEXT,false);g.pose().popMatrix();}
+   UiTheme.menuTitle(g,font,chosen?"Selected":"Not selected",a+9,b+41,.7f,UiTheme.MUTED);UiTheme.rounded(g,a+cell-21,b+39,7,7,chosen?0xFFCCCCCC:0xFF484848);if(hover){kiru.swing.ui.TooltipPainter.item(BlockCatalog.icon(e));kiru.swing.ui.TooltipPainter.anchor(a,b,cell-6,55);g.setTooltipForNextFrame(kiru.swing.i18n.FrenchUI.component(e.name()+" / "+e.key()),mx,my);}
+  }
+  g.disableScissor();listScroll.bar(g,x+14+cols*cell-2,y+85,rows*62-6);
+  if(list.isEmpty())kiru.swing.i18n.FrenchUI.menu(g,font,"No matching ores",x+20,y+98,UiTheme.MUTED,false);UiTheme.rule(g,x+14,y+h-74,w-28);String note=BlockCatalog.error.isEmpty()?list.size()+" ores / "+list.stream().filter(OreAlerts::selected).count()+" selected":BlockCatalog.error;UiTheme.menuTitle(g,font,kiru.swing.i18n.FrenchUI.trim(font,note,(int)((w-130)/.8)),x+16,y+h-57,.8f,UiTheme.MUTED);UiTheme.menuTitle(g,font,(page+1)+" / "+Math.max(1,(list.size()+per-1)/per),x+w-68,y+h-57,.75f,UiTheme.MUTED);super.extractRenderState(g,mx,my,dt);
+ }
+ @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e,boolean twice){if(super.mouseClicked(e,twice))return true;if(e.button()!=0||e.x()<x+14||e.x()>=x+14+cols*cell||e.y()<y+85||e.y()>=y+85+rows*62-6)return false;int row=(int)(e.y()-y-85+scrollOffset)/62,col=(int)(e.x()-x-14)/cell;if((e.y()-y-85+scrollOffset)%62>=55||(e.x()-x-14)%cell>=cell-6)return false;int index=row*cols+col;var list=filtered();if(index<list.size()){OreAlerts.toggle(list.get(index));return true;}return false;}
+ @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(mx<x+14||mx>=x+14+cols*cell||my<y+85||my>=y+85+rows*62-6)return false;page=listScroll.wheel(dy);return true;}
+ @Override public void onClose(){minecraft.gui.setScreen(new HubScreen());}
+ @Override public boolean isPauseScreen(){return false;}
+}

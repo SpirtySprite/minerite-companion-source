@@ -1,0 +1,16 @@
+Cosmetica Fabric 2.0.1 for Minecraft 26.2 is included unmodified as a nested dependency.
+Authors: Valoeghese and Eyezah. Apache License 2.0.
+Source: https://github.com/Cosmetica-cc/cosmetica-2
+Distribution: https://modrinth.com/mod/cosmetica/version/2.0.1-26.2-fabric
+Licence and original notices: third-party/cosmetica/
+
+Noto Sans fonts are distributed under the SIL Open Font License 1.1.
+Licence and source information: third-party/noto-sans/
+The historical Inter font licence is retained under third-party/inter/.
+
+The Gradle wrapper is distributed under the Apache License 2.0.
+Copyright the original author or authors of Gradle.
+Source: https://github.com/gradle/gradle
+
+Server artwork and third-party item models retain their respective authorship.
+Asset provenance: ASSET_PROVENANCE.json.

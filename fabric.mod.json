@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "kiru_pickaxe_swing",
+  "version": "1.41.0-rc.1",
+  "name": "Minerite Companion",
+  "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisées et atelier de pioches.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "kiru.swing.KiruSwing"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "kiru-swing.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-key-mapping-api-v1": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/cosmetica-fabric-2.0.1-26.2.jar"
+    }
+  ],
+  "icon": "assets/kiru/textures/ui/minerite.png",
+  "contact": {
+    "sources": "https://github.com/SpirtySprite/minerite-companion",
+    "issues": "https://github.com/SpirtySprite/minerite-companion/issues"
+  }
+}

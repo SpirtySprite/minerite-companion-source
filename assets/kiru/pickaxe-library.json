@@ -1,0 +1,326 @@
+[
+  {
+    "id": "kiru_library:minerite/ancestral_pickaxe",
+    "name": "Ancestral Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/ancestral_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/antique_pickaxe",
+    "name": "Antique Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/antique_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/astral_pickaxe",
+    "name": "Astral Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/astral_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/celeste_pickaxe",
+    "name": "Celeste Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/celeste_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/commun_pickaxe",
+    "name": "Commun Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/commun_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/divin_pickaxe",
+    "name": "Divin Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/divin_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/dwarf_pickaxe",
+    "name": "Dwarf Pickaxe",
+    "group": "Other",
+    "source": "dwarf_furniture/pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/elite_pickaxe",
+    "name": "Elite Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/elite_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/epique_pickaxe",
+    "name": "Epique Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/epique_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/forest_pickaxe",
+    "name": "Forest Pickaxe",
+    "group": "Other",
+    "source": "nexo:item/nexo_tools/forest_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/iconic_jobs_pickaxe",
+    "name": "Iconic Jobs Pickaxe",
+    "group": "Other",
+    "source": "iconic_jobs_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/iconic_pickaxe",
+    "name": "Iconic Pickaxe",
+    "group": "Other",
+    "source": "iconic_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/legendaire_pickaxe",
+    "name": "Legendaire Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/legendaire_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/mythique_pickaxe",
+    "name": "Mythique Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/mythique_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/nexo_tools/forest_pickaxe",
+    "name": "Forest Pickaxe",
+    "group": "Other",
+    "source": "nexo:item/nexo_tools/forest_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/peu_commun_pickaxe",
+    "name": "Peu Commun Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/peu_commun_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/primordial_pickaxe",
+    "name": "Primordial Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/primordial_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/pulsar_pickaxe",
+    "name": "Pulsar Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/pulsar_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/rare_pickaxe",
+    "name": "Rare Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/rare_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_amanite_pickaxe",
+    "name": "Skin Amanite Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_amanite_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_blanc_fantome_pickaxe",
+    "name": "Skin Blanc Fantome Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_blanc_fantome_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_enderman_pickaxe",
+    "name": "Skin Enderman Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_enderman_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_forge_pickaxe",
+    "name": "Skin Forge Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_forge_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_marguerite_pickaxe",
+    "name": "Skin Marguerite Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_marguerite_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_mineur_pickaxe",
+    "name": "Skin Mineur Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_mineur_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_panda_pickaxe",
+    "name": "Skin Panda Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_panda_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_plasma_pickaxe",
+    "name": "Skin Plasma Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_plasma_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_seraphin_pickaxe",
+    "name": "Skin Seraphin Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_seraphin_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/skin_terre_pickaxe",
+    "name": "Skin Terre Pickaxe",
+    "group": "Skins",
+    "source": "minerite:minerite_pickaxes_skins/items/skin_terre_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/spectral_pickaxe",
+    "name": "Spectral Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/spectral_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/super_rare_pickaxe",
+    "name": "Super Rare Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/super_rare_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/ultime_pickaxe",
+    "name": "Ultime Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/ultime_pickaxe"
+  },
+  {
+    "id": "kiru_library:minerite/void_pickaxe",
+    "name": "Void Pickaxe",
+    "group": "Minerite",
+    "source": "minerite:minerite_pickaxes_pack/items/void_pickaxe"
+  },
+  {
+    "id": "kiru_library:astrea/01_common",
+    "name": "01 Common",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/01_common"
+  },
+  {
+    "id": "kiru_library:astrea/02_uncommon",
+    "name": "02 Uncommon",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/02_uncommon"
+  },
+  {
+    "id": "kiru_library:astrea/03_rare",
+    "name": "03 Rare",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/03_rare"
+  },
+  {
+    "id": "kiru_library:astrea/04_epic",
+    "name": "04 Epic",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/04_epic"
+  },
+  {
+    "id": "kiru_library:astrea/05_legendary",
+    "name": "05 Legendary",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/05_legendary"
+  },
+  {
+    "id": "kiru_library:astrea/06_mythical",
+    "name": "06 Mythical",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/06_mythical"
+  },
+  {
+    "id": "kiru_library:astrea/07_ancient",
+    "name": "07 Ancient",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/07_ancient"
+  },
+  {
+    "id": "kiru_library:astrea/08_heroic",
+    "name": "08 Heroic",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/08_heroic"
+  },
+  {
+    "id": "kiru_library:astrea/09_exalted",
+    "name": "09 Exalted",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/09_exalted"
+  },
+  {
+    "id": "kiru_library:astrea/10_sovereign",
+    "name": "10 Sovereign",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/10_sovereign"
+  },
+  {
+    "id": "kiru_library:astrea/11_transcendent",
+    "name": "11 Transcendent",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/11_transcendent"
+  },
+  {
+    "id": "kiru_library:astrea/12_ascendant",
+    "name": "12 Ascendant",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/12_ascendant"
+  },
+  {
+    "id": "kiru_library:astrea/13_celestial",
+    "name": "13 Celestial",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/13_celestial"
+  },
+  {
+    "id": "kiru_library:astrea/14_astral",
+    "name": "14 Astral",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/14_astral"
+  },
+  {
+    "id": "kiru_library:astrea/15_stellar",
+    "name": "15 Stellar",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/15_stellar"
+  },
+  {
+    "id": "kiru_library:astrea/16_galactic",
+    "name": "16 Galactic",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/16_galactic"
+  },
+  {
+    "id": "kiru_library:astrea/17_cosmic",
+    "name": "17 Cosmic",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/17_cosmic"
+  },
+  {
+    "id": "kiru_library:astrea/18_divine",
+    "name": "18 Divine",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/18_divine"
+  },
+  {
+    "id": "kiru_library:astrea/19_primordial",
+    "name": "19 Primordial",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/19_primordial"
+  },
+  {
+    "id": "kiru_library:astrea/20_eternal",
+    "name": "20 Eternal",
+    "group": "Astrea",
+    "source": "astrea:item/pickaxes/20_eternal"
+  },
+  {
+    "id": "kiru_library:extras/necros_pickaxe",
+    "name": "Necros Pickaxe",
+    "group": "Other",
+    "source": "necros_set:pickaxe"
+  }
+]

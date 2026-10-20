@@ -1,0 +1,3 @@
+Noto Sans - Google Fonts / The Noto Project Authors
+https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf
+Static 400 and 600 instances, Latin UI subset; licensed under SIL OFL 1.1.

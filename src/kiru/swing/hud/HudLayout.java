@@ -1,0 +1,140 @@
+package kiru.swing.hud;
+
+import com.google.gson.GsonBuilder;
+import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+
+public final class HudLayout {
+    public enum Widget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE }
+    public static final Map<Widget, PanelLayout.Bounds> bounds = new LinkedHashMap<>();
+    public static Settings settings = new Settings();
+    private static final Map<Widget,kiru.swing.ui.HudSizeMotion> motion=new java.util.EnumMap<>(Widget.class);
+    private static final Map<Widget,kiru.swing.ui.HudSizeMotion.Size> sizes=new java.util.EnumMap<>(Widget.class);
+    private static boolean editing;private static Object lastLevel;
+    private static Widget drawing;
+    public static kiru.swing.ui.SurfaceStyle style(Widget widget){var local=panel(widget).style;var global=settings.style==null||settings.style==kiru.swing.ui.SurfaceStyle.INHERIT?kiru.swing.ui.SurfaceStyle.SOLID:settings.style;return local==null||local==kiru.swing.ui.SurfaceStyle.INHERIT?global:local;}
+    public static boolean textOnly(){return drawing!=null&&style(drawing).minimal();}
+    public static boolean decorations(Widget widget){return !style(widget).minimal();}
+    private static KeyMapping editor;
+    private static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("kiru-hud-layout.json");
+
+    public static void initialize() {
+        editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.hud_editor", 299,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "hud"))));
+        try {
+            if (Files.exists(FILE)) {
+                var loaded = new GsonBuilder().create().fromJson(Files.readString(FILE), Settings.class);
+                if (loaded != null) {
+                    if (loaded.session == null) { loaded.session = new Settings().session; }
+                    if (loaded.objectives == null) { loaded.objectives = new PanelLayout(); }
+                    if (loaded.alerts == null) { loaded.alerts = new PanelLayout(); }
+                    if(loaded.balance==null)loaded.balance=new PanelLayout();
+                    if(loaded.gems==null)loaded.gems=new PanelLayout();
+                    if(loaded.prestige==null)loaded.prestige=new PanelLayout();
+                    if(loaded.craft==null)loaded.craft=new PanelLayout();
+                    if(loaded.fps==null)loaded.fps=new PanelLayout();
+                    if(loaded.coordinates==null)loaded.coordinates=new PanelLayout();
+                    if(loaded.inventory==null)loaded.inventory=new PanelLayout();
+                    for (var panel : java.util.List.of(loaded.session, loaded.objectives, loaded.alerts, loaded.fps, loaded.coordinates, loaded.inventory, loaded.craft, loaded.balance, loaded.gems, loaded.prestige)) {
+                        panel.opacity=Math.clamp(Double.isFinite(panel.opacity)?panel.opacity:1,0,1);
+                        panel.scale = Math.clamp(Double.isFinite(panel.scale) ? panel.scale : 1, .4, 2.5);
+                        panel.x = Math.clamp(Double.isFinite(panel.x) ? panel.x : 0, 0, 1);
+                        panel.y = Math.clamp(Double.isFinite(panel.y) ? panel.y : 0, 0, 1);
+                    }
+                    loaded.dropRows = Math.clamp(loaded.dropRows, 3, 16);
+                    settings = loaded;
+                }
+            }
+        } catch (Exception failure) { System.getLogger("KiruHud").log(System.Logger.Level.WARNING, "Could not read HUD layout", failure); }
+    }
+
+    public static void tick() {
+        var mc = Minecraft.getInstance();
+        while (editor != null && editor.consumeClick()) { if (mc.player != null && mc.gui.screen() == null) { mc.gui.setScreen(new HudEditor()); } }
+    }
+
+    public static PanelLayout panel(Widget widget) {
+        return switch (widget) { case SESSION -> settings.session; case OBJECTIVES -> settings.objectives; case ALERTS -> settings.alerts; case FPS -> settings.fps; case COORDINATES -> settings.coordinates; case INVENTORY -> settings.inventory; case CRAFT -> settings.craft; case BALANCE -> settings.balance; case GEMS -> settings.gems; case PRESTIGE -> settings.prestige; };
+    }
+
+    public static PanelLayout.Bounds place(Widget widget, GuiGraphicsExtractor graphics, int width, int height, int autoX, int autoY) {
+        var o=kiru.swing.ui.UiOptions.current;
+        int targetWidth=width,targetHeight=height;
+        var size=motion.computeIfAbsent(widget,key->new kiru.swing.ui.HudSizeMotion(targetWidth,targetHeight)).size(width,height,System.nanoTime(),o.animations&&o.hudResize&&!editing);
+        sizes.put(widget,size);
+        var desired=panel(widget).bounds(graphics.guiWidth(),graphics.guiHeight(),width,height,autoX,autoY);
+        var intermediate=panel(widget).bounds(graphics.guiWidth(),graphics.guiHeight(),size.width(),size.height(),autoX,autoY);
+        if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
+        if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
+        var result = panel(widget).bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY);
+        bounds.put(widget, result);
+        return result;
+    }
+
+    public static void background(GuiGraphicsExtractor g,Widget widget,int width,int height){background(g,widget,width,height,1);}
+    public static void background(GuiGraphicsExtractor g,Widget widget,int width,int height,float fade){
+        var size=sizes.get(widget);if(size!=null){width=size.width();height=size.height();}
+        g.enableScissor(0,0,width,height);
+        drawing=widget;
+        var settings=panel(widget);if(!settings.background)return;
+        if(style(widget)==kiru.swing.ui.SurfaceStyle.SOLID)UiTheme.panel(g,0,0,width,height,(float)settings.opacity*fade,settings.border,settings.rounded);
+        else kiru.swing.ui.SurfacePainter.draw(g,0,0,width,height,style(widget),UiTheme.ACCENT,0,false,(float)settings.opacity*fade);
+    }
+    public static void end(GuiGraphicsExtractor g){drawing=null;g.disableScissor();}
+    public static void draw(GuiGraphicsExtractor graphics, boolean preview) {
+        bounds.clear();
+        var mc=Minecraft.getInstance();
+        editing=preview;if(lastLevel!=mc.level){lastLevel=mc.level;motion.clear();sizes.clear();}
+        if(!preview&&PlayUiSettings.get().tab&&mc.gui.screen()==null&&mc.options.keyPlayerList.isDown())return;
+        kiru.swing.ObjectivesPanel.draw(graphics, preview);
+        SessionHud.draw(graphics, preview);
+        ServerCounters.draw(graphics, preview);
+        kiru.swing.alerts.OreAlerts.render(graphics, preview);
+        UtilityHud.draw(graphics, preview);
+        kiru.swing.craft.CraftHud.draw(graphics,preview);
+    }
+
+    public static void reset(Widget widget) {
+        var defaults = new Settings();
+        switch (widget) { case SESSION -> settings.session = defaults.session; case OBJECTIVES -> settings.objectives = defaults.objectives; case ALERTS -> settings.alerts = defaults.alerts; case FPS -> settings.fps=defaults.fps; case COORDINATES -> settings.coordinates=defaults.coordinates; case INVENTORY -> settings.inventory=defaults.inventory; case CRAFT -> settings.craft=defaults.craft; case BALANCE -> settings.balance=defaults.balance; case GEMS -> settings.gems=defaults.gems; case PRESTIGE -> settings.prestige=defaults.prestige; }
+    }
+
+    public static void save() {
+        try {
+            Files.createDirectories(FILE.getParent());
+            var temporary = FILE.resolveSibling("kiru-hud-layout.tmp");
+            Files.writeString(temporary, new GsonBuilder().setPrettyPrinting().create().toJson(settings));
+            Files.move(temporary, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception failure) { System.getLogger("KiruHud").log(System.Logger.Level.WARNING, "Could not save HUD layout", failure); }
+    }
+
+    public static final class Settings {
+        public kiru.swing.ui.SurfaceStyle style=kiru.swing.ui.SurfaceStyle.SOLID;
+        public boolean snapping=true,alignmentGuides=true;
+        public PanelLayout session = new PanelLayout();
+        public PanelLayout objectives = new PanelLayout();
+        public PanelLayout alerts = new PanelLayout();
+        public PanelLayout fps = new PanelLayout();
+        public PanelLayout coordinates = new PanelLayout();
+        public PanelLayout inventory = new PanelLayout();
+        public PanelLayout craft = new PanelLayout();
+        public PanelLayout balance = new PanelLayout();
+        public PanelLayout gems = new PanelLayout();
+        public PanelLayout prestige = new PanelLayout();
+        public boolean serverCounters = true;
+        public boolean coordinateDecimals;
+        public boolean coordinateAngles = true;
+        public boolean coordinateFacing = true;
+        public boolean inventoryHotbar;
+        public int dropRows = 4;
+        public boolean showHourlyIncome = true;
+        public Settings() { session.scale = .85; }
+    }
+}

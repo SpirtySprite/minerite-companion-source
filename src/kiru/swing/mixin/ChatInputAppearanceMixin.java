@@ -1,0 +1,47 @@
+package kiru.swing.mixin;
+
+import kiru.swing.hud.UiTheme;
+import kiru.swing.modules.ModuleSettings;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(value = ChatScreen.class, remap = false)
+public abstract class ChatInputAppearanceMixin extends Screen {
+    @Shadow protected EditBox input;
+    protected ChatInputAppearanceMixin(Component title) { super(title); }
+    private int composerWidth() {
+        return kiru.swing.hud.ChatVisualRules.composerWidth(width,
+                net.minecraft.client.gui.components.ChatComponent.getWidth(minecraft.options.chatWidth().get()), minecraft.options.chatScale().get());
+    }
+    @Inject(method = "init", at = @At("RETURN"))
+    private void kiru$inputLayout(CallbackInfo callback) {
+        if (!ModuleSettings.data.chatStyle.enabled) { return; }
+        input.setX(38); input.setY(height - 24); input.setWidth(Math.max(40, composerWidth() - 92));
+        input.setTextColor(UiTheme.TEXT); input.setTextShadow(false);
+        input.setHint(kiru.swing.i18n.FrenchUI.component("Message or /command"));
+    }
+    @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
+    private void kiru$inputBar(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
+        if (!ModuleSettings.data.chatStyle.enabled) { g.fill(x1, y1, x2, y2, color); return; }
+        float opening=kiru.swing.hud.ChatMotion.controls();
+        float opacity=(float)ModuleSettings.data.chatStyle.opacity*opening;
+        int w=composerWidth(),right=8+w;boolean command=input.getValue().startsWith("/");
+        UiTheme.rounded(g,8,height-32,w,28,UiTheme.alpha(0x50000000,opacity));
+        UiTheme.rounded(g,8,height-35,w,28,UiTheme.alpha(0xFF3B3B3B,opacity));
+        UiTheme.rounded(g,9,height-34,w-2,26,UiTheme.alpha(0xFF181818,opacity));
+        UiTheme.title(g,font,command?"/":">",21,height-25,1,UiTheme.alpha(UiTheme.MUTED,opening));
+        g.fill(32,height-29,33,height-13,UiTheme.alpha(UiTheme.LINE,opacity));
+        UiTheme.rounded(g,right-47,height-29,37,16,UiTheme.alpha(0xFF2C2C2C,opacity));
+        UiTheme.title(g,font,"Enter",right-40,height-24,.8f,UiTheme.alpha(UiTheme.MUTED,opening));
+
+    }
+}

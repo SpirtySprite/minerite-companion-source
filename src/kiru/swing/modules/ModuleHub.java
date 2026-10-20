@@ -1,0 +1,46 @@
+package kiru.swing.modules;
+
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+
+public final class ModuleHub {
+    private static KeyMapping hub;
+    public static KeyMapping wheel;
+    public static void initialize() {
+        kiru.swing.craft.CraftingTracker.initialize();
+        ModuleSettings.load(); RarityOutlines.initialize(); PickaxeLibrary.initialize();
+        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "modules"));
+        hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.module_hub", 344, category));
+        wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.command_wheel", 96, category));
+        LookAngles.initialize(category);
+        SmoothZoom.initialize(category);
+        AutoMining.initialize(category);
+        BlockOverlay.initialize(category);
+        kiru.swing.hud.UtilityHud.initialize(category);
+
+    }
+    public static void tick() {
+        kiru.swing.update.AutoUpdater.tick();
+        kiru.swing.craft.CraftingTracker.tick();
+        BlockOverlay.tick();
+
+        CosmeticsBridge.tick();
+        PickaxeLibrary.tick();
+        kiru.swing.imports.PersonalHandSkin.tick();
+        LookAngles.tick();
+        var mc = Minecraft.getInstance();
+        while (hub != null && hub.consumeClick()) { if (mc.player != null && mc.gui.screen() == null) { mc.gui.setScreen(new HubScreen()); } }
+        while (wheel != null && wheel.consumeClick()) { if (mc.player != null && mc.gui.screen() == null && ModuleSettings.data.commandWheel) { mc.gui.setScreen(new CommandWheelScreen()); } }
+    }
+    public static boolean wheelHeld() {
+        var key = KeyMappingHelper.getBoundKeyOf(wheel);
+        var mc = Minecraft.getInstance();
+        if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
+            return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), key.getValue()) == 1;
+        }
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+    }
+    public static boolean hubKey(net.minecraft.client.input.KeyEvent event) { return hub != null && hub.matches(event); }
+}

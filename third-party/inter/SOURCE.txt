@@ -1,0 +1,2 @@
+Inter by The Inter Project Authors. Source: https://github.com/google/fonts/tree/main/ofl/inter
+Static instances: weights 400 and 600, optical size 18. SIL OFL 1.1.

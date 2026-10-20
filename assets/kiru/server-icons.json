@@ -1,0 +1,44 @@
+{
+  "balance": {
+    "source": "assets/cuboide/textures/iconic/essentials_vol1/coins.png",
+    "sha256": "dc4eebc81f5b9f36321b751565a805e69bd930e60ce0908d42d830cd3bafb494"
+  },
+  "gems": {
+    "source": "assets/minerite/textures/glyphs/gemme.png",
+    "sha256": "3499ce636ab78244ce08a74cfd9a263913d856a181e9cabee43cc1b76b8d0536"
+  },
+  "prestige": {
+    "source": "assets/cuboide/textures/iconic/essentials_vol2/banner.png",
+    "sha256": "f4df312090388a7b10d518a418363f8ad1ccb30c18748dee7e4fb80544a46a3e"
+  },
+  "mining_distance": {
+    "source": "assets/minerite/textures/glyphs/amelioration.png",
+    "crop": [
+      66,
+      101,
+      82,
+      117
+    ],
+    "sha256": "5ac69d0270a8f367d8fcf282ecc365832d02894654cc6c4b515ebcc085449add"
+  },
+  "speed": {
+    "source": "assets/minerite/textures/glyphs/amelioration.png",
+    "crop": [
+      66,
+      119,
+      82,
+      135
+    ],
+    "sha256": "7adc043c647b70af1afefa28ed97c31efbafca7f2a30fea18b99d82de46ea228"
+  },
+  "mining_speed": {
+    "source": "assets/minerite/textures/glyphs/amelioration.png",
+    "crop": [
+      66,
+      137,
+      82,
+      153
+    ],
+    "sha256": "e9f5af7d6551a1d15806c5133db46ed5b9c4988aa06705bf48906ef05448df44"
+  }
+}

@@ -1,0 +1,702 @@
+Singleplayer	Solo
+Multiplayer	Multijoueur
+Minecraft Realms	Minecraft Realms
+Options...	Options…
+Options…	Options…
+Quit Game	Quitter le jeu
+Back to Game	Reprendre la partie
+Advancements	Progrès
+Statistics	Statistiques
+Disconnect	Se déconnecter
+Save and Quit to Title	Sauvegarder et quitter
+Language	Langue
+Accessibility Settings	Accessibilité
+Friends	Amis
+Player Reporting	Signaler un joueur
+Social Interactions	Interactions sociales
+Give Feedback	Donner un avis
+Report Bugs	Signaler un bug
+Multiplayer Options	Options multijoueur
+Join Server	Rejoindre
+Direct Connection	Connexion directe
+Add Server	Ajouter
+Edit	Modifier
+Delete	Supprimer
+Refresh	Actualiser
+Back	Retour
+Cancel	Annuler
+Close	Fermer
+Done	Terminé
+Apply	Appliquer
+Apply changes	Appliquer les modifications
+Save	Enregistrer
+Load	Charger
+Reset	Réinitialiser
+Copy	Copier
+Clear	Effacer
+Open	Ouvrir
+Choose	Choisir
+Browse	Parcourir
+Details	Détails
+Settings	Réglages
+General	Général
+Controls	Commandes
+Appearance	Apparence
+Mining	Minage
+All modules	Tous les modules
+Module hub	Menu des modules
+Kiru module hub	Modules — Minerite Companion
+Kiru keybinds	Raccourcis — Minerite Companion
+Kiru chat styling	Tchat — Minerite Companion
+Kiru shortcuts restored	Raccourcis rétablis
+Reset Kiru	Rétablir les raccourcis
+Keybinds	Raccourcis
+Keyboard and mouse / conflicts include other mods	Clavier et souris · les conflits avec les autres mods sont signalés
+Click a binding to change it	Cliquez sur une touche pour la modifier
+Click, then press a key or mouse button	Cliquez, puis appuyez sur une touche ou un bouton de souris
+Press a key or mouse button / Esc cancels / Delete clears	Choisissez une touche · Échap : annuler · Suppr : effacer
+Press key...	Appuyez sur une touche…
+Waiting for input	En attente d’une touche
+Binding cancelled	Modification annulée
+Shortcut saved	Raccourci enregistré
+Shortcut restored	Raccourci rétabli
+Shortcut unbound	Raccourci supprimé
+Unbound	Aucune touche
+Search shortcuts	Rechercher un raccourci
+Esc to cancel	Échap pour annuler
+Also used by: 	Également utilisé par : 
+Saved / conflict with 	Enregistré · conflit avec 
+Restore default: 	Touche par défaut : 
+All	Tout
+Other	Autres
+Normal	Normal
+Default	Par défaut
+Enabled	Activé
+Disabled	Désactivé
+Visible	Visible
+Hidden	Masqué
+Selected	Sélectionné
+Not selected	Non sélectionné
+Current	Actuel
+Custom	Personnalisé
+Customised	Personnalisé
+Modified	Modifié
+Native	D’origine
+Vanilla	Minecraft
+Original	D’origine
+OFF	DÉSACTIVÉ
+ON	ACTIVÉ
+Module is off	Module désactivé
+Toggle module	Activer ou désactiver le module
+Show this module during gameplay	Afficher ce module en jeu
+Edit HUD	Modifier le HUD
+Edit HUD layout	Modifier la disposition du HUD
+HUD editor	Éditeur du HUD
+Live information / adjustable in the HUD editor	Informations en direct · position réglable dans l’éditeur du HUD
+Drag panels / scroll or drag a corner to resize	Déplacez les panneaux · molette ou poignée d’angle pour les redimensionner
+Drag this widget or change its size	Déplacez ce panneau ou modifiez sa taille
+Position and scale	Position et taille
+Position	Position
+Height	Hauteur
+Width	Largeur
+Scale	Taille
+Reset position	Réinitialiser la position
+Rows +	Ligne +
+Rows -	Ligne −
+Top	Haut
+Bottom	Bas
+Left	Gauche
+Right	Droite
+Top left	En haut à gauche
+Top right	En haut à droite
+Bottom left	En bas à gauche
+Bottom right	En bas à droite
+Display	Affichage
+FPS	FPS
+Live frames per second	Nombre d’images par seconde
+Show fps	Afficher les FPS
+Coordinates	Coordonnées
+Position, facing, yaw and pitch	Position, direction et angles de vue
+Show coordinates	Afficher les coordonnées
+Decimal coordinates	Coordonnées décimales
+Show one decimal instead of block positions	Afficher une décimale plutôt que la position du bloc
+Facing direction	Direction
+Show north, south, east or west	Afficher le point cardinal
+Show your horizontal and vertical camera angles	Afficher les angles horizontal et vertical de la caméra
+Inventory	Inventaire
+Inventory preview	Aperçu de l’inventaire
+Hold a key to view your carried items	Maintenir une touche pour voir le contenu de l’inventaire
+Show inventory preview	Afficher l’aperçu de l’inventaire
+Include hotbar	Inclure la barre rapide
+Show the hotbar below the three inventory rows	Afficher la barre rapide sous les trois rangées de l’inventaire
+Hold to preview	Maintenir pour afficher
+Empty slot	Emplacement vide
+Mining session	Session de minage
+Mining sessions	Sessions de minage
+Drops, earnings and session history	Objets obtenus, gains et historique des sessions
+Show session HUD	Afficher la session sur le HUD
+Session	Session
+Current session	Session en cours
+Sessions & history	Sessions et historique
+Session time	Durée de la session
+History	Historique
+Back to history	Retour à l’historique
+Back to session	Retour à la session
+Start session	Démarrer une session
+Save & new	Enregistrer et recommencer
+Pause	Mettre en pause
+Resume	Reprendre
+Recording paused	Enregistrement en pause
+Resume to record more drops	Reprenez la session pour enregistrer de nouveaux objets
+Your next run starts here	Votre prochaine session commence ici
+Saved runs	Sessions enregistrées
+Saved sessions will appear here	Vos sessions enregistrées apparaîtront ici
+Mine to start collecting drops	Commencez à miner pour enregistrer vos trouvailles
+Drops	Objets obtenus
+Earned	Gains
+Earned this session	Gains de la session
+Collected items	Objets obtenus
+Most collected	Les plus obtenus
+Recent first	Les plus récents
+Hourly income	Gains par heure
+Income:	Gains :
+Income: each	Gains : par message
+Income: total	Gains : total
+Total: increases in the server's running payout. Each: add every payout message.	Total : suit l’augmentation du montant cumulé affiché par le serveur. Par message : additionne chaque gain annoncé.
+Drop rates	Taux observés
+Observed drop rates	Taux de butin observés
+Share of received fragment items / includes multipliers	Part des fragments reçus · multiplicateurs compris
+Not recorded	Non enregistré
+Not tracked in this session	Non suivi pendant cette session
+No block history	Aucun historique de blocs
+Evolution objectives	Objectifs d’évolution
+Live objectives from your pickaxe	Objectifs mis à jour à partir de votre pioche
+Show objectives HUD	Afficher les objectifs sur le HUD
+Objectives	Objectifs
+Completed goals stay visible	Les objectifs terminés restent affichés
+Ore alerts	Alertes de minerais
+Titles for newly exposed ores	Alertes lorsqu’un minerai est mis au jour
+Ore alerts enabled	Activer les alertes de minerais
+Choose the ores worth announcing when uncovered	Choisissez les minerais à signaler lorsqu’ils sont mis au jour
+Alerts on	Alertes activées
+Alerts off	Alertes désactivées
+All ores	Tous les minerais
+Vanilla ores	Minerais de Minecraft
+No matching ores	Aucun minerai correspondant
+Search ores	Rechercher un minerai
+Select shown	Sélectionner les résultats
+Clear shown	Désélectionner les résultats
+Only while mining	Uniquement pendant le minage
+Show only while your mining input is held	Afficher uniquement lorsque vous maintenez la touche de minage
+Pickaxe studio	Atelier de pioches
+Pickaxe settings	Réglages de la pioche
+Models, hand position and animation	Modèles, prise en main et animations
+Appearance enabled	Activer l’apparence personnalisée
+Choose an appearance	Choisir une apparence
+Choose a bundled or imported pickaxe	Choisissez une pioche de la bibliothèque ou un modèle importé
+Model library	Bibliothèque de modèles
+Native pickaxe	Pioche du serveur
+Search models	Rechercher un modèle
+Imported	Importés
+Bundled catalogue	Catalogue inclus
+Skins	Apparences
+Apply this model and its appearance settings	Utiliser ce modèle et ses réglages d’apparence
+Folder	Dossier
+Reload	Recharger
+Reloading models...	Rechargement des modèles…
+Reloading resources...	Rechargement des ressources…
+3D preview	Aperçu 3D
+Player preview	Aperçu du personnage
+Third-person preview	Aperçu à la troisième personne
+Orbit your character with the current third-person pose	Observez votre personnage avec la prise en main actuelle
+Drag to orbit / scroll to zoom / right click to reset	Glissez pour tourner · molette pour zoomer · clic droit pour réinitialiser
+Drag to rotate / Scroll to zoom / Double click to enlarge / Right click to reset	Glissez pour tourner · molette pour zoomer · double-clic pour agrandir · clic droit pour réinitialiser
+Check the pose on your character	Vérifier la prise en main sur votre personnage
+Precise poses, motion and profiles for every model	Prise en main, mouvements et profils propres à chaque modèle
+Model size	Taille du modèle
+First person	Première personne
+Third person	Troisième personne
+Scale in first person	Taille à la première personne
+Scale in third person and the player preview	Taille à la troisième personne et dans l’aperçu
+Hand	Prise en main
+Swing	Mouvement
+Animation	Animation
+Presets	Préréglages
+Model settings reset	Réglages du modèle réinitialisés
+Enchantment glint	Reflet d’enchantement
+Show enchantment shine on pickaxes	Afficher le reflet d’enchantement sur les pioches
+Remember each model	Mémoriser chaque modèle
+Restore each pickaxe's own pose, glint and motion	Retrouver les réglages de prise en main, de reflet et de mouvement de chaque pioche
+Saved for this model	Enregistré pour ce modèle
+Shared across models	Commun à tous les modèles
+Mirror left hand	Adapter à la main gauche
+Mirror horizontal position, yaw and roll for the left arm	Inverser la position horizontale et les rotations pour le bras gauche
+Cisaille animations	Animations des cisailles
+Use the model's idle, throw and breaking frames	Utiliser les animations de repos, de lancer et de minage du modèle
+Offset at the player's hand	Décalage dans la main du personnage
+Horizontal offset from the authored grip	Décalage horizontal par rapport à la prise d’origine
+Vertical offset from the authored grip	Décalage vertical par rapport à la prise d’origine
+Depth offset from the authored grip	Décalage en profondeur par rapport à la prise d’origine
+Left / right	Gauche / droite
+Up / down	Haut / bas
+Near / far	Avant / arrière
+Pitch	Inclinaison
+Yaw	Orientation
+Roll	Roulis
+Yaw and pitch	Angles de vue
+Tilt forwards or backwards	Incliner vers l’avant ou l’arrière
+Turn the pickaxe left or right	Tourner la pioche vers la gauche ou la droite
+Rotate around the handle	Faire pivoter la pioche autour du manche
+Stretch on the X axis	Échelle sur l’axe X
+Stretch on the Y axis	Échelle sur l’axe Y
+Stretch on the Z axis	Échelle sur l’axe Z
+Stretch the model on its X axis	Étirer le modèle sur l’axe X
+Stretch the model on its Y axis	Étirer le modèle sur l’axe Y
+Stretch the model on its Z axis	Étirer le modèle sur l’axe Z
+Swing strength	Amplitude du mouvement
+Swing style	Style du mouvement
+Swing travel	Déplacement pendant le mouvement
+Swing pitch	Inclinaison pendant le mouvement
+Swing yaw	Rotation horizontale pendant le mouvement
+Swing roll	Roulis pendant le mouvement
+Choose your first-person arm motion	Choisissez le mouvement du bras à la première personne
+Overall strength for studio swing styles	Amplitude générale des mouvements de l’atelier
+Movement amount for Existing, Chop, Sweep and Snap	Amplitude des animations d’origine, de frappe, de balayage et de coup sec
+Forwards and backwards rotation amount	Amplitude de l’inclinaison vers l’avant et l’arrière
+Sideways rotation amount	Amplitude de la rotation latérale
+Handle rotation amount	Amplitude de la rotation autour du manche
+Existing	D’origine
+Chop	Frappe
+Sweep	Balayage
+Snap	Coup sec
+Still	Immobile
+Reset first person	Réinitialiser la première personne
+Reset third person	Réinitialiser la troisième personne
+Reset motion	Réinitialiser le mouvement
+Reset view	Réinitialiser la vue
+Reset this model	Réinitialiser ce modèle
+Keep the model; reset its poses, glint and motion	Conserver le modèle et réinitialiser sa prise en main, son reflet et son mouvement
+Restore the authored pose for this view	Retrouver la prise en main d’origine pour cette vue
+Restore the original motion settings	Rétablir les mouvements d’origine
+Preset name	Nom du préréglage
+Give this saved appearance a name	Donnez un nom à cette apparence
+Save appearance	Enregistrer l’apparence
+Save model, both views, glint and motion	Enregistrer le modèle, les deux vues, le reflet et les mouvements
+Selected preset	Préréglage sélectionné
+Save preset	Enregistrer le préréglage
+Load preset	Charger le préréglage
+Delete preset	Supprimer le préréglage
+Restore the model and all its settings	Rétablir le modèle et tous ses réglages
+Remove the selected saved appearance	Supprimer l’apparence enregistrée sélectionnée
+Preset saved	Préréglage enregistré
+Preset applied	Préréglage appliqué
+Preset loaded	Préréglage chargé
+Preset deleted	Préréglage supprimé
+Preview	Aperçu
+Wardrobe	Garde-robe
+Capes, hats and player accessories	Capes, chapeaux et accessoires du personnage
+Show 3D accessories	Afficher les accessoires 3D
+Capes and outfits	Capes et tenues
+Capes, accessories and saved outfits	Capes, accessoires et tenues enregistrées
+Browse cosmetics	Parcourir les accessoires
+Preview and equip cosmetics from the online catalogue	Essayer et porter des accessoires du catalogue en ligne
+Display equipped hats, back items and other accessories	Afficher les chapeaux, accessoires de dos et autres objets équipés
+Manage your cape and save complete outfits	Gérer votre cape et enregistrer des tenues complètes
+Powered by Cosmetica / bundled with Kiru	Catalogue Cosmetica inclus dans Minerite Companion
+Cosmetica catalogue and rendering are included in Kiru	Le catalogue et l’affichage des accessoires Cosmetica sont inclus dans Minerite Companion
+Equipping online cosmetics may require signing in	Une connexion peut être nécessaire pour porter des accessoires du catalogue
+Account	Compte
+About	À propos
+Block overlay	Surbrillance des blocs
+Outline, fill, colours and animated chroma	Contour, remplissage, couleurs et effets animés
+Overlay style	Style de surbrillance
+Border, filled faces, or both together	Contour, faces remplies ou les deux
+Border	Contour
+Fill	Remplissage
+Filled	Rempli
+Both	Les deux
+Full cube	Cube complet
+Off follows the block's actual selection shape	Désactivé : suivre la forme réelle du bloc visé
+Targeted block only	Uniquement le bloc visé
+Thickness	Épaisseur
+Line thickness in screen pixels	Épaisseur du trait en pixels à l’écran
+Border colour	Couleur du contour
+Fill colour	Couleur du remplissage
+Border hex	Code couleur du contour
+Fill hex	Code couleur du remplissage
+Border opacity	Opacité du contour
+Fill opacity	Opacité du remplissage
+Border width	Épaisseur du contour
+Use #RRGGBB; used in Static colour mode	Code #RRGGBB utilisé en mode couleur fixe
+Use #RRGGBB; sets a separate fill colour	Code #RRGGBB pour une couleur de remplissage indépendante
+Match border colour	Reprendre la couleur du contour
+Use the same static colour for both channels	Utiliser la même couleur fixe pour le contour et le remplissage
+Independent from fill transparency	Indépendant de l’opacité du remplissage
+Choosing a colour unlinks it from the border	Choisir une couleur rend le remplissage indépendant du contour
+Colour mode	Mode de couleur
+Static / smooth Chroma / spatial Rainbow	Couleur fixe, Chroma uniforme ou dégradé arc-en-ciel
+Chroma	Chroma
+Rainbow	Arc-en-ciel
+Smooth changing colour across the whole block	Faire varier uniformément la couleur de tout le bloc
+Moving colour gradient along the block	Faire défiler un dégradé sur le bloc
+Rainbow cycle	Durée du cycle arc-en-ciel
+Rainbow spread	Étendue du dégradé
+Seconds for a full colour cycle	Durée d’un cycle complet, en secondes
+Colour variation across the block	Variation de couleur sur le bloc
+Saturation	Saturation
+Brightness	Luminosité
+Lower values produce softer pastel colours	Une valeur faible donne des couleurs plus douces
+Brightness of Chroma and Rainbow colours	Luminosité des couleurs Chroma et arc-en-ciel
+Opacity pulse	Variation de l’opacité
+Smoothly breathe between minimum and full opacity	Faire varier doucement l’opacité entre le minimum et le maximum
+Pulse minimum	Opacité minimale
+Pulse cycle	Durée d’une pulsation
+Lowest fraction of your configured opacity	Part minimale de l’opacité définie
+Length of one breathing cycle	Durée d’un cycle de variation
+Open the visual colour picker	Ouvrir le sélecteur de couleur
+Choose colour	Choisir une couleur
+Choose a colour with the visual picker	Choisissez une couleur dans le sélecteur
+Drag to adjust hue, saturation and brightness	Glissez pour régler la teinte, la saturation et la luminosité
+Six hexadecimal digits	Six caractères hexadécimaux
+Enter six hex digits / e.g. 91BCFF	Saisissez six caractères hexadécimaux, par exemple 91BCFF
+Colour preset	Palette prédéfinie
+Colour saved	Couleur enregistrée
+Use colour	Utiliser cette couleur
+Live colour	Couleur actuelle
+Ice blue	Bleu glacier
+Clean white	Blanc net
+Rose	Rose
+Soft blue fill with a bright border	Remplissage bleu doux et contour lumineux
+Pink border with a gentle matching fill	Contour rose et remplissage léger assorti
+Thin white border and a subtle fill	Fin contour blanc et remplissage discret
+Reset settings	Réinitialiser les réglages
+Restore the overlay defaults	Rétablir les réglages de surbrillance par défaut
+Turning this off restores Minecraft's outline	Désactiver ce module rétablit le contour de Minecraft
+Overlay reset	Surbrillance réinitialisée
+Rarity outlines	Contours de rareté
+A quiet outline around each item's inventory slot	Un contour discret autour des objets dans l’inventaire
+Show rarity outlines	Afficher les contours de rareté
+Inventory borders by item rarity	Contours de l’inventaire selon la rareté des objets
+Colours follow the item's model, name and lore	La rareté est reconnue à partir du modèle, du nom et de la description de l’objet
+Common	Commun
+Uncommon	Peu commun
+Rare	Rare
+Epic	Épique
+Legendary	Légendaire
+Ultimate	Ultime
+Antique	Antique
+Mythical	Mythique
+Ancestral	Ancestral
+Ore textures	Textures des minerais
+A separate look for every ore	Une apparence propre à chaque minerai
+Texture overrides	Textures personnalisées
+Independent world texture and inventory icon	Texture du bloc et icône d’inventaire indépendantes
+Choose a block to edit its world texture and inventory icon	Choisissez un bloc pour modifier sa texture et son icône d’inventaire
+All blocks	Tous les blocs
+Search blocks	Rechercher un bloc
+Back to blocks	Retour aux blocs
+World block	Bloc dans le monde
+Inventory icon	Icône d’inventaire
+Block preview	Aperçu du bloc
+Icon preview	Aperçu de l’icône
+Terrain	Terrain
+Texture style	Style de texture
+Server original	Texture du serveur
+Server, original, solid, bordered or tint	Texture du serveur, texture d’origine, couleur unie, contour ou teinte
+Apply from the block list	Appliquer depuis la liste des blocs
+Draft / apply from the block list	Brouillon · appliquer depuis la liste des blocs
+Copy / reset	Copier / réinitialiser
+Copy world style	Copier la texture du bloc
+Apply this world style to the filtered block list	Appliquer cette texture aux blocs de la liste filtrée
+Copy icon style	Copier l’apparence de l’icône
+Apply this icon style to the filtered block list	Appliquer cette apparence aux icônes de la liste filtrée
+Reset this block	Réinitialiser ce bloc
+Restore both channels to the server pack	Rétablir la texture du bloc et son icône à partir du pack du serveur
+Block and icon reset	Texture du bloc et icône réinitialisées
+Tint strength on the block faces	Intensité de la teinte sur les faces du bloc
+Used by the bordered block style	Utilisé pour le style avec contour
+Style the block under your crosshair	Modifier l’apparence du bloc visé
+Overrides cleared / Apply to use	Modifications effacées · appliquer pour valider
+Review the list and apply your changes	Vérifiez la liste, puis appliquez vos modifications
+Auto mining	Marche et minage auto
+Forward movement and held mining	Avancée automatique et maintien du minage
+Allow auto mining	Autoriser la marche et le minage auto
+Opening menus stops the current run	Ouvrir un menu interrompt l’action en cours
+Movement	Déplacement
+Walk forward	Avancer automatiquement
+Hold mining input	Maintenir le minage
+Keep left click held while the run is active	Maintenir le clic gauche pendant l’action automatique
+Apply direction on start	Appliquer les angles au démarrage
+Store both angles for your next run	Enregistrer les deux angles pour la prochaine activation
+Apply saved angles	Appliquer les angles enregistrés
+Use the saved yaw and pitch when toggled	Reprendre les angles enregistrés à l’activation
+Saved angles	Angles enregistrés
+Angle shortcut	Raccourci des angles de vue
+One key for your yaw and pitch	Une touche pour retrouver vos angles de vue
+Enable angle shortcut	Activer le raccourci des angles
+Use saved angles	Utiliser les angles enregistrés
+Copy the target from Saved angles	Copier les valeurs des angles enregistrés
+Capture current view	Relever les angles actuels
+Capture view	Relever la vue actuelle
+Capture	Relever
+Copy your current direction	Reprendre votre direction actuelle
+Copy both angles from your camera	Reprendre les deux angles actuels de la caméra
+Horizontal direction	Orientation horizontale
+Horizontal direction; any finite number	Orientation horizontale, en degrés
+-90 up / 0 level / 90 down	−90° vers le haut · 0° à l’horizontale · 90° vers le bas
+Direction	Direction
+Save direction	Enregistrer les angles
+Save target	Enregistrer les angles
+Apply target now	Appliquer maintenant
+Save, close the menu and restore your view	Enregistrer, fermer le menu et retrouver les angles choisis
+Save to keep this target	Enregistrez pour conserver ces angles
+Save direction to keep this target	Enregistrez pour conserver cette direction
+Keep these angles for the shortcut	Conserver ces angles pour le raccourci
+Direction saved	Angles enregistrés
+Direction not saved	Angles non enregistrés
+No saved angle target yet	Aucun angle enregistré pour le moment
+Enter valid numbers for both angles	Saisissez un nombre valide pour chaque angle
+Enter valid numbers for yaw and pitch	Saisissez des valeurs valides pour l’orientation et l’inclinaison
+Enable shortcut	Activer le raccourci
+Toggle shortcut	Activer ou désactiver le raccourci
+Enable command wheel	Activer la roue de commandes
+Command wheel	Roue de commandes
+Your commands, one key away	Vos commandes accessibles en une touche
+Your eight server command shortcuts	Vos huit raccourcis de commandes du serveur
+Hold the wheel key, choose a slot, then release	Maintenez la touche, choisissez un emplacement, puis relâchez
+Wheel	Roue
+Commands	Commandes
+Command	Commande
+Label	Libellé
+The name shown on this wheel slot	Nom affiché pour cet emplacement de la roue
+A server command, with or without /	Une commande du serveur, avec ou sans /
+Shortcut	Raccourci
+Assign a key in Kiru's keybind manager	Choisissez une touche dans le gestionnaire de raccourcis du Companion
+Controls / Key Binds / Kiru modules	Options → Contrôles → Affectation des touches → Minerite Companion
+Remap in Minecraft Controls / Kiru modules	Modifier dans les contrôles de Minecraft → Minerite Companion
+Chat	Tchat
+Chat and command suggestions	Tchat et suggestions de commandes
+Chat styling	Apparence du tchat
+Reading	Lisibilité
+Reading comfort and command suggestions	Confort de lecture et suggestions de commandes
+Use the custom chat panel and composer	Utiliser le panneau de tchat et la zone de saisie personnalisés
+Keep chat readable over the world	Garder le tchat lisible devant le jeu
+Background opacity	Opacité du fond
+Line spacing	Interligne
+Space between messages	Espacement entre les messages
+Message cards	Panneaux de messages
+Group wrapped lines into soft message backgrounds	Regrouper les lignes d’un même message sur un fond discret
+Compact when closed	Compacter lorsque le tchat est fermé
+Fit passive message cards to their content	Adapter la largeur des messages à leur contenu lorsque le tchat est fermé
+Highlight hovered message	Mettre en évidence le message survolé
+Subtle feedback while browsing chat	Mettre discrètement en évidence le message sous le pointeur
+Chat header	En-tête du tchat
+Show the header above the conversation	Afficher l’en-tête au-dessus de la conversation
+Command suggestions	Suggestions de commandes
+Custom command suggestions	Suggestions de commandes personnalisées
+Style the suggestions while retaining completion	Modifier l’apparence des suggestions en conservant l’autocomplétion
+Crafting calculator	Calculateur de fabrication
+Recipes, storage counts and pinned targets	Recettes, contenu des stockages et objectifs épinglés
+Crafting target	Objectif de fabrication
+Calculator	Calculateur
+Target	Objectif
+Target output	Objet à fabriquer
+Target quantity	Quantité à fabriquer
+Crafting	Fabrication
+Crafting grid and known recipe presets	Grille de fabrication et recettes connues
+Recipes and your crafting grid	Recettes et grille de fabrication
+Search recipes	Rechercher une recette
+Search recipes…	Rechercher une recette…
+No known recipes	Aucune recette connue
+Fill grid	Remplir la grille
+Collect the missing materials	Réunissez les matériaux manquants
+Pin target	Épingler l’objectif
+Show pinned target	Afficher l’objectif épinglé
+Pinned / close the menu to see your target	Objectif épinglé · fermez le menu pour le suivre
+Unpin	Désépingler
+Target unpinned	Objectif désépinglé
+Target already owned	Vous possédez déjà la quantité demandée
+Target not saved	Objectif non enregistré
+Target must be 1 to 1,000,000	La quantité doit être comprise entre 1 et 1 000 000
+Owned	Possédé
+Ready	Prêt
+Materials ready / craft the intermediates	Matériaux réunis · fabriquez les composants intermédiaires
+Extra owned	Quantité à ajouter
+Manual counts	Ajouts manuels
+Optional additions for storage you cannot scan	Ajouter les objets d’un stockage qui ne peut pas être relevé
+Use a positive whole number, or zero	Saisissez un nombre entier positif ou zéro
+Manual addition saved	Ajout manuel enregistré
+Clear manual additions	Effacer les ajouts manuels
+Storage	Stockages
+Storage snapshots	Contenus relevés
+Keeps live inventory and storage snapshots	Suit l’inventaire et le dernier contenu relevé des stockages
+Uses inventory plus last-seen storage	Compte l’inventaire et le dernier contenu relevé des stockages
+Last seen / refresh by opening the container	Dernier contenu relevé · ouvrez le stockage pour le mettre à jour
+Included	Compté
+Excluded	Ignoré
+Forget	Oublier
+EC: last seen	Ender Chest : dernier relevé
+EC: run /ec to scan	Ender Chest : ouvrez /ec pour le relever
+Run /ec once	Ouvrez /ec une fois
+Open shulkers too	Ouvrez aussi vos boîtes de Shulker
+Run /ec, then open your shulkers	Ouvrez /ec, puis vos boîtes de Shulker
+Hidden shulkers: use unique names, then open them	Boîtes non relevées : donnez-leur des noms distincts, puis ouvrez-les
+Server menus	Menus du serveur
+Menus, storage, crafting and prestige	Menus, stockages, fabrication et prestige
+Custom server menus	Menus du serveur personnalisés
+Custom layouts on Minerite	Interfaces personnalisées sur Minerite
+Minerite menus, with Kiru layouts	Les menus de Minerite, adaptés au Companion
+Layouts	Interfaces
+More menus	Autres menus
+Recognition	Reconnaissance
+Assign a menu	Associer une interface
+Open a server menu and press F8 to choose its layout	Ouvrez un menu du serveur, puis appuyez sur F8 pour choisir son interface
+Original menu	Menu d’origine
+Press F6 in a styled menu to use the original for this opening	Appuyez sur F6 pour revenir au menu d’origine jusqu’à sa fermeture
+Clear assignments	Effacer les associations
+Forget manually assigned menu titles	Oublier les interfaces associées manuellement aux menus
+Menu assignments cleared	Associations de menus effacées
+Servers	Serveurs
+Choose your destination	Choisissez votre destination
+Destination cards	Cartes de destinations
+Shop	Boutique
+Searchable catalogue	Catalogue avec recherche
+Browse the server catalogue	Parcourir le catalogue du serveur
+Ore index	Guide des minerais
+Explore ores and rarities	Découvrir les minerais et leurs raretés
+Ore cards and original item details	Fiches de minerais et descriptions du serveur
+Upgrades	Améliorations
+Your pickaxe, further	Améliorez votre pioche
+One row per upgrade with original server controls	Une ligne par amélioration, avec les actions du serveur
+Auction house	Hôtel des ventes
+Browse player listings	Parcourir les annonces des joueurs
+Player listings, prices and original auction controls	Annonces, prix et actions de l’hôtel des ventes
+My items	Mes objets
+My auction items	Mes objets en vente
+Manage your auction listings	Gérer vos annonces
+Manage listings through the original server actions	Gérer vos annonces avec les actions du serveur
+Sell	Vendre
+Choose what to sell	Choisissez les objets à vendre
+Native inventory slots with Kiru styling	Inventaire classique avec l’apparence du Companion
+Balance leaderboard	Classement des fortunes
+The server's wealthiest players	Les joueurs les plus riches du serveur
+Player entries and server balances	Classement des joueurs et soldes du serveur
+Autosell	Vente automatique
+Choose what sells automatically	Choisissez les objets à vendre automatiquement
+Individual item settings	Réglages par objet
+Ender Chest	Ender Chest
+Your personal storage	Votre stockage personnel
+Styled storage with normal inventory controls	Stockage personnalisé avec les commandes habituelles de l’inventaire
+Prestige	Prestige
+Your next milestone	Votre prochaine étape
+A dedicated prestige panel	Un panneau dédié au prestige
+Purchases	Achats
+AH/shop confirmations and quantity controls	Confirmations d’achat et choix des quantités
+Confirm purchase	Confirmer l’achat
+Review this server purchase	Vérifiez les détails de l’achat
+Choose quantity	Choisir la quantité
+Choose the amount to buy	Choisissez la quantité à acheter
+Buy	Acheter
+Original	D’origine
+Choose a layout	Choisir une interface
+Search menu	Rechercher dans le menu
+Search items…	Rechercher un objet…
+View details	Voir les détails
+View destination	Voir la destination
+View ore details	Voir le minerai
+Inspect listing	Voir l’annonce
+Item details	Détails de l’objet
+Hover an item to inspect it	Survolez un objet pour voir ses détails
+Scroll for more details	Faites défiler pour lire la suite
+Server item · live details	Description du serveur, à jour
+No matching items on this page	Aucun objet correspondant sur cette page
+No listings on this server page	Aucune annonce sur cette page du serveur
+Waiting for server items…	Chargement des objets du serveur…
+Waiting for purchase details…	Chargement des détails de l’achat…
+Use the server controls below	Utilisez les commandes du serveur ci-dessous
+Search this server page	Recherche sur cette page du serveur
+Only assign layouts to server menus. F8 closes this chooser.	Associez uniquement des menus du serveur. F8 ferme ce panneau.
+All blocks reset	Tous les blocs ont été réinitialisés
+Reset all	Tout réinitialiser
+Toggle	Activer / désactiver
+Enable	Activer
+Disable	Désactiver
+Copy icon style	Copier l’apparence de l’icône
+KIRU  /  CRAFTING	MINERITE  /  FABRICATION
+KIRU  /  MINERITE	MINERITE COMPANION
+< Group	< Groupe
+Group >	Groupe >
+< Modules	< Modules
+Cycle blue, pink, gold and grey	Alterner entre le bleu, le rose, le doré et le gris
+Open full editor	Ouvrir l’éditeur complet
+Saved as you edit	Modifications enregistrées automatiquement
+Movement and mining / 	Déplacement et minage / 
+Restore your view with 	Retrouvez vos angles avec 
+Icon style copied to 	Apparence de l’icône copiée sur 
+World style copied to 	Texture du bloc copiée sur 
+Target saved / press 	Angles enregistrés · appuyez sur 
+Choose an amount	Choisissez une quantité
+Amethyst shard	Éclat d’améthyste
+Ancient debris	Débris antiques
+Mythical ore	Minerai mythique
+Ore discovered	Minerai découvert
+Per hour	Par heure
+Your next find starts here	Votre prochaine trouvaille commence ici
+LIVE	EN DIRECT
+RATE	RYTHME
+TOTAL	TOTAL
+ITEMS	OBJETS
+XP	XP
+Name	Nom
+Search	Rechercher
+Name or address…	Nom ou adresse…
+Add	Ajouter
+Remove	Retirer
+Static	Fixe
+Solid	Uni
+Bordered	Avec contour
+Tinted	Teinté
+North	Nord
+South	Sud
+East	Est
+West	Ouest
+1 saved sessions	1 session enregistrée
+1 drops	1 objet obtenu
+1 models available	1 modèle disponible
+1 selected	1 sélectionné
+1 blocks since find	1 bloc depuis la dernière trouvaille
+1 fragment items	1 fragment
+Pickaxe objectives	Objectifs de la pioche
+Objectives complete	Objectifs terminés
+Complete	Terminé
+Ready to craft	Prêt à fabriquer
+Inventory live / storage last seen	Inventaire à jour · stockages mémorisés
+Unknown item	Objet inconnu
+Browsing history	Historique du tchat
+Live chat	Messages en direct
+Messages appear here	Les messages s’afficheront ici
+Gold ingot	Lingot d’or
+Gold Ingot	Lingot d’or
+Netherite scrap	Fragment de Netherite
+Netherite Scrap	Fragment de Netherite
+Netherite ingot	Lingot de Netherite
+Netherite Ingot	Lingot de Netherite
+Diamond	Diamant
+Emerald	Émeraude
+Celestial	Céleste
+Divine	Divin
+Legendary netherite fragment	Fragment de Netherite légendaire
+Legendary netherite ingot	Lingot de Netherite légendaire
+Ultimate netherite fragment	Fragment de Netherite ultime
+Ultimate netherite ingot	Lingot de Netherite ultime
+Antique netherite fragment	Fragment de Netherite antique
+Antique netherite ingot	Lingot de Netherite antique
+Mythical netherite fragment	Fragment de Netherite mythique
+Mythical netherite ingot	Lingot de Netherite mythique
+Ancestral netherite fragment	Fragment de Netherite ancestral
+Ancestral netherite ingot	Lingot de Netherite ancestral
+Storage history could not be loaded	L’historique des stockages n’a pas pu être chargé
+Unlinked shulker / 	Shulker non associée / 
+✓ Mine fragments	✓ Miner des fragments
+✗ Reach level 66/100	✗ Atteindre le niveau 66/100
+✗ Mine debris 109/250	✗ Miner des débris 109/250

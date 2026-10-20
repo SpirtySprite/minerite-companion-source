@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+out/
+dist/
+logs/
+.idea/
+.vscode/
+*.iml
+*.log
+*.py
+*.pyc
+__pycache__/
+*.installing
+*.pending
+.env
+.env.*

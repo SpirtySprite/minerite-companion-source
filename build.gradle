@@ -1,0 +1,99 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.2'
+}
+
+group = 'io.github.spirtysprite'
+version = new JsonSlurper().parse(file('fabric.mod.json')).version
+base.archivesName = 'minerite-companion'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+configurations {
+    embeddedMods
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    embeddedMods('maven.modrinth:cosmetica:2.0.1-26.2-fabric') { transitive = false }
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['src']
+        resources {
+            srcDirs = ['.']
+            include 'assets/**', 'third-party/**', 'fabric.mod.json', 'kiru-swing.mixins.json', 'THIRD_PARTY_NOTICES.txt'
+        }
+    }
+    test {
+        java.srcDirs = ['test']
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+tasks.named('processResources') {
+    from(configurations.embeddedMods) {
+        into 'META-INF/jars'
+        rename { 'cosmetica-fabric-2.0.1-26.2.jar' }
+    }
+}
+
+tasks.named('jar') {
+    archiveVersion = "${project.version}+${minecraft_version}"
+}
+
+def checks = [
+    'kiru.swing.SwingChecks',
+    'kiru.swing.modules.ZoomChecks',
+    'kiru.swing.hud.RuntimeLinkChecks',
+    'kiru.swing.menus.RecipeCatalogueChecks',
+    'kiru.swing.menus.AuctionListingChecks',
+    'kiru.swing.wiki.WikiChecks',
+    'kiru.swing.stats.StatsChecks',
+    'kiru.swing.craft.CraftChecks',
+    'kiru.swing.alerts.AlertChecks',
+    'kiru.swing.hud.HudChecks',
+    'kiru.swing.modules.ModuleChecks',
+    'kiru.swing.ui.UiChecks',
+    'kiru.swing.ui.ShulkerPreviewChecks',
+    'kiru.swing.update.UpdateChecks',
+    'kiru.swing.menus.InventoryButtonChecks',
+    'kiru.swing.ui.MotionChecks',
+    'kiru.swing.ui.VisualPolishChecks',
+    'kiru.swing.menus.MenuChecks',
+    'kiru.swing.front.CompanionChecks'
+]
+
+checks.eachWithIndex { entrypoint, index ->
+    tasks.register("verifyCompanion${index}", JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = entrypoint
+        workingDir = projectDir
+        systemProperty 'java.awt.headless', 'true'
+    }
+}
+
+tasks.named('check') {
+    dependsOn checks.indices.collect { "verifyCompanion${it}" }
+}
+
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
+}

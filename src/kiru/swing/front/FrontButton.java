@@ -1,0 +1,55 @@
+package kiru.swing.front;
+
+import kiru.swing.hud.UiTheme;
+import kiru.swing.i18n.FrenchUI;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+
+ 
+public final class FrontButton extends Button {
+    private final AbstractButton original;
+    private final boolean primary;
+    private final String label,icon;
+    private final boolean danger;
+    private float hover;
+    private long frame;
+    public static String key(AbstractButton button){return button.getMessage().getContents() instanceof TranslatableContents t?t.getKey():"";}
+    public static String label(AbstractButton button){
+        return switch(key(button)){
+            case "menu.multiplayer"->"Multijoueur";case "menu.singleplayer"->"Jouer en solo";case "menu.online"->"Minecraft Realms";
+            case "menu.returnToGame"->"Reprendre la partie";case "menu.options"->"Options";case "menu.quit"->"Quitter le jeu";
+            case "menu.disconnect"->"Se déconnecter";case "menu.returnToMenu"->"Quitter la partie";
+            case "gui.advancements"->"Progrès";case "gui.stats"->"Statistiques";
+            default->FrenchUI.text(button.getMessage().getString());
+        };
+    }
+    public FrontButton(int x,int y,int w,int h,AbstractButton original,boolean primary){
+        super(x,y,w,h,Component.literal(label(original)),b->{},DEFAULT_NARRATION);
+        this.original=original;this.primary=primary;this.label=label(original);active=original.active;
+        danger=java.util.Set.of("menu.quit","menu.disconnect","menu.returnToMenu").contains(key(original));
+        icon=label.equals("Réglages du Companion")?"settings":switch(key(original)){case "menu.multiplayer"->"nav_users";case "menu.online"->"nav_globe";case "menu.options"->"settings";case "menu.quit","menu.disconnect","menu.returnToMenu"->"nav_door";case "gui.stats"->"session";case "gui.advancements"->"objectives";case "menu.singleplayer"->"nav_user";default->"nav_grid";};
+        setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label)));
+    }
+    @Override public void onPress(InputWithModifiers event){if(original.active)original.onPress(event);}
+    @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+        active=original.active;String label=label(original);
+        if(!getMessage().getString().equals(label)){setMessage(Component.literal(label));setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label)));}
+        long now=System.nanoTime();double elapsed=frame==0?0:(now-frame)/1e9;frame=now;
+        if((!kiru.swing.ui.UiOptions.current.animations||!kiru.swing.ui.UiOptions.current.controlAnimations))hover=isHoveredOrFocused()&&active?1:0;else hover+=(float)(((isHoveredOrFocused()&&active?1:0)-hover)*(1-Math.exp(-Math.min(.1,elapsed)*kiru.swing.ui.UiMotion.hoverRate())));
+        int x=getX(),y=getY(),w=getWidth(),h=getHeight();
+        int base=primary?UiTheme.mix(0xED24272F,0xF3343843,hover):UiTheme.mix(0xCA15171D,0xEB272B34,hover);
+        FrontTheme.surface(g,x,y,w,h,active?base:0xFF14171B);
+        if(primary)UiTheme.rounded(g,x+10,y+h-1,w-20,1,UiTheme.alpha(0xFFB6BDC9,.25f+hover*.3f));
+        int ink=!active?0xFF555D68:danger?FrontTheme.RED:FrontTheme.TEXT;
+        float scale=Math.min(1,(w-54f)/Math.max(1,FrontTheme.width(label,primary)));
+        int textWidth=Math.round(FrontTheme.width(label,primary)*scale),iconSize=h>=24?13:10;
+        int start=x+(w-textWidth-iconSize-8)/2;
+        UiTheme.icon(g,icon,start,y+(h-iconSize)/2,iconSize,primary?ink:FrontTheme.MUTED);
+        FrontTheme.text(g,label,start+iconSize+8,y+(h-Math.round(10*scale))/2,scale,ink,primary);
+        if(isFocused())g.outline(x-2,y-2,w+4,h+4,0xFF818996);
+    }
+}

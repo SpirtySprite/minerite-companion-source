@@ -1,0 +1,1447 @@
+{
+  "schema": 1,
+  "source": "https://mineritecommunity.fr/wiki/",
+  "sourceName": "Minerite Community",
+  "retrieved": "2026-10-19T15:39:22.507833+00:00",
+  "contentHash": "0cd6a8ae832672c8a5fdc73bfbed1a32544c80bdf1944f80a4e1f94277b037f6",
+  "entries": [
+    {
+      "id": "pioche_debutante",
+      "category": "pioches",
+      "title": "Pioche Débutante",
+      "subtitle": "Évolution vers Basique",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "10 coins",
+            "Atteindre le niveau 2",
+            "Casser de la Roche (5)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_debutante",
+      "target": "Basique"
+    },
+    {
+      "id": "pioche_basique",
+      "category": "pioches",
+      "title": "Pioche Basique",
+      "subtitle": "Évolution vers Commun",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "100 coins",
+            "Atteindre le niveau 10",
+            "Miner des diamants ordinaires (3)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_basique",
+      "target": "Commun"
+    },
+    {
+      "id": "pioche_commun",
+      "category": "pioches",
+      "title": "Pioche Commun",
+      "subtitle": "Évolution vers Peu Commun",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "5 000 coins",
+            "Atteindre le niveau 20",
+            "Posséder 3 émeraudes Commun",
+            "Miner 10 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_commun",
+      "target": "Peu Commun"
+    },
+    {
+      "id": "pioche_peu_commun",
+      "category": "pioches",
+      "title": "Pioche Peu Commun",
+      "subtitle": "Évolution vers Rare",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "10 000 coins",
+            "Atteindre le niveau 35",
+            "Posséder 3 minerais Peu Commun",
+            "Miner 8 émeraudes Commun",
+            "Miner 25 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_peu_commun",
+      "target": "Rare"
+    },
+    {
+      "id": "pioche_rare",
+      "category": "pioches",
+      "title": "Pioche Rare",
+      "subtitle": "Évolution vers Super Rare",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "15 000 coins",
+            "Atteindre le niveau 50",
+            "Posséder 3 minerais Rare",
+            "Miner 6 minerais Peu Commun",
+            "Miner 50 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_rare",
+      "target": "Super Rare"
+    },
+    {
+      "id": "pioche_super_rare",
+      "category": "pioches",
+      "title": "Pioche Super Rare",
+      "subtitle": "Évolution vers Épique",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "25 000 coins",
+            "Atteindre le niveau 60",
+            "Posséder 4 minerais Super Rare",
+            "Miner 8 minerais Rare",
+            "Miner 15 émeraudes Commun",
+            "Miner 75 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_super_rare",
+      "target": "Épique"
+    },
+    {
+      "id": "pioche_epique",
+      "category": "pioches",
+      "title": "Pioche Épique",
+      "subtitle": "Évolution vers Élite",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "40 000 coins",
+            "Atteindre le niveau 75",
+            "Posséder 2 minerais Épique",
+            "Miner 6 minerais Super Rare",
+            "Miner 25 émeraudes Commun",
+            "Miner 100 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_epique",
+      "target": "Élite"
+    },
+    {
+      "id": "pioche_elite",
+      "category": "pioches",
+      "title": "Pioche Élite",
+      "subtitle": "Évolution vers Légendaire",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "60 000 coins",
+            "Atteindre le niveau 90",
+            "Posséder 1 minerai Élite",
+            "Miner 3 minerais Épique",
+            "Miner 8 minerais Super Rare",
+            "Miner 150 diamants ordinaires"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_elite",
+      "target": "Légendaire"
+    },
+    {
+      "id": "pioche_legendaire",
+      "category": "pioches",
+      "title": "Pioche Légendaire",
+      "subtitle": "Évolution vers Ultime",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "250 000 coins",
+            "Atteindre le niveau 100",
+            "Posséder 1 lingot(s) Mythique",
+            "Posséder 2 lingot(s) Antique",
+            "Miner 16 fragments Ultime",
+            "Miner 250 débris"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_legendaire",
+      "target": "Ultime"
+    },
+    {
+      "id": "pioche_ultime",
+      "category": "pioches",
+      "title": "Pioche Ultime",
+      "subtitle": "Évolution vers Antique",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "500 000 coins",
+            "Atteindre le niveau 115",
+            "Posséder 2 lingot(s) Mythique",
+            "Posséder 3 lingot(s) Antique",
+            "Posséder 3 lingot(s) Ultime",
+            "Miner 10 fragments Antique",
+            "Miner 500 débris"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_ultime",
+      "target": "Antique"
+    },
+    {
+      "id": "pioche_antique",
+      "category": "pioches",
+      "title": "Pioche Antique",
+      "subtitle": "Évolution vers Mythique",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "850 000 coins",
+            "Atteindre le niveau 130",
+            "Posséder 3 lingot(s) Mythique",
+            "Posséder 2 lingot(s) Antique",
+            "Miner 4 fragments Mythique",
+            "Miner 750 débris"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_antique",
+      "target": "Mythique"
+    },
+    {
+      "id": "pioche_mythique",
+      "category": "pioches",
+      "title": "Pioche Mythique",
+      "subtitle": "Évolution vers Ancestral",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "1 500 000 coins",
+            "Atteindre le niveau 150",
+            "Posséder 1 lingot(s) Ancestral",
+            "Miner 3 fragments Ancestral",
+            "Miner 10 fragments Mythique",
+            "Miner 1 000 débris"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_mythique",
+      "target": "Ancestral"
+    },
+    {
+      "id": "pioche_ancestral",
+      "category": "pioches",
+      "title": "Pioche Ancestral",
+      "subtitle": "Évolution vers Primordial",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "3 500 000 coins",
+            "Atteindre le niveau 250",
+            "Posséder 1 lingot(s) Ancestral",
+            "Posséder 2 lingot(s) Mythique",
+            "Miner 6 fragments Ancestral",
+            "Miner 1 250 débris"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_ancestral",
+      "target": "Primordial"
+    },
+    {
+      "id": "pioche_primordial",
+      "category": "pioches",
+      "title": "Pioche Primordial",
+      "subtitle": "Évolution vers Astral",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "50 000 000 coins",
+            "Atteindre le niveau 500",
+            "Être prestige 1",
+            "Posséder 1 lingot(s) Primordial",
+            "Miner 10 minerais Primordial",
+            "Miner 100 fragments d'excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_primordial",
+      "target": "Astral"
+    },
+    {
+      "id": "pioche_astral",
+      "category": "pioches",
+      "title": "Pioche Astral",
+      "subtitle": "Évolution vers Celeste",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "100 000 000 coins",
+            "Atteindre le niveau 900",
+            "Être prestige 2",
+            "Posséder 1 lingot(s) Astral",
+            "Miner 4 minerais Celeste",
+            "Miner 8 minerais Astral",
+            "Miner 150 fragments d'excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_astral",
+      "target": "Celeste"
+    },
+    {
+      "id": "pioche_celeste",
+      "category": "pioches",
+      "title": "Pioche Celeste",
+      "subtitle": "Évolution vers Divin",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "200 000 000 coins",
+            "Atteindre le niveau 1 500",
+            "Être prestige 3",
+            "Posséder 1 lingot(s) Celeste",
+            "Miner 4 minerais Divin",
+            "Miner 8 minerais Celeste",
+            "Miner 20 minerais Astral",
+            "Miner 250 fragments d'excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_celeste",
+      "target": "Divin"
+    },
+    {
+      "id": "pioche_divin",
+      "category": "pioches",
+      "title": "Pioche Divin",
+      "subtitle": "Évolution vers Spectral",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "500 000 000 coins",
+            "Atteindre le niveau 2 500",
+            "Être prestige 4",
+            "Posséder 2 lingot(s) Divin",
+            "Miner 8 minerais Divin",
+            "Miner 15 minerais Celeste",
+            "Miner 400 fragments d'excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_divin",
+      "target": "Spectral"
+    },
+    {
+      "id": "pioche_spectral",
+      "category": "pioches",
+      "title": "Pioche Spectral",
+      "subtitle": "Évolution vers Pulsar",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "1 500 000 000 coins",
+            "Atteindre le niveau 4 000",
+            "Être prestige 5",
+            "Posséder 1 lingot(s) Spectral",
+            "Miner 5 minerais Pulsar",
+            "Miner 100 minerais Spectral"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_spectral",
+      "target": "Pulsar"
+    },
+    {
+      "id": "pioche_pulsar",
+      "category": "pioches",
+      "title": "Pioche Pulsar",
+      "subtitle": "Évolution vers Void",
+      "sections": [
+        {
+          "title": "Prérequis pour évoluer",
+          "lines": [
+            "3 500 000 000 coins",
+            "Atteindre le niveau 6 000",
+            "Être prestige 6",
+            "Posséder 2 lingot(s) Spectral",
+            "Posséder 1 lingot(s) Pulsar",
+            "Miner 1 minerais Void",
+            "Miner 20 minerais Pulsar",
+            "Miner 200 minerais Spectral"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#pioche_pulsar",
+      "target": "Void"
+    },
+    {
+      "id": "prestige_1",
+      "category": "prestiges",
+      "title": "Prestige 1",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "10M",
+            "100 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Primordial",
+            "Posséder 32 lingots d'astrallyth",
+            "Posséder 1 lingot Primordial"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "Vous donne accès à de nouveaux enchants",
+            "x1.5 stats sur les tâches de minage",
+            "x1.3 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_2",
+      "category": "prestiges",
+      "title": "Prestige 2",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "25M",
+            "200 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Astral",
+            "Posséder 250 lingots d'astrallyth",
+            "Posséder 1 lingot Astral"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x1.5 stats sur les tâches de minage",
+            "x1.6 vente autosell",
+            "Accès au /fly permanent"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_3",
+      "category": "prestiges",
+      "title": "Prestige 3",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "50M",
+            "300 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Celeste",
+            "Posséder 500 lingots d'astrallyth",
+            "Posséder 1 lingot Celeste"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x2 stats sur les tâches de minage",
+            "x2 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_4",
+      "category": "prestiges",
+      "title": "Prestige 4",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "100M",
+            "400 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Divin",
+            "Posséder 750 lingots d'astrallyth",
+            "Posséder 1 lingot Divin"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x2.25 stats sur les tâches de minage",
+            "x2.5 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_5",
+      "category": "prestiges",
+      "title": "Prestige 5",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "150M",
+            "500 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Spectral",
+            "Posséder 250 fragments de nébullyth",
+            "Posséder 1 lingot Spectral"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x2.5 stats sur les tâches de minage",
+            "x3 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_6",
+      "category": "prestiges",
+      "title": "Prestige 6",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "200M",
+            "600 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Pulsar",
+            "Posséder 500 fragments de nébullyth",
+            "Posséder 1 lingot Pulsar"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x2.75 stats sur les tâches de minage",
+            "x3.75 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_7",
+      "category": "prestiges",
+      "title": "Prestige 7",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "300M",
+            "700 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Void",
+            "Posséder 750 fragments de nébullyth",
+            "Posséder 1 lingot Void"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x3 stats sur les tâches de minage",
+            "x5 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_8",
+      "category": "prestiges",
+      "title": "Prestige 8",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "450M",
+            "800 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Void",
+            "Posséder 1000 fragments de nébullyth"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x3.5 stats sur les tâches de minage",
+            "x6 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_9",
+      "category": "prestiges",
+      "title": "Prestige 9",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "700M",
+            "900 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Void",
+            "Posséder 1250 fragments de nébullyth"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x4 stats sur les tâches de minage",
+            "x7.5 vente autosell"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "prestige_10",
+      "category": "prestiges",
+      "title": "Prestige 10",
+      "subtitle": "Conditions et récompenses",
+      "sections": [
+        {
+          "title": "Prix",
+          "lines": [
+            "1B",
+            "1000 niveaux d'XP"
+          ]
+        },
+        {
+          "title": "Conditions",
+          "lines": [
+            "Atteindre la Pioche Void",
+            "Posséder 1500 fragments de nébullyth"
+          ]
+        },
+        {
+          "title": "Changements",
+          "lines": [
+            "Retour à la pioche commun, son avancée est perdue",
+            "x5 stats sur les tâches de minage",
+            "x10 vente autosell",
+            "Déblocage de la renaissance"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#progression"
+    },
+    {
+      "id": "emeraude_commun",
+      "category": "minerais",
+      "title": "Émeraude Commun",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,05 % (1 bloc sur 2 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#emeraude_commun",
+      "world": "overworld"
+    },
+    {
+      "id": "minerai_peu_commun",
+      "category": "minerais",
+      "title": "Minerai Peu Commun",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,025 % (1 bloc sur 4 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_peu_commun",
+      "world": "overworld"
+    },
+    {
+      "id": "minerai_rare",
+      "category": "minerais",
+      "title": "Minerai Rare",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,0125 % (1 bloc sur 8 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_rare",
+      "world": "overworld"
+    },
+    {
+      "id": "minerai_super_rare",
+      "category": "minerais",
+      "title": "Minerai Super Rare",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,00625 % (1 bloc sur 16 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_super_rare",
+      "world": "overworld"
+    },
+    {
+      "id": "minerai_epique",
+      "category": "minerais",
+      "title": "Minerai Épique",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,002 % (1 bloc sur 50 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_epique",
+      "world": "overworld"
+    },
+    {
+      "id": "minerai_elite",
+      "category": "minerais",
+      "title": "Minerai Élite",
+      "subtitle": "Overworld",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Overworld."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,001 % (1 bloc sur 100 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_elite",
+      "world": "overworld"
+    },
+    {
+      "id": "ancient_debris",
+      "category": "minerais",
+      "title": "Ancient Débris",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,2 % (1 bloc sur 500)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris",
+      "world": "nether"
+    },
+    {
+      "id": "ancient_debris_legendaire",
+      "category": "minerais",
+      "title": "Ancient Débris Légendaire",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,05 % (1 bloc sur 2 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris_legendaire",
+      "world": "nether"
+    },
+    {
+      "id": "ancient_debris_ultime",
+      "category": "minerais",
+      "title": "Ancient Débris Ultime",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,0125 % (1 bloc sur 8 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris_ultime",
+      "world": "nether"
+    },
+    {
+      "id": "ancient_debris_antique",
+      "category": "minerais",
+      "title": "Ancient Débris Antique",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,00313 % (1 bloc sur 32 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris_antique",
+      "world": "nether"
+    },
+    {
+      "id": "ancient_debris_mythique",
+      "category": "minerais",
+      "title": "Ancient Débris Mythique",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,000781 % (1 bloc sur 128 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris_mythique",
+      "world": "nether"
+    },
+    {
+      "id": "ancient_debris_ancestral",
+      "category": "minerais",
+      "title": "Ancient Débris Ancestral",
+      "subtitle": "Nether",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Nether."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,000195 % (1 bloc sur 512 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#ancient_debris_ancestral",
+      "world": "nether"
+    },
+    {
+      "id": "minerai_astrallyth",
+      "category": "minerais",
+      "title": "Minerai d'Astrallyth",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,05 % (1 bloc sur 2 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_astrallyth",
+      "world": "end"
+    },
+    {
+      "id": "minerai_excellyth",
+      "category": "minerais",
+      "title": "Minerai d'Excellyth",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,001 % (1 bloc sur 100 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_excellyth",
+      "world": "end"
+    },
+    {
+      "id": "minerai_primordial",
+      "category": "minerais",
+      "title": "Minerai Primordial",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,0001 % (1 bloc sur 1 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_primordial",
+      "world": "end"
+    },
+    {
+      "id": "minerai_astral",
+      "category": "minerais",
+      "title": "Minerai Astral",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,00005 % (1 bloc sur 2 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_astral",
+      "world": "end"
+    },
+    {
+      "id": "minerai_celeste",
+      "category": "minerais",
+      "title": "Minerai Celeste",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,000025 % (1 bloc sur 4 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_celeste",
+      "world": "end"
+    },
+    {
+      "id": "minerai_divin",
+      "category": "minerais",
+      "title": "Minerai Divin",
+      "subtitle": "End",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde End."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,0000125 % (1 bloc sur 8 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_divin",
+      "world": "end"
+    },
+    {
+      "id": "minerai_nebullyth",
+      "category": "minerais",
+      "title": "Minerai de Nébullyth",
+      "subtitle": "Heavens",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Heavens."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,05 % (1 bloc sur 2 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_nebullyth",
+      "world": "heavens"
+    },
+    {
+      "id": "minerai_spectral",
+      "category": "minerais",
+      "title": "Minerai Spectral",
+      "subtitle": "Heavens",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Heavens."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,0001 % (1 bloc sur 1 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_spectral",
+      "world": "heavens"
+    },
+    {
+      "id": "minerai_pulsar",
+      "category": "minerais",
+      "title": "Minerai Pulsar",
+      "subtitle": "Heavens",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Heavens."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,00001 % (1 bloc sur 10 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_pulsar",
+      "world": "heavens"
+    },
+    {
+      "id": "minerai_void",
+      "category": "minerais",
+      "title": "Minerai Void",
+      "subtitle": "Heavens",
+      "sections": [
+        {
+          "title": "Obtention",
+          "lines": [
+            "Vous en obtenez en minant dans le monde Heavens."
+          ]
+        },
+        {
+          "title": "Taux indiqué par le wiki",
+          "lines": [
+            "0,000001 % (1 bloc sur 100 000 000)"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#minerai_void",
+      "world": "heavens"
+    },
+    {
+      "id": "recette_lingot_de_netherite_legendaire",
+      "category": "recettes",
+      "title": "Lingot de Netherite Légendaire",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Lingot de Netherite",
+            "4×Fragment de Netherite Légendaire"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_de_netherite_ultime",
+      "category": "recettes",
+      "title": "Lingot de Netherite Ultime",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Lingot de Netherite Légendaire",
+            "4×Fragment de Netherite Ultime"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_de_netherite_antique",
+      "category": "recettes",
+      "title": "Lingot de Netherite Antique",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Lingot de Netherite Ultime",
+            "4×Fragment de Netherite Antique"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_de_netherite_mythique",
+      "category": "recettes",
+      "title": "Lingot de Netherite Mythique",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Lingot de Netherite Antique",
+            "4×Fragment de Netherite Mythique"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_de_netherite_ancestral",
+      "category": "recettes",
+      "title": "Lingot de Netherite Ancestral",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Lingot de Netherite Mythique",
+            "4×Fragment de Netherite Ancestral"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_d_astrallyth",
+      "category": "recettes",
+      "title": "Lingot d'Astrallyth",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "9×Fragment d'Astrallyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_d_excellyth",
+      "category": "recettes",
+      "title": "Lingot d'Excellyth",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "4×Bloc d'or",
+            "4×Fragment d'Excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_primordial",
+      "category": "recettes",
+      "title": "Lingot Primordial",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "2×Fragment Primordial",
+            "2×Lingot d'Excellyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_astral",
+      "category": "recettes",
+      "title": "Lingot Astral",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "2×Fragment Astral",
+            "2×Lingot Primordial"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_celeste",
+      "category": "recettes",
+      "title": "Lingot Celeste",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "2×Fragment Celeste",
+            "2×Lingot Astral"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_divin",
+      "category": "recettes",
+      "title": "Lingot Divin",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "2×Fragment Divin",
+            "2×Lingot Celeste"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_de_nebullyth",
+      "category": "recettes",
+      "title": "Lingot de Nebullyth",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "9×Fragment de Nebullyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_spectral",
+      "category": "recettes",
+      "title": "Lingot Spectral",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "8×Fragment Spectral",
+            "1×Lingot de Nebullyth"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_pulsar",
+      "category": "recettes",
+      "title": "Lingot Pulsar",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "8×Fragment Pulsar",
+            "1×Lingot Spectral"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    },
+    {
+      "id": "recette_lingot_void",
+      "category": "recettes",
+      "title": "Lingot Void",
+      "subtitle": "Ingrédients",
+      "sections": [
+        {
+          "title": "Pour une fabrication",
+          "lines": [
+            "8×Fragment Void",
+            "1×Lingot Pulsar"
+          ]
+        }
+      ],
+      "source": "https://mineritecommunity.fr/wiki/#introduction"
+    }
+  ]
+}

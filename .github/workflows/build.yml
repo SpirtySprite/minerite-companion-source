@@ -1,0 +1,40 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: ./gradlew --no-daemon build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minerite-companion
+          path: build/libs/*.jar
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(jq -r .version fabric.mod.json)"
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          FILE="build/libs/minerite-companion-$VERSION+26.2.jar"
+          sha256sum "$FILE" > build/libs/SHA256SUMS.txt
+          if [[ "$VERSION" == *-* ]]; then
+            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION" --generate-notes --prerelease
+          else
+            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION" --generate-notes
+          fi

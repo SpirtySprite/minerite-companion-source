@@ -1,0 +1,471 @@
+{
+  "entries": {
+    "pioche_debutante": {
+      "kind": "item",
+      "model": "",
+      "material": "minecraft:wooden_pickaxe"
+    },
+    "pioche_basique": {
+      "kind": "item",
+      "model": "",
+      "material": "minecraft:stone_pickaxe"
+    },
+    "pioche_commun": {
+      "kind": "item",
+      "model": "kiru_library:minerite/commun_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_peu_commun": {
+      "kind": "item",
+      "model": "kiru_library:minerite/peu_commun_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_rare": {
+      "kind": "item",
+      "model": "kiru_library:minerite/rare_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_super_rare": {
+      "kind": "item",
+      "model": "kiru_library:minerite/super_rare_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_epique": {
+      "kind": "item",
+      "model": "kiru_library:minerite/epique_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_elite": {
+      "kind": "item",
+      "model": "kiru_library:minerite/elite_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_legendaire": {
+      "kind": "item",
+      "model": "kiru_library:minerite/legendaire_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_ultime": {
+      "kind": "item",
+      "model": "kiru_library:minerite/ultime_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_antique": {
+      "kind": "item",
+      "model": "kiru_library:minerite/antique_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_mythique": {
+      "kind": "item",
+      "model": "kiru_library:minerite/mythique_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_ancestral": {
+      "kind": "item",
+      "model": "kiru_library:minerite/ancestral_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_primordial": {
+      "kind": "item",
+      "model": "kiru_library:minerite/primordial_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_astral": {
+      "kind": "item",
+      "model": "kiru_library:minerite/astral_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_celeste": {
+      "kind": "item",
+      "model": "kiru_library:minerite/celeste_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_divin": {
+      "kind": "item",
+      "model": "kiru_library:minerite/divin_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_spectral": {
+      "kind": "item",
+      "model": "kiru_library:minerite/spectral_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "pioche_pulsar": {
+      "kind": "item",
+      "model": "kiru_library:minerite/pulsar_pickaxe",
+      "material": "minecraft:netherite_pickaxe"
+    },
+    "prestige_1": {
+      "kind": "prestige",
+      "number": 1
+    },
+    "prestige_2": {
+      "kind": "prestige",
+      "number": 2
+    },
+    "prestige_3": {
+      "kind": "prestige",
+      "number": 3
+    },
+    "prestige_4": {
+      "kind": "prestige",
+      "number": 4
+    },
+    "prestige_5": {
+      "kind": "prestige",
+      "number": 5
+    },
+    "prestige_6": {
+      "kind": "prestige",
+      "number": 6
+    },
+    "prestige_7": {
+      "kind": "prestige",
+      "number": 7
+    },
+    "prestige_8": {
+      "kind": "prestige",
+      "number": 8
+    },
+    "prestige_9": {
+      "kind": "prestige",
+      "number": 9
+    },
+    "prestige_10": {
+      "kind": "prestige",
+      "number": 10
+    },
+    "emeraude_commun": {
+      "kind": "item",
+      "model": "kiru_library:ores/vanilla/emerald_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_peu_commun": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/peu_commun_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_rare": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/rare_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_super_rare": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/super_rare_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_epique": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/epique_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_elite": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/elite_ore",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris": {
+      "kind": "item",
+      "model": "kiru_library:ores/vanilla/ancient_debris",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris_legendaire": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/ancient_debris_legendaire",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris_ultime": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/ancient_debris_ultime",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris_antique": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/ancient_debris_antique",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris_mythique": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/ancient_debris_mythique",
+      "material": "minecraft:paper"
+    },
+    "ancient_debris_ancestral": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/ancient_debris_ancestral",
+      "material": "minecraft:paper"
+    },
+    "minerai_astrallyth": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/astrallyth_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_excellyth": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/excellyth_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_primordial": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/primordial_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_astral": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/astral_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_celeste": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/celeste_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_divin": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/divin_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_nebullyth": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/nebullyth_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_spectral": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/spectral_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_pulsar": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/pulsar_ore",
+      "material": "minecraft:paper"
+    },
+    "minerai_void": {
+      "kind": "item",
+      "model": "kiru_library:ores/custom/void_ore",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_netherite_legendaire": {
+      "kind": "item",
+      "model": "kiru_library:wiki/legendaire_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_netherite_ultime": {
+      "kind": "item",
+      "model": "kiru_library:wiki/ultime_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_netherite_antique": {
+      "kind": "item",
+      "model": "kiru_library:wiki/antique_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_netherite_mythique": {
+      "kind": "item",
+      "model": "kiru_library:wiki/mythique_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_netherite_ancestral": {
+      "kind": "item",
+      "model": "kiru_library:wiki/ancestral_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_d_astrallyth": {
+      "kind": "item",
+      "model": "kiru_library:wiki/astrallyth_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_d_excellyth": {
+      "kind": "item",
+      "model": "kiru_library:wiki/excellyth_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_primordial": {
+      "kind": "item",
+      "model": "kiru_library:wiki/primordial_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_astral": {
+      "kind": "item",
+      "model": "kiru_library:wiki/astral_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_celeste": {
+      "kind": "item",
+      "model": "kiru_library:wiki/celeste_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_divin": {
+      "kind": "item",
+      "model": "kiru_library:wiki/divin_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_de_nebullyth": {
+      "kind": "item",
+      "model": "kiru_library:wiki/nebullyth_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_spectral": {
+      "kind": "item",
+      "model": "kiru_library:wiki/spectral_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_pulsar": {
+      "kind": "item",
+      "model": "kiru_library:wiki/pulsar_ingot",
+      "material": "minecraft:paper"
+    },
+    "recette_lingot_void": {
+      "kind": "item",
+      "model": "kiru_library:wiki/void_ingot",
+      "material": "minecraft:paper"
+    }
+  },
+  "badges": {
+    "rebirth_badge_default": {
+      "source": "assets/minerite/textures/tags/rebirth_badges/rebirth_badge_default.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        0,
+        0,
+        20,
+        16
+      ],
+      "sha256": "f5c25fc551d9c0608335fbd4ba26fea50c0de553e50258e81ea61adc42ebdc6e"
+    },
+    "rebirth_badge_mythique": {
+      "source": "assets/minerite/textures/tags/rebirth_badges/rebirth_badge_mythique.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        0,
+        0,
+        20,
+        16
+      ],
+      "sha256": "27ec4cc4ce5404c675e914b12987f6fd7b1bd0226fb225b5e4fe178260e26c69"
+    },
+    "rebirth_0": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_0.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "f0a2124ac301904ee6e9aa4f874a246da727e97d65bd3a146a92ec87f1926f28"
+    },
+    "rebirth_1": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_1.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "a6c7b5048e703fd5e71481e2f3c65afe30e36f307734118985a556e194563b35"
+    },
+    "rebirth_2": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_2.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "e1cf0fbf097e49fce4c9f9289dc36fe5b42849a73d2ff47c0668cae31f5f828b"
+    },
+    "rebirth_3": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_3.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "19fd98fffe83d0faa3c5c0dfb61af9b2cb553d68bb62d587448383ee8a7f9313"
+    },
+    "rebirth_4": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_4.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "6a1d5c40695de9cf5d58790b0a68467370b339752c4ca4edb0cae4afdbe4ed06"
+    },
+    "rebirth_5": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_5.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "abd0393c32855359528e0d39d96ec04769eafced2d0bbb2cafd729652263d5ca"
+    },
+    "rebirth_6": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_6.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "1792fe9dbd683aa990308ad4d1f40ab03cd45657739291d381f1b33a0c39ae8e"
+    },
+    "rebirth_7": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_7.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "4987b8de9689d49ff373039027462e354f55f8f8edd06cbe372e7a0ecdb99197"
+    },
+    "rebirth_8": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_8.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "94b06f246f32dc1015e7370a36c5f076460bde68afd16fc35b9b41d60a55ecc7"
+    },
+    "rebirth_9": {
+      "source": "assets/minerite/textures/tags/rebirth_numbers/rebirth_9.png",
+      "width": 20,
+      "height": 16,
+      "bounds": [
+        8,
+        5,
+        12,
+        11
+      ],
+      "sha256": "92041cdcb4d28664962adbf25e2196338480d9e1db42315ffee836e2f9102be7"
+    }
+  },
+  "sourcePackSha256": "a81da72140a41ad4631628d7bb8822e20889add9ff1088b3bc65912707ebe2bc"
+}
