@@ -1,4 +1,10 @@
 {
   "schema": 1,
-  "disabled": {}
+  "disabled": {
+    "auto": {
+      "reason": "Maintenance temporaire",
+      "minimum": "",
+      "maximum": ""
+    }
+  }
 }
