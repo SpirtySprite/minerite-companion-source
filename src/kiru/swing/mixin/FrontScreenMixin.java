@@ -20,7 +20,7 @@ public abstract class FrontScreenMixin extends Screen {
     @Inject(method="init",at=@At("RETURN"))
     private void minerite$init(CallbackInfo ci){
         boolean pause=(Object)this instanceof PauseScreen;
-        minerite$styled=FrontSettings.get().enabled&&(((Object)this).getClass()==TitleScreen.class||((Object)this).getClass()==PauseScreen.class)
+        minerite$styled=(kiru.swing.modules.RemoteModules.allowed("frontmenus")&&FrontSettings.get().enabled)&&(((Object)this).getClass()==TitleScreen.class||((Object)this).getClass()==PauseScreen.class)
             &&(!pause||((PauseScreen)(Object)this).showsPauseMenu());
         if(!minerite$styled)return;
         var nativeActions=new ArrayList<AbstractButton>();for(var child:children())if(child instanceof AbstractButton button)nativeActions.add(button);

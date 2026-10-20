@@ -20,7 +20,7 @@ public final class CommandWheelScreen extends Screen {
         if (finished) { return; }
         finished = true;
         minecraft.gui.setScreen(null);
-        if (execute && selected >= 0 && minecraft.getConnection() != null) {
+        if (RemoteModules.allowed("wheel") && execute && selected >= 0 && minecraft.getConnection() != null) {
             String command = WheelRules.command(ModuleSettings.data.wheel.get(selected).command);
             if (!command.isEmpty()) { minecraft.getConnection().sendCommand(command); }
         }

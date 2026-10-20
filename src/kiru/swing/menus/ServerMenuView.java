@@ -36,7 +36,7 @@ public final class ServerMenuView {
     private String oreCategory="";
     private boolean closing;
     private AuctionBrowser auctionBrowser;
-    public void tick(){if(auctionBrowser!=null&&!closing){auctionBrowser.view(search.getValue(),page,search.isFocused());auctionBrowser.details(selected,detailScroll);auctionBrowser.tick(title);}}
+    public void tick(){if(!kiru.swing.modules.RemoteModules.allowed("servermenus"))return;if(auctionBrowser!=null&&!closing){auctionBrowser.view(search.getValue(),page,search.isFocused());auctionBrowser.details(selected,detailScroll);auctionBrowser.tick(title);}}
     private final Runnable close;
     public void closing(){closing=true;search.setFocused(false);search.visible=false;search.active=false;}
     public ServerMenuView(ChestMenu menu,Component title,Click click,Runnable close){

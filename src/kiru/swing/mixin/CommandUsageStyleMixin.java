@@ -32,7 +32,7 @@ public abstract class CommandUsageStyleMixin {
     }
     @ModifyConstant(method = "extractUsage", constant = @Constant(intValue = 27))
     private int kiru$nativeHelpAboveComposer(int original) {
-        return kiru.swing.modules.ModuleSettings.data.chatStyle.enabled && screen instanceof ChatScreen ? 52 : original;
+        return kiru.swing.modules.RemoteModules.chat() && screen instanceof ChatScreen ? 52 : original;
     }
     @Inject(method = "extractUsage", at = @At("HEAD"), cancellable = true)
     private void kiru$usageCard(GuiGraphicsExtractor g, CallbackInfo callback) {

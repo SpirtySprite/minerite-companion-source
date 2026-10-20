@@ -12,7 +12,7 @@ import net.minecraft.world.effect.MobEffects;
 
 public final class PlayerStatusHud {
     public static PlayerStatusSettings settings(){return PlayUiSettings.get().status;}
-    public static boolean active(){var mc=Minecraft.getInstance();return settings().enabled&&mc.level!=null&&mc.player!=null&&mc.getCameraEntity()==mc.player&&mc.gameMode!=null&&mc.gameMode.canHurtPlayer()&&!mc.gui.hud.isHidden();}
+    public static boolean active(){var mc=Minecraft.getInstance();return kiru.swing.modules.RemoteModules.allowed("playerstatus")&&settings().enabled&&mc.level!=null&&mc.player!=null&&mc.getCameraEntity()==mc.player&&mc.gameMode!=null&&mc.gameMode.canHurtPlayer()&&!mc.gui.hud.isHidden();}
     private static StatusGeometry.Layout layout(GuiGraphicsExtractor g){
         var mc=Minecraft.getInstance();var ui=PlayUiSettings.get();var p=mc.player;
         boolean off=ui.hotbarOffhand&&!p.getOffhandItem().isEmpty(),left=p.getMainArm().getOpposite()==net.minecraft.world.entity.HumanoidArm.LEFT;

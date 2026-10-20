@@ -41,7 +41,7 @@ public abstract class CommandSuggestionsListMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void kiru$popupBounds(CallbackInfo callback) {
         if (!CommandSkin.active()) {
-            if (ModuleSettings.data.chatStyle.enabled && owner().kiru$screen() instanceof net.minecraft.client.gui.screens.ChatScreen) {
+            if (kiru.swing.modules.RemoteModules.chat() && owner().kiru$screen() instanceof net.minecraft.client.gui.screens.ChatScreen) {
                 rect.setY(Math.min(rect.getY(), owner().kiru$screen().height - 42 - rect.getHeight()));
             }
             return;

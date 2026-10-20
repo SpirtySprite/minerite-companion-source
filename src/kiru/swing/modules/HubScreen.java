@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 public final class HubScreen extends Screen {
     private record Module(String id, String name, String description, String category, Item icon,
             String stateLabel, BooleanSupplier enabled, Runnable toggle, Runnable editor) {
-        Module{name=kiru.swing.i18n.FrenchUI.text(name);description=kiru.swing.i18n.FrenchUI.text(description);stateLabel=kiru.swing.i18n.FrenchUI.text(stateLabel);category=ModuleCatalog.category(id);var view=kiru.swing.ui.UiOptions.current.module(id);if(!view.alias.isBlank())name=view.alias;}
+        Module{var configured=enabled;enabled=()->RemoteModules.allowed(id)&&configured.getAsBoolean();var configuredToggle=toggle;toggle=()->{if(RemoteModules.allowed(id))configuredToggle.run();};var configuredEditor=editor;editor=()->{if(RemoteModules.allowed(id))configuredEditor.run();};name=kiru.swing.i18n.FrenchUI.text(name);description=kiru.swing.i18n.FrenchUI.text(description);stateLabel=kiru.swing.i18n.FrenchUI.text(stateLabel);category=ModuleCatalog.category(id);var view=kiru.swing.ui.UiOptions.current.module(id);if(!view.alias.isBlank())name=view.alias;}
     }
     private static final String[] CATEGORIES = ModuleCatalog.CATEGORIES;
     private static int lastCategory, lastPage;
@@ -36,6 +36,8 @@ public final class HubScreen extends Screen {
     private int category=lastCategory, page=lastPage;
     private String selected = lastSelected;
     private boolean compactDetail;
+    private long policyRevision=RemoteModules.revision();
+    @Override public void tick(){if(policyRevision!=RemoteModules.revision()){policyRevision=RemoteModules.revision();rebuildWidgets();}}
     private final List<DetailLabel> labels = new ArrayList<>();
     private record DetailLabel(String text, int x, int y) { }
     public HubScreen() { super(kiru.swing.i18n.FrenchUI.component("Kiru module hub")); }
@@ -167,7 +169,7 @@ public final class HubScreen extends Screen {
             for (int i = 0; i < list.size(); i++) {
                 var module = list.get(i); int position = i, x = l.cardX(position), y = l.cardY(position);
                 var card=result(new ModuleCard(x,y,l.cardWidth(),l.cardHeight(),module));scrollWidgets.put(card,y);
-                var toggle=result(new ToggleButton(x+l.cardWidth()-28,y+4,24,22,module.name(),module.enabled(),()->{module.toggle().run();rebuildWidgets();}));scrollWidgets.put(toggle,y+4);
+                var toggle=result(new ToggleButton(x+l.cardWidth()-28,y+4,24,22,module.name(),module.enabled(),()->{module.toggle().run();rebuildWidgets();}));toggle.active=RemoteModules.allowed(module.id());scrollWidgets.put(toggle,y+4);
             }
             if (list.size() > l.capacity()) {
                 result(new StatsScreen.FlatButton(l.contentX() + l.contentWidth() - 54, l.y() + l.height() - 26, 23, "<", () -> { scrollPage=-1;page = Math.max(0, page - 1); rebuildWidgets(); }));
@@ -186,6 +188,14 @@ public final class HubScreen extends Screen {
         int bottom = layout.y() + layout.height() - 88;
         if (!layout.split()) {
             addRenderableWidget(new StatsScreen.FlatButton(layout.x() + layout.width() - 99, layout.y() + 45, 87, "< Modules", () -> { kiru.swing.ui.MenuTransitions.contentChanged(this); compactDetail = false; rebuildWidgets(); }));
+        }
+        if(!RemoteModules.allowed(module.id())){
+            labels.add(new DetailLabel("Désactivé par l’administrateur",x,y+5));
+            var reason=RemoteModules.reason(module.id());
+            String line="";int lineY=y+24;
+            for(String word:reason.split(" ")){if(font.width(line+" "+word)>w/.8f&&!line.isEmpty()){labels.add(new DetailLabel(line,x,lineY));lineY+=13;line="";}line+=(line.isEmpty()?"":" ")+word;}
+            if(lineY<bottom)labels.add(new DetailLabel(line,x,lineY));
+            return;
         }
         if (y + 22 <= bottom) { quickToggle(x, y, w, module.stateLabel(), module.enabled(), module.toggle()); y += 27; }
         switch (module.id()) {
@@ -280,7 +290,7 @@ public final class HubScreen extends Screen {
         private final Module module;
         ModuleCard(int x, int y, int w, int h, Module module) {
             super(x, y, w, h, kiru.swing.i18n.FrenchUI.component(module.name()), b -> open(module), DEFAULT_NARRATION); this.module = module;
-            setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(module.name() + "\n" + module.description())));
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(module.name() + "\n" + (RemoteModules.allowed(module.id())?module.description():"Désactivé par l’administrateur\n"+RemoteModules.reason(module.id())))));
         }
         @Override public boolean isMouseOver(double mouseX, double mouseY) {
             return super.isMouseOver(mouseX, mouseY) && !HubGeometry.toggleContains(getX(), getY(), getWidth(), mouseX, mouseY);
@@ -298,7 +308,7 @@ public final class HubScreen extends Screen {
             if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);if(minecraft.level==null)UiTheme.icon(g,module.category().equals("Minage")?"pickaxe":"hud",ix,iy,size,UiTheme.MUTED);else{g.pose().pushMatrix();try{g.pose().translate(ix,iy);g.pose().scale(size/16f,size/16f);g.item(new ItemStack(module.icon()),0,0);}finally{g.pose().popMatrix();}}}
             int textX=x+(icon?42:12);
             UiTheme.label(g,module.name(),gallery?x+12:textX,y+(gallery?58:12),gallery?w-24:w-(icon?75:45),1,UiTheme.TEXT,true);
-            if(preferences.descriptions&&view.description)UiTheme.label(g,module.description(),x+12,y+(gallery?83:h<64?36:44),w-24,.85f,UiTheme.MUTED,false);
+            if(!RemoteModules.allowed(module.id())||preferences.descriptions&&view.description)UiTheme.label(g,RemoteModules.allowed(module.id())?module.description():"Désactivé par l’administrateur",x+12,y+(gallery?83:h<64?36:44),w-24,.85f,UiTheme.MUTED,false);
             if(view.favourite)UiTheme.title(g,font,"★",x+w-17,y+h-14,.7f,accent);
         }
     }

@@ -18,7 +18,7 @@ public final class CustomTab {
         return access.companion$players().stream().map(p->new Entry(p.getProfile().id().toString(),p.getProfile().name(),overlay.getNameForDisplay(p),p)).toList();
     }
     public static boolean draw(GuiGraphicsExtractor g,TabAccess access,Objective objective){
-        if(!PlayUiSettings.get().tab)return false;
+        if(!kiru.swing.modules.RemoteModules.allowed("tab")||!PlayUiSettings.get().tab)return false;
         var mc=Minecraft.getInstance();if(mc.gui.screen()!=null)return true;
         var players=entries(access);var s=PlayUiSettings.get();
         int head=s.tabHeader&&access.companion$header()!=null?29:0,foot=s.tabFooter&&access.companion$footer()!=null?26:0;

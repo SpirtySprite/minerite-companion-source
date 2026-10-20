@@ -24,7 +24,7 @@ public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScr
     @Inject(method="init",at=@At("RETURN"))
     private void companion$init(CallbackInfo ci){
         companion$buttons=new kiru.swing.menus.InventoryButtons(this);companion$recipeBounds=null;
-        companion$recipes=null;if(!PlayUiSettings.get().recipeSidebar)return;
+        companion$recipes=null;if(!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&kiru.swing.hud.PlayUiSettings.get().recipeSidebar))return;
         int shift=Math.min(0,width-leftPos-imageWidth-18-88);shift=Math.max(4-leftPos,shift);
         if(shift!=0){leftPos+=shift;for(var child:children())if(child instanceof AbstractWidget widget)widget.setX(widget.getX()+shift);}
         int w=Math.min(220,width-leftPos-imageWidth-16);if(w<60)return;

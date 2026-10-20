@@ -19,9 +19,9 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     public CompanionInventoryScreen(Player player){super(player);}
     @Override protected void init(){
         recipes=null;recipeBounds=null;
-        if(PlayUiSettings.get().recipeSidebar&&minecraft.player!=null)minecraft.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING,false);
+        if((kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)&&minecraft.player!=null)minecraft.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING,false);
         super.init();
-        if(PlayUiSettings.get().recipeSidebar){
+        if((kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)){
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.ImageButton button){button.visible=false;button.active=false;}
             int shift=Math.min(0,width-(leftPos+197)-8-88);
             shift=Math.max(24-leftPos,shift);
@@ -34,7 +34,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
         if(close!=null){close.setX(leftPos+154);close.setY(topPos-26);}
-        var s=PlayUiSettings.get();if(!s.inventory){super.extractBackground(g,mx,my,dt);return;}int x=leftPos-12,y=topPos-33;
+        var s=PlayUiSettings.get();if(!kiru.swing.modules.RemoteModules.allowed("inventoryStyle")||!s.inventory){super.extractBackground(g,mx,my,dt);return;}int x=leftPos-12,y=topPos-33;
         g.fill(0,0,width,height,0x60000000);
         UiTheme.panel(g,x,y,200,208,(float)s.inventoryOpacity);
         UiTheme.menuTitle(g,font,"INVENTAIRE",leftPos+2,topPos-23,.9f,UiTheme.TEXT);
@@ -53,7 +53,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
             InventoryScreen.extractEntityInInventoryFollowsMouse(g,leftPos+26,topPos+8,leftPos+75,topPos+78,30,.0625f,mx,my,minecraft.player);
     }
     @Override protected void extractLabels(GuiGraphicsExtractor g,int mx,int my){
-        if(!PlayUiSettings.get().inventory){super.extractLabels(g,mx,my);return;}
+        if(!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().inventory)){super.extractLabels(g,mx,my);return;}
         UiTheme.menuTitle(g,font,"FABRICATION",97,7,.6f,UiTheme.MUTED);
         UiTheme.menuTitle(g,font,"OBJETS",8,74,.6f,UiTheme.MUTED);
     }
@@ -66,7 +66,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         boolean modal=recipes!=null&&recipes.modal();super.extractRenderState(g,modal?Integer.MIN_VALUE:mx,modal?Integer.MIN_VALUE:my,dt);
         if(recipes!=null)recipes.draw(g,mx,my,dt);
-        boolean nativeBook=!PlayUiSettings.get().recipeSidebar&&minecraft.player!=null&&minecraft.player.getRecipeBook().isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING);
+        boolean nativeBook=!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)&&minecraft.player!=null&&minecraft.player.getRecipeBook().isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING);
         shortcuts.draw(g,mx,my,leftPos,topPos,new InventoryButtonGeometry.Box(leftPos-12,topPos-33,200,208),recipeBounds,modal||nativeBook);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){

@@ -14,7 +14,7 @@ public final class BlockOverlay {
     private static KeyMapping toggle;
     public static BlockOverlaySettings settings(){return ModuleSettings.data.blockOverlay;}
     public static void initialize(KeyMapping.Category category){toggle=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.block_overlay",-1,category));}
-    public static void tick(){while(toggle!=null&&toggle.consumeClick()){var mc=Minecraft.getInstance();if(mc.player!=null&&mc.gui.screen()==null){settings().enabled=!settings().enabled;ModuleSettings.save();}}}
+    public static void tick(){while(toggle!=null&&toggle.consumeClick()){var mc=Minecraft.getInstance();if(RemoteModules.allowed("overlay")&&mc.player!=null&&mc.gui.screen()==null){settings().enabled=!settings().enabled;ModuleSettings.save();}}}
 
     public static void submit(PoseStack pose,SubmitNodeCollector collector,LevelRenderState level){
         var target=level.blockOutlineRenderState;if(target==null)return;

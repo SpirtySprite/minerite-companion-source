@@ -24,15 +24,15 @@ public final class UtilityHud {
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();if(mc.player==null||!preview&&(mc.gui.hud.isHidden()||mc.gui.screen()!=null))return;
-        if(preview||HudLayout.settings.fps.visible)text(g,HudLayout.Widget.FPS,new String[]{mc.getFps()+" FPS"},10,preview?78:10);
-        if(preview||HudLayout.settings.coordinates.visible){
+        if(kiru.swing.modules.RemoteModules.allowed("fps")&&(preview||HudLayout.settings.fps.visible))text(g,HudLayout.Widget.FPS,new String[]{mc.getFps()+" FPS"},10,preview?78:10);
+        if(kiru.swing.modules.RemoteModules.allowed("coordinates")&&(preview||HudLayout.settings.coordinates.visible)){
             var p=mc.player;var lines=new java.util.ArrayList<String>();
             lines.add("X "+UtilityRules.position(p.getX(),HudLayout.settings.coordinateDecimals)+"   Y "+UtilityRules.position(p.getY(),HudLayout.settings.coordinateDecimals)+"   Z "+UtilityRules.position(p.getZ(),HudLayout.settings.coordinateDecimals));
             if(HudLayout.settings.coordinateAngles)lines.add(String.format(Locale.ROOT,"Yaw %.1f   Pitch %.1f",kiru.swing.modules.ViewTarget.wrapYaw(p.getYRot()),p.getXRot()));
             if(HudLayout.settings.coordinateFacing)lines.add(switch(p.getDirection()){case NORTH->"NORD";case SOUTH->"SUD";case EAST->"EST";case WEST->"OUEST";default->p.getDirection().getName();});
             text(g,HudLayout.Widget.COORDINATES,lines.toArray(String[]::new),10,preview?112:43);
         }
-        if(preview||HudLayout.settings.inventory.visible&&held())inventory(g,preview);
+        if(kiru.swing.modules.RemoteModules.allowed("inventory")&&(preview||HudLayout.settings.inventory.visible&&held()))inventory(g,preview);
     }
     private static void text(GuiGraphicsExtractor g,HudLayout.Widget widget,String[] lines,int x,int y){
         var font=Minecraft.getInstance().font;int width=24;

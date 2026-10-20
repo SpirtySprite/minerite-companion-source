@@ -12,7 +12,7 @@ public final class Nameplates {
     public static int background(float alpha,int original){var s=rendering.get();return s==null?net.minecraft.util.ARGB.color(alpha,original):s.backgroundColor();}
     public static void submit(EntityRenderState state,SubmitNodeCollector collector,PoseStack pose,Vec3 attachment,int y,Component text,boolean seeThrough,int light,CameraRenderState camera){
         var s=settings();
-        if(!s.enabled||state.entityType!=EntityTypes.PLAYER){collector.submitNameTag(pose,attachment,y,text,seeThrough,light,camera);return;}
+        if(!kiru.swing.modules.RemoteModules.allowed("nameplates")||!s.enabled||state.entityType!=EntityTypes.PLAYER){collector.submitNameTag(pose,attachment,y,text,seeThrough,light,camera);return;}
         if(attachment==null||!s.inRange(state.distanceToCameraSq))return;
         var previous=rendering.get();rendering.set(s);pose.pushPose();
         try{

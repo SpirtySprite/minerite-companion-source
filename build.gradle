@@ -73,6 +73,7 @@ def checks = [
     'kiru.swing.hud.HudChecks',
     'kiru.swing.modules.ModuleChecks',
     'kiru.swing.modules.SettingsWriterChecks',
+    'kiru.swing.modules.ModulePolicyChecks',
     'kiru.swing.ui.UiChecks',
     'kiru.swing.ui.ShulkerPreviewChecks',
     'kiru.swing.update.UpdateChecks',

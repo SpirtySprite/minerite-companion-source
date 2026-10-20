@@ -13,7 +13,7 @@ public final class ChatMotion {
     public static float incoming(GuiMessage.Line line){
         var s=ModuleSettings.data.chatStyle;
         if(!(Minecraft.getInstance().gui.screen() instanceof ChatScreen))chat=null;
-        if(line==null||!s.enabled||!s.fadeMessages||!kiru.swing.ui.UiOptions.current.animations||Minecraft.getInstance().gui.screen() instanceof ChatScreen)return 1;
+        if(line==null||!kiru.swing.modules.RemoteModules.allowed("chat")||!s.enabled||!s.fadeMessages||!kiru.swing.ui.UiOptions.current.animations||Minecraft.getInstance().gui.screen() instanceof ChatScreen)return 1;
         var since=arrivals.get(line.parent());return since==null?1:(float)MotionCurve.ease((System.nanoTime()-since)/(s.fadeMillis*1_000_000.0));
     }
     public static float controls(){

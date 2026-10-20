@@ -11,7 +11,7 @@ public final class SmoothZoom {
     public static void initialize(KeyMapping.Category category){key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.zoom",67,category));}
     public static String binding(){return key==null?"C":key.getTranslatedKeyMessage().getString();}
     private static boolean held(){
-        var mc=Minecraft.getInstance();if(key==null||!settings().enabled||mc.player==null||mc.level==null||mc.gui.screen()!=null||!mc.isWindowActive()||!mc.mouseHandler.isMouseGrabbed()||!mc.player.isAlive())return false;
+        var mc=Minecraft.getInstance();if(!RemoteModules.allowed("zoom")||key==null||!settings().enabled||mc.player==null||mc.level==null||mc.gui.screen()!=null||!mc.isWindowActive()||!mc.mouseHandler.isMouseGrabbed()||!mc.player.isAlive())return false;
         var bound=KeyMappingHelper.getBoundKeyOf(key);if(bound.getValue()<0)return false;
         return bound.getType()==InputConstants.Type.MOUSE?org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(),bound.getValue())==1:InputConstants.isKeyDown(mc.getWindow(),bound.getValue());
     }

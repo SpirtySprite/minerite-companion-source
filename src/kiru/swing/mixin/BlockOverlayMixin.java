@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class BlockOverlayMixin {
     @Inject(method="submitBlockOutline",at=@At("HEAD"),cancellable=true)
     private void kiru$blockOverlay(PoseStack pose,SubmitNodeCollector collector,LevelRenderState level,CallbackInfo ci){
-        if(kiru.swing.modules.BlockOverlay.settings().enabled){kiru.swing.modules.BlockOverlay.submit(pose,collector,level);ci.cancel();}
+        if((kiru.swing.modules.RemoteModules.allowed("overlay")&&kiru.swing.modules.BlockOverlay.settings().enabled)){kiru.swing.modules.BlockOverlay.submit(pose,collector,level);ci.cancel();}
     }
 }

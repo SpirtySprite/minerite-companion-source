@@ -46,7 +46,7 @@ public final class ServerMenus {
     }
     public static boolean eligible(){
         var server=Minecraft.getInstance().getCurrentServer();
-        return settings().enabled&&server!=null&&server.ip.toLowerCase(java.util.Locale.ROOT).contains("minerite");
+        return kiru.swing.modules.RemoteModules.allowed("servermenus")&&settings().enabled&&server!=null&&server.ip.toLowerCase(java.util.Locale.ROOT).contains("minerite");
     }
     public static String key(String title,int rows){
         var server=Minecraft.getInstance().getCurrentServer();

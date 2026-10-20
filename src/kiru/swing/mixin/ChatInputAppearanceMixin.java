@@ -24,14 +24,14 @@ public abstract class ChatInputAppearanceMixin extends Screen {
     }
     @Inject(method = "init", at = @At("RETURN"))
     private void kiru$inputLayout(CallbackInfo callback) {
-        if (!ModuleSettings.data.chatStyle.enabled) { return; }
+        if (!kiru.swing.modules.RemoteModules.chat()) { return; }
         input.setX(38); input.setY(height - 24); input.setWidth(Math.max(40, composerWidth() - 92));
         input.setTextColor(UiTheme.TEXT); input.setTextShadow(false);
         input.setHint(kiru.swing.i18n.FrenchUI.component("Message or /command"));
     }
     @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
     private void kiru$inputBar(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
-        if (!ModuleSettings.data.chatStyle.enabled) { g.fill(x1, y1, x2, y2, color); return; }
+        if (!kiru.swing.modules.RemoteModules.chat()) { g.fill(x1, y1, x2, y2, color); return; }
         float opening=kiru.swing.hud.ChatMotion.controls();
         float opacity=(float)ModuleSettings.data.chatStyle.opacity*opening;
         int w=composerWidth(),right=8+w;boolean command=input.getValue().startsWith("/");

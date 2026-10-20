@@ -44,6 +44,7 @@ public final class CraftingTracker {
         if(!CraftRecipes.ITEMS.containsKey(profile.pinned))profile.pinned="";profile.target=Math.clamp(profile.target,1,1_000_000);
     }
     public static void tick(){
+        if(!kiru.swing.modules.RemoteModules.allowed("crafting")){intent.clear();usedAt=0;openSource="";menuId=-1;return;}
         var mc=Minecraft.getInstance();syncContext();
         if(dirty&&System.nanoTime()>nextSave){flush();nextSave=System.nanoTime()+5_000_000_000L;}
         if(mc.player==null||mc.level==null)return;
@@ -58,6 +59,7 @@ public final class CraftingTracker {
     public static void heldUse(ItemStack stack){if(!shulker(stack))return;syncContext();usedHeld=stack.copy();usedAt=System.nanoTime();usedPos=null;intent.request(StorageIntent.Kind.HELD_SHULKER,usedAt);}
     public static void use(BlockPos pos,ItemStack held){syncContext();intent.clear();var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null)return;usedAt=System.nanoTime();usedPos=pos.immutable();usedDimension=mc.level.dimension().toString();usedHeld=held.copy();if(shulker(usedHeld)&&mc.level.getBlockState(pos).getMenuProvider(mc.level,pos)==null)intent.request(StorageIntent.Kind.HELD_SHULKER,usedAt);if(mc.level.getBlockState(pos).getBlock() instanceof EnderChestBlock)intent.request(StorageIntent.Kind.ENDER,usedAt);}
     public static void contents(int id,boolean full){
+        if(!kiru.swing.modules.RemoteModules.allowed("crafting"))return;
         syncContext();
         var mc=Minecraft.getInstance();if(mc.player==null||mc.level==null||!(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)||mc.player.containerMenu==mc.player.inventoryMenu||screen.getMenu().containerId!=id)return;
         if(menuId!=id){menuId=id;openSource="";}if(!full&&openSource.isEmpty())return;

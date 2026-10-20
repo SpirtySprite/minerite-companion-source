@@ -60,7 +60,7 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         filteredQuery=null;
         if(selected!=null)selected=recipes.stream().filter(r->r.entry().id().equals(selected.entry().id())).findFirst().orElse(null);
     }
-    private boolean live(){return selected!=null&&minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu&&menu.getCarried().isEmpty();}
+    private boolean live(){return kiru.swing.modules.RemoteModules.allowed("servermenus")&&selected!=null&&minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu&&menu.getCarried().isEmpty();}
     private boolean resultReady(){return live()&&!menu.slots.getFirst().getItem().isEmpty()&&ItemStack.isSameItemSameComponents(menu.slots.getFirst().getItem(),selected.output());}
     private boolean craftable(){
         if(!live())return false;

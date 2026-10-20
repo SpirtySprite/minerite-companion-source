@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 
 
 public final class ModuleControls {
-    public static boolean enabled(String id){return switch(id){
+    public static boolean enabled(String id){return RemoteModules.allowed(id)&&switch(id){
         case "session"->HudLayout.settings.session.visible;case "objectives"->HudLayout.settings.objectives.visible&&kiru.swing.KiruSwing.objectivesEnabled();
         case "crafting"->HudLayout.settings.craft.visible;case "alerts"->kiru.swing.alerts.OreAlerts.enabled();
         case "counters"->HudLayout.settings.serverCounters;case "fps"->HudLayout.settings.fps.visible;case "coordinates"->HudLayout.settings.coordinates.visible;case "inventory"->HudLayout.settings.inventory.visible;
@@ -17,6 +17,7 @@ public final class ModuleControls {
         case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "auto"->ModuleSettings.data.autoMiningEnabled;default->false;
     };}
     public static void toggle(String id){
+        if(!RemoteModules.allowed(id))return;
         boolean next=!enabled(id);
         switch(id){
             case "session"->{HudLayout.settings.session.visible=next;HudLayout.save();}
@@ -49,6 +50,7 @@ public final class ModuleControls {
         }
     }
     public static void open(String id){
+        if(!RemoteModules.allowed(id))return;
         var mc=Minecraft.getInstance();
         net.minecraft.client.gui.screens.Screen screen=switch(id){
             case "session"->new kiru.swing.stats.StatsScreen();case "objectives"->new kiru.swing.ui.HudPanelSettingsScreen(HudLayout.Widget.OBJECTIVES,new HubScreen());

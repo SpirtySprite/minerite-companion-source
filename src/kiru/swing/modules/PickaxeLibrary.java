@@ -81,7 +81,7 @@ public final class PickaxeLibrary {
     }
     public static Identifier selectedModel(ItemStack stack) {
         var settings = ModuleSettings.data.appearance;
-        if (!settings.enabled || settings.model.isBlank() || !pickaxe(stack)) { return null; }
+        if (!RemoteModules.allowed("studio") || !settings.enabled || settings.model.isBlank() || !pickaxe(stack)) { return null; }
         return entries.stream().anyMatch(entry -> entry.id().equals(settings.model)) ? Identifier.parse(settings.model) : null;
     }
     public static ItemStack icon(Entry entry) {

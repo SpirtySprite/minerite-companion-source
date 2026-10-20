@@ -23,7 +23,7 @@ public final class AutoMining {
         return key.getType()==InputConstants.Type.MOUSE?GLFW.glfwGetMouseButton(mc.getWindow().handle(),key.getValue())==1:InputConstants.isKeyDown(mc.getWindow(),key.getValue());
     }
     private static boolean allowed(Minecraft mc) {
-        return ModuleSettings.data.autoMiningEnabled && mc.player != null && mc.level != null && mc.player.isAlive() && !mc.player.isSpectator()
+        return RemoteModules.allowed("auto") && ModuleSettings.data.autoMiningEnabled && mc.player != null && mc.level != null && mc.player.isAlive() && !mc.player.isSpectator()
                 && mc.gui.screen() == null && !mc.isPaused();
     }
     public static boolean active() {

@@ -13,6 +13,6 @@ public abstract class FrontTitleClickMixin extends Screen {
     protected FrontTitleClickMixin(Component title){super(title);}
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void minerite$click(MouseButtonEvent event,boolean twice,CallbackInfoReturnable<Boolean> ci){
-        if(FrontSettings.get().enabled&&((Object)this).getClass()==TitleScreen.class)ci.setReturnValue(super.mouseClicked(event,twice));
+        if((kiru.swing.modules.RemoteModules.allowed("frontmenus")&&FrontSettings.get().enabled)&&((Object)this).getClass()==TitleScreen.class)ci.setReturnValue(super.mouseClicked(event,twice));
     }
 }

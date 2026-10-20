@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class ServerCounters {
     public static boolean enabled(){
         var server=Minecraft.getInstance().getCurrentServer();
-        return HudLayout.settings.serverCounters&&server!=null&&server.ip.toLowerCase(Locale.ROOT).contains("minerite");
+        return kiru.swing.modules.RemoteModules.allowed("counters")&&HudLayout.settings.serverCounters&&server!=null&&server.ip.toLowerCase(Locale.ROOT).contains("minerite");
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();

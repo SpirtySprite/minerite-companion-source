@@ -94,13 +94,13 @@ public final class HudLayout {
         bounds.clear();
         var mc=Minecraft.getInstance();
         editing=preview;if(lastLevel!=mc.level){lastLevel=mc.level;motion.clear();sizes.clear();}
-        if(!preview&&PlayUiSettings.get().tab&&mc.gui.screen()==null&&mc.options.keyPlayerList.isDown())return;
-        kiru.swing.ObjectivesPanel.draw(graphics, preview);
-        SessionHud.draw(graphics, preview);
-        ServerCounters.draw(graphics, preview);
+        if(!preview&&kiru.swing.modules.RemoteModules.allowed("tab")&&PlayUiSettings.get().tab&&mc.gui.screen()==null&&mc.options.keyPlayerList.isDown())return;
+        if(kiru.swing.modules.RemoteModules.allowed("objectives"))kiru.swing.ObjectivesPanel.draw(graphics, preview);
+        if(kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.draw(graphics, preview);
+        if(kiru.swing.modules.RemoteModules.allowed("counters"))ServerCounters.draw(graphics, preview);
         kiru.swing.alerts.OreAlerts.render(graphics, preview);
         UtilityHud.draw(graphics, preview);
-        kiru.swing.craft.CraftHud.draw(graphics,preview);
+        if(kiru.swing.modules.RemoteModules.allowed("crafting"))kiru.swing.craft.CraftHud.draw(graphics,preview);
     }
 
     public static void reset(Widget widget) {

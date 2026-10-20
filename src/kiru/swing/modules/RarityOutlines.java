@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 public final class RarityOutlines {
 
     public static void drawBorder(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int color){
-        if(color==0)return;
+        if(!RemoteModules.allowed("rarity")||color==0)return;
         if(!ModuleSettings.data.rarityBorder)return;
         int softened=kiru.swing.hud.UiTheme.mix(0xFF919191,0xFF000000|color,(float)Math.clamp(ModuleSettings.data.rarityMuted,0,1));
         float opacity=(float)Math.clamp(ModuleSettings.data.rarityBorderOpacity,0,1);
@@ -22,7 +22,7 @@ public final class RarityOutlines {
         g.fill(x+1,y+15,x+15,y+16,bottom);
     }
     public static void drawSlot(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,int color,boolean hovered,boolean selected){
-        if(color==0)return;var s=ModuleSettings.data;
+        if(!RemoteModules.allowed("rarity")||color==0)return;var s=ModuleSettings.data;
         float focus=kiru.swing.ui.UiMotion.value(net.minecraft.client.Minecraft.getInstance().gui.screen(),"rarity:"+x+":"+y,hovered?1:0);
         if(s.raritySelectedFill&&(selected||focus>.001f))g.fill(x+1,y+1,x+15,y+15,kiru.swing.hud.UiTheme.alpha(0xFF000000|color,(float)Math.clamp(s.rarityFillOpacity,0,.3)*(selected?1:focus)));
         drawBorder(g,x,y,color);

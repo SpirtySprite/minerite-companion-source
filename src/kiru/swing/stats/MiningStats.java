@@ -116,6 +116,7 @@ public final class MiningStats {
     public static void tick() {
         var mc = Minecraft.getInstance();
         long now = System.nanoTime();
+        if(!kiru.swing.modules.RemoteModules.allowed("session")){deltas.reset();lastTick=now;lastMining=0;return;}
         if (mc.player == null || mc.level == null) {
             if (!connection.isEmpty()) { book.finish(System.currentTimeMillis(), "Disconnected"); save(); }
             connection = ""; account = ""; deltas.reset(); lastTick = now; lastMining = 0; return;
@@ -176,6 +177,7 @@ public final class MiningStats {
     private static void periodicSave(long now){if(now-lastSave>15_000_000_000L){save();lastSave=now;}}
 
     public static void payout(String message) {
+        if(!kiru.swing.modules.RemoteModules.allowed("session"))return;
         if (book.active == null || book.active.paused || lastMining == 0 || System.nanoTime() - lastMining > 5_000_000_000L) { return; }
         PayoutParser.parse(message).ifPresent(amount -> {
             BigDecimal gain = amount;

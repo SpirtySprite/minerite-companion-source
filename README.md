@@ -53,3 +53,9 @@ Modifiez `version` dans `fabric.mod.json`, ajoutez ses notes dans `assets/kiru/p
 ## Ressources et dépendances
 
 Les licences et attributions des ressources et dépendances sont conservées dans `third-party/`, `THIRD_PARTY_NOTICES.txt` et `ASSET_PROVENANCE.json`. Ce projet communautaire est indépendant de l’équipe Minerite.
+
+## Disponibilité des modules
+
+Depuis 1.43.0-beta.1, le client consulte la politique du dépôt au démarrage puis chaque minute. Une restriction arrête le module concerné et affiche la raison dans le hub sans modifier ses réglages enregistrés. La dernière politique valide reste mémorisée hors ligne. Les versions antérieures à cette intégration ne peuvent pas être contrôlées.
+
+Le [panneau de disponibilité](https://spirtysprite.github.io/minerite-companion/module-controls.html) explique comment utiliser le workflow **Module controls**. Seul le compte propriétaire du dépôt peut exécuter ce workflow sur main. Choisissez le module, disable ou enable, la raison, puis éventuellement des bornes de version inclusives. Aucun jeton GitHub n’est intégré au mod. Le minage doit être relancé manuellement après réactivation.

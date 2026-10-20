@@ -13,14 +13,14 @@ public final class LookAngles {
     public static void tick() {
         var mc = Minecraft.getInstance();
         while (snap != null && snap.consumeClick()) {
-            if (!ModuleSettings.data.viewAnglesEnabled || mc.player == null || mc.gui.screen() != null) { continue; }
+            if (!RemoteModules.allowed("angles") || !ModuleSettings.data.viewAnglesEnabled || mc.player == null || mc.gui.screen() != null) { continue; }
             if (!ModuleSettings.data.viewTarget.configured) { mc.gui.setScreen(new LookAnglesScreen()); }
             else { apply(); }
         }
     }
     public static void apply() {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || !ModuleSettings.data.viewTarget.configured) { return; }
+        if (!RemoteModules.allowed("angles") || mc.player == null || !ModuleSettings.data.viewTarget.configured) { return; }
         var target = ModuleSettings.data.viewTarget;
         target.sanitize();
         if (!target.configured) { return; }

@@ -72,6 +72,7 @@ public final class AuctionBrowser {
     }
     private long refreshDeadline;
     public void tick(String title){
+        if(!kiru.swing.modules.RemoteModules.allowed("servermenus"))return;
         long now=System.nanoTime();lastSeen=now;
         if(menu==null||Minecraft.getInstance().player==null||Minecraft.getInstance().player.containerMenu!=menu)return;
         if(kiru.swing.ui.ShulkerPreview.active(Minecraft.getInstance().gui.screen())){pages.interact(now);return;}

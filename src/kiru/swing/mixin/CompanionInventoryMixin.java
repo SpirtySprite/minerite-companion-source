@@ -13,7 +13,7 @@ public abstract class CompanionInventoryMixin {
     @ModifyVariable(method="setScreen",at=@At("HEAD"),argsOnly=true)
     private Screen companion$inventory(Screen screen){
         var mc=Minecraft.getInstance();
-        if(screen!=null&&screen.getClass()==InventoryScreen.class&&mc.player!=null&&(kiru.swing.hud.PlayUiSettings.get().inventory||kiru.swing.hud.PlayUiSettings.get().recipeSidebar||kiru.swing.menus.InventoryButtons.settings().enabled))
+        if(screen!=null&&screen.getClass()==InventoryScreen.class&&mc.player!=null&&kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&((kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&kiru.swing.hud.PlayUiSettings.get().inventory)||(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&kiru.swing.hud.PlayUiSettings.get().recipeSidebar)||kiru.swing.menus.InventoryButtons.settings().enabled))
             return new kiru.swing.menus.CompanionInventoryScreen(mc.player);
         return screen;
     }

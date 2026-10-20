@@ -24,7 +24,7 @@ public abstract class PickaxeModelMixin {
     private void kiru$appearance(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context, Level level, ItemOwner owner, int seed, CallbackInfo callback) {
         if (owner != Minecraft.getInstance().player || !(context.firstPerson() || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)) { return; }
         var appearance=kiru.swing.modules.ModuleSettings.data.appearance;
-        if(!context.firstPerson() && appearance.enabled && PickaxeLibrary.pickaxe(stack)) {
+        if(!context.firstPerson() && appearance.enabled && kiru.swing.modules.RemoteModules.allowed("studio") && PickaxeLibrary.pickaxe(stack)) {
             ((kiru.swing.modules.PickaxePoseState)state).kiru$setPickaxePose(kiru.swing.modules.PickaxePose.of(appearance,true,context==ItemDisplayContext.THIRD_PERSON_LEFT_HAND?-1:1));
         }
         var selected = PickaxeLibrary.selectedModel(stack);

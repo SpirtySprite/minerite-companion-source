@@ -14,7 +14,7 @@ public final class CustomHotbar {
     private static Player lastPlayer;
     public static boolean draw(GuiGraphicsExtractor g,DeltaTracker dt,SlotDraw draw){
         var mc=Minecraft.getInstance();var s=PlayUiSettings.get();
-        if(!s.hotbar||!(mc.getCameraEntity() instanceof Player p)){lastFrame=0;return false;}
+        if(!kiru.swing.modules.RemoteModules.allowed("hotbar")||!s.hotbar||!(mc.getCameraEntity() instanceof Player p)){lastFrame=0;return false;}
         boolean off=s.hotbarOffhand&&!p.getOffhandItem().isEmpty();
         boolean left=p.getMainArm().getOpposite()==net.minecraft.world.entity.HumanoidArm.LEFT;
         boolean attack=mc.options.attackIndicator().get()==net.minecraft.client.AttackIndicatorStatus.HOTBAR;

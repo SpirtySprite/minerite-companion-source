@@ -11,7 +11,7 @@ public abstract class CompanionBrowserMixin {
     @ModifyVariable(method="setScreen",at=@At("HEAD"),argsOnly=true)
     private Screen minerite$browser(Screen screen){
         if(CompanionServersScreen.vanillaNext){CompanionServersScreen.vanillaNext=false;return screen;}
-        if(FrontSettings.get().enabled&&screen!=null&&screen.getClass()==JoinMultiplayerScreen.class)
+        if((kiru.swing.modules.RemoteModules.allowed("frontmenus")&&FrontSettings.get().enabled)&&screen!=null&&screen.getClass()==JoinMultiplayerScreen.class)
             return new CompanionServersScreen(((MultiplayerParentAccessor)screen).minerite$parent());
         return screen;
     }

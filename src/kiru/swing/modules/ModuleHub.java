@@ -22,6 +22,7 @@ public final class ModuleHub {
 
     }
     public static void tick() {
+        kiru.swing.modules.RemoteModules.enforce();
         kiru.swing.update.AutoUpdater.tick();
         kiru.swing.craft.CraftingTracker.tick();
         BlockOverlay.tick();
@@ -32,7 +33,7 @@ public final class ModuleHub {
         LookAngles.tick();
         var mc = Minecraft.getInstance();
         while (hub != null && hub.consumeClick()) { if (mc.player != null && mc.gui.screen() == null) { mc.gui.setScreen(new HubScreen()); } }
-        while (wheel != null && wheel.consumeClick()) { if (mc.player != null && mc.gui.screen() == null && ModuleSettings.data.commandWheel) { mc.gui.setScreen(new CommandWheelScreen()); } }
+        while (wheel != null && wheel.consumeClick()) { if (mc.player != null && mc.gui.screen() == null && kiru.swing.modules.RemoteModules.allowed("wheel") && ModuleSettings.data.commandWheel) { mc.gui.setScreen(new CommandWheelScreen()); } }
     }
     public static boolean wheelHeld() {
         var key = KeyMappingHelper.getBoundKeyOf(wheel);

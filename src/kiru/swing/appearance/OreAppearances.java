@@ -30,7 +30,7 @@ public final class OreAppearances {
         } catch (Exception failure) { log("Could not read ore appearance settings", failure); }
         return new OreAppearanceData();
     }
-    public static boolean enabled() { return settings.enabled; }
+    public static boolean enabled() { return kiru.swing.modules.RemoteModules.allowed("textures")&&settings.enabled; }
     public static void toggleEnabled() { var data = draft(); data.enabled = !data.enabled; apply(data, message -> System.getLogger("KiruAppearance").log(System.Logger.Level.INFO, message)); }
     public static OreAppearanceData draft() { return GSON.fromJson(GSON.toJson(settings), OreAppearanceData.class); }
     public static void apply(OreAppearanceData data, java.util.function.Consumer<String> complete) {
@@ -71,7 +71,8 @@ public final class OreAppearances {
             @Override public String originalModel(String key, String loaded) { return originals.getOrDefault(key, loaded); }
         };
         try {
-            var result = OreAppearanceCompiler.compile(source, draft()); errors = result.errors();
+            var effective=draft();if(!kiru.swing.modules.RemoteModules.allowed("textures"))effective.enabled=false;
+            var result = OreAppearanceCompiler.compile(source, effective); errors = result.errors();
             for (String error : errors) { System.getLogger("KiruAppearance").log(System.Logger.Level.WARNING, error); }
             return result;
         } catch (Exception failure) { log("Could not build ore appearance overlay", failure); errors = List.of(failure.toString()); return new OreAppearanceCompiler.Result(Map.of(), errors); }

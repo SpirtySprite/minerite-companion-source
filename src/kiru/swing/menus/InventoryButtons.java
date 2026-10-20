@@ -48,6 +48,7 @@ public final class InventoryButtons {
     }
     public boolean contains(double x,double y){return edit!=null&&edit.contains(x,y)||hits.stream().anyMatch(h->h.box.contains(x,y));}
     public boolean click(MouseButtonEvent event,boolean carrying){
+        if(!kiru.swing.modules.RemoteModules.allowed("inventoryStyle"))return false;
         if(!contains(event.x(),event.y()))return false;
 
         if(event.button()!=0||carrying)return true;

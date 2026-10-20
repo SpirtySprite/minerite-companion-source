@@ -9,9 +9,23 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 public final class CosmeticsBridge {
     private static boolean shortcutsChecked;
+    private static Object restrictedSetting,previousManagement;
+    private static void policy(){
+        if(!available()||RemoteModules.allowed("cosmetics")&&restrictedSetting==null)return;
+        try{
+            var type=Class.forName("cc.cosmetica.cosmetica.settings.Setting");
+            var manage=type.getDeclaredMethod("parentManage",Object.class);manage.setAccessible(true);
+            if(!RemoteModules.allowed("cosmetics")){
+                var setting=Class.forName("cc.cosmetica.cosmetica.settings.CosmeticaSettings").getField("SHOW_ACCESSORIES").get(null);
+                if(restrictedSetting==null){var field=type.getDeclaredField("parentManagedValue");field.setAccessible(true);previousManagement=field.get(setting);restrictedSetting=setting;}
+                manage.invoke(setting,false);
+            }else if(restrictedSetting!=null){manage.invoke(restrictedSetting,previousManagement);restrictedSetting=null;previousManagement=null;}
+        }catch(ReflectiveOperationException|LinkageError failure){if(restrictedSetting!=null)fail(failure);}
+    }
     public static String error="";
     public static boolean available(){return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cosmetica");}
     public static void tick(){
+        policy();
         if(shortcutsChecked||!available())return;
         shortcutsChecked=true;
         try{
@@ -30,10 +44,12 @@ public final class CosmeticsBridge {
         catch(ReflectiveOperationException|LinkageError e){return false;}
     }
     public static void toggleAccessories(){
+        if(!RemoteModules.allowed("cosmetics"))return;
         try{Object setting=Class.forName("cc.cosmetica.cosmetica.settings.CosmeticaSettings").getField("SHOW_ACCESSORIES").get(null);Class.forName("cc.cosmetica.cosmetica.settings.Setting").getMethod("set",Object.class).invoke(setting,!accessories());}
         catch(ReflectiveOperationException|LinkageError e){fail(e);}
     }
     public static void openCatalogue(Screen parent){
+        if(!RemoteModules.allowed("cosmetics"))return;
         error="";
         if(!available()){error="Le catalogue de cosmétiques n’est pas chargé";return;}
         try{var home=Class.forName("cc.cosmetica.cosmetica.gui.HomeScreen").getField("ID").get(null);

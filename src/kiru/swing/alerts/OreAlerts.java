@@ -48,7 +48,7 @@ public final class OreAlerts {
         } catch (Exception failure) { System.getLogger("KiruAlerts").log(System.Logger.Level.WARNING, "Could not read ore alert preferences", failure); }
     }
 
-    public static boolean enabled() { return settings.enabled; }
+    public static boolean enabled() { return kiru.swing.modules.RemoteModules.allowed("alerts") && settings.enabled; }
     public static boolean selected(BlockCatalog.Entry entry) { return settings.selected.contains(entry.key()); }
     public static void toggleEnabled() { settings.enabled = !settings.enabled; save(); }
     public static void toggle(BlockCatalog.Entry entry) { if (!settings.selected.remove(entry.key())) { settings.selected.add(entry.key()); } save(); }
@@ -80,7 +80,7 @@ public final class OreAlerts {
 
     public static List<Candidate> before(Level level, BlockPos removed, BlockState replacement) {
         var mc = Minecraft.getInstance();
-        if (!settings.enabled || settings.selected.isEmpty() || level != mc.level || mc.player == null
+        if (!kiru.swing.modules.RemoteModules.allowed("alerts") || !settings.enabled || settings.selected.isEmpty() || level != mc.level || mc.player == null
                 || System.nanoTime() > miningUntil || !replacement.isAir() || !level.getBlockState(removed).canOcclude()
                 || mc.player.blockPosition().distSqr(removed) > 32 * 32) { return List.of(); }
         var result = new ArrayList<Candidate>();
@@ -124,7 +124,7 @@ public final class OreAlerts {
 
     public static void render(GuiGraphicsExtractor graphics, boolean preview) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || !preview && (mc.gui.hud.isHidden() || titleStarted == 0 || mc.gui.screen() != null || !settings.enabled
+        if (!kiru.swing.modules.RemoteModules.allowed("alerts") || mc.player == null || !preview && (mc.gui.hud.isHidden() || titleStarted == 0 || mc.gui.screen() != null || !settings.enabled
                 || !kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.ALERTS).visible)) { return; }
         float age = (System.nanoTime() - titleStarted) / 1_000_000_000f;
         if (!preview && age > 2.7f) { return; }

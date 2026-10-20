@@ -19,6 +19,7 @@ public final class KiruSwing implements ClientModInitializer {
         kiru.swing.modules.ModuleHub.initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{kiru.swing.modules.ModuleSettings.flush();kiru.swing.hud.HudLayout.flush();kiru.swing.alerts.OreAlerts.flush();});
         kiru.swing.update.AutoUpdater.initialize();
+        kiru.swing.modules.RemoteModules.initialize();
         var file = FabricLoader.getInstance().getConfigDir().resolve("kiru-pickaxe-swing.json");
         var gson = new GsonBuilder().setPrettyPrinting().create();
         try {
@@ -36,7 +37,7 @@ public final class KiruSwing implements ClientModInitializer {
     }
 
     public static boolean applies(ItemStack stack) {
-        if (!settings.enabled || stack.isEmpty()) { return false; }
+        if (!kiru.swing.modules.RemoteModules.allowed("studio") || !settings.enabled || stack.isEmpty()) { return false; }
         var model = stack.get(DataComponents.ITEM_MODEL);
         if (model == null) { return false; }
         boolean selected = !settings.requireKiruPack || Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
@@ -45,7 +46,7 @@ public final class KiruSwing implements ClientModInitializer {
     }
 
     public static double strength() { return settings.strength; }
-    public static boolean objectivesEnabled() { return settings.objectivesPanel; }
+    public static boolean objectivesEnabled() { return kiru.swing.modules.RemoteModules.allowed("objectives") && settings.objectivesPanel; }
 
     public static void setObjectivesEnabled(boolean enabled) {
         settings.objectivesPanel = enabled;

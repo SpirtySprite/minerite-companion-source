@@ -92,7 +92,7 @@ public abstract class ItemInHandRendererMixin {
                                     float swingProgress, ItemStack stack, float equippedProgress, PoseStack poses,
                                     SubmitNodeCollector collector, int light, CallbackInfo callback) {
         var settings = kiru.swing.modules.ModuleSettings.data.appearance;
-        if (!settings.enabled || !kiru.swing.modules.PickaxeLibrary.pickaxe(stack)) { return; }
+        if (!kiru.swing.modules.RemoteModules.allowed("studio") || !settings.enabled || !kiru.swing.modules.PickaxeLibrary.pickaxe(stack)) { return; }
         var arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         kiru.swing.modules.PickaxeTransforms.apply(poses,kiru.swing.modules.PickaxePose.of(settings,false,arm==HumanoidArm.RIGHT?1:-1));
     }
