@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.43.0-beta.2",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "beta",
+      "title": "Actualisation des restrictions de modules",
+      "summary": "Correction du cache HTTP qui pouvait retarder la réception des restrictions de modules.",
+      "sections": [
+        {
+          "title": "Correction",
+          "items": [
+            "Chaque vérification utilise une adresse fraîche pour éviter de recevoir une ancienne politique conservée par le cache de GitHub pendant cinq minutes.",
+            "La page État des modules utilise le même contournement du cache. Le client continue à vérifier chaque minute."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.43.0-beta.1",
       "github": true,
       "date": "2026-10-20",

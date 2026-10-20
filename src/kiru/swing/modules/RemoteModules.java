@@ -27,7 +27,7 @@ public final class RemoteModules {
     }
     private static void refresh(){
         try{
-            var request=HttpRequest.newBuilder(ENDPOINT).timeout(Duration.ofSeconds(12)).header("Cache-Control","no-cache").header("User-Agent","Minerite-Companion/"+version).GET().build();
+            var request=HttpRequest.newBuilder(URI.create(ENDPOINT+"?refresh="+System.currentTimeMillis())).timeout(Duration.ofSeconds(12)).header("Cache-Control","no-cache").header("User-Agent","Minerite-Companion/"+version).GET().build();
             var response=kiru.swing.update.HttpDownloads.send(client,request,HttpResponse.BodyHandlers.ofByteArray(),32768,Duration.ofSeconds(15));
             if(response.statusCode()!=200)throw new java.io.IOException("Policy HTTP "+response.statusCode());
             String json=new String(response.body(),java.nio.charset.StandardCharsets.UTF_8);
