@@ -123,7 +123,7 @@
       "category": "Jouer sur Minerite",
       "summary": "Interfaces personnalisées pour les destinations, la boutique, l’index des minerais et ses catégories, les améliorations de pioche, les prestiges, /sell, /autosell, /baltop et le coffre de l’Ender.",
       "steps": [
-        "Ouvrez votre commande habituelle, par exemple /ah, /shop ou /upgrades.",
+        "Ouvrez votre commande habituelle, par exemple /ah, /shop ou /prestige.",
         "Dans l’AH, laissez les pages se collecter puis recherchez l’objet ou sa rareté.",
         "Sélectionnez une annonce pour consulter ses détails, puis demander sa confirmation. Relisez l’objet, la quantité et le prix.",
         "Pour une amélioration, utilisez l’action de sa statistique. La réapplication des statistiques est séparée.",
