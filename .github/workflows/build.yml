@@ -4,6 +4,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
 concurrency:
   group: public-publication
   cancel-in-progress: false
@@ -21,23 +22,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - run: ./gradlew --no-daemon build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: minerite-companion
-          path: build/libs/*.jar
       - uses: actions/checkout@v4
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         with:
           repository: SpirtySprite/minerite-companion
           path: public-site
           ssh-key: ${{ secrets.PUBLIC_SITE_DEPLOY_KEY }}
       - name: Publish public files
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         env:
-          PUBLISH_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          PUBLISH_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
         run: |
           VERSION="$(jq -r .version fabric.mod.json)"
-          if [[ "$PUBLISH_RELEASE" == true ]]; then test "$GITHUB_REF_NAME" = "v$VERSION"; fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$VERSION"; fi
           node .github/scripts/publish-site.cjs public-site
           cd public-site
           git config user.name github-actions[bot]
