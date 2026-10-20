@@ -128,7 +128,7 @@ public final class AuctionBrowser {
             var old=wanted.snapshot.getItem();var atSource=menu.slots.get(wanted.source).getItem();
             var differences=new ArrayList<String>();
             if(!atSource.isEmpty())for(var type:net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE)if(!java.util.Objects.equals(old.get(type),atSource.get(type)))differences.add(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type).toString());
-            System.getLogger("MineriteAuctions").log(System.Logger.Level.INFO,"Listing validation: page="+wanted.page+", source="+wanted.source+", result="+found+", changed_components="+differences);
+            com.mojang.logging.LogUtils.getLogger().info("Listing validation: page={}, source={}, result={}, changed_components={}",wanted.page,wanted.source,found,differences);
         }
     }
     public List<List<Slot>> groups(String query){entries(query);return query.isBlank()?allGroups:filteredGroups;}

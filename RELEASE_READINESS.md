@@ -33,6 +33,17 @@ Profil Modrinth existant, Minecraft 26.2, Fabric et pack du serveur, fenêtre de
 - Arrêt normal demandé et processus fermé.
 - Deux défauts du navigateur corrigés : texte minuscule sur les petits boutons et état « Vérification… » conservé après réception du ping. Après remplacement local du JAR et redémarrage, les libellés « Tous » et « Favoris » sont lisibles et Minerite affiche un ping de 16 ms. Les 24 programmes de vérification passent.
 
-La session rejoint un lobby avec inventaire vide. `/ah` et `/server` répondent « Vous n’avez pas la permission ». Les achats, la fabrication, les shulkers et la pioche en main ne sont donc pas validés par cette session. Aucune transaction n’a été effectuée.
+Le lobby nécessite d’avancer et de cliquer droit sur le PNJ pour rejoindre le serveur de jeu. Après ce transfert, le HUD reste présent avec la pioche personnalisée en main, y compris après reconnexion, et les positions enregistrées conviennent au plein écran 1920 × 1080. Aucune transaction n’a été effectuée.
+
+Tests supplémentaires sur le serveur de jeu :
+
+- AH : les trois pages du serveur sont chargées en arrière-plan et la recherche « lingot primordial » retrouve une annonce dont le nom contient un glyphe. Le rejet après actualisation a été reproduit puis corrigé : le marqueur UUID `mf-gui` change à chaque construction de menu. Seul ce marqueur UUID et le compte à rebours sont exclus de la comparaison. Après redémarrage, l’annonce d’une autre page ouvre la confirmation avec le bon objet, vendeur et prix (2 700 000) ; Annuler revient à l’AH. Aucun achat effectué. Les tests vérifient que les autres métadonnées, dont `nexo:id`, restent comparées et que les piles natives restent intactes.
+- Fabrication : recherche « primordial », sélection de recette et affichage des ingrédients fantômes sans plantage. Le bouton de remplissage est proposé, mais le serveur laisse la grille vide. La fabrication maximale n’est pas validée.
+- Coffre de l’Ender : ouverture par `/ec`, contenu affiché et fermeture avec E sans plantage. Le maintien de Maj et le déplacement du curseur dans un aperçu de shulker restent à vérifier en interaction prolongée.
+- Fermeture : un crash natif FreeType a été observé dans `FT_Load_Glyph` pendant le rechargement du pack déclenché par la déconnexion à l’arrêt. Le client évite désormais de lancer un nouveau rechargement une fois `exitWorldAndClose` commencé. Après redémarrage avec ce garde-fou, la connexion et le pack fonctionnent ; la fermeture s’achève sans nouveau rapport de crash et sans rechargement après « Stopping! ». Cela ne valide pas tous les cas d’arrêt pendant un rechargement déjà en cours.
+
+Les 24 programmes de vérification passent après ces corrections, avec 125 sélecteurs d’injection et 26 appels comparés au bytecode. Un test d’installation a également été corrigé : son empreinte attendue provenait d’un JAR de test recréé auparavant, dont les horodatages ZIP pouvaient différer. L’empreinte est maintenant prise sur l’artefact réellement présenté à l’installation.
+
+Le JAR local de validation est installé dans le profil Modrinth. Les réglages de déplacement modifiés pour atteindre le PNJ et le mode fenêtré initial ont été rétablis. Aucun tag stable n’a été publié.
 
 À traiter séparément : chevauchements du HUD à cette petite résolution ; ancien pack local « Kiru Pack for Minerite » déclarant les mêmes textures dans les atlas des blocs et des objets ; rejet Cosmetica d’une signature de texture d’un joueur. Ces observations ne permettent pas encore de déclarer la version stable.

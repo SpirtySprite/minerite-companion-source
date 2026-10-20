@@ -36,7 +36,7 @@ public final class UpdateChecks {
             jar(old,"1.40.0");jar(staged,"1.41.0");writePlan(plan,old,staged,"1.41.0");
             Path target=mods.resolve(UpdateRules.filename("1.41.0"));Files.writeString(target,"do not overwrite");
             expectFailure(()->UpdateInstaller.apply(plan));require(Files.readString(target).equals("do not overwrite")&&Files.exists(old),"Existing target overwritten");Files.delete(target);
-            UpdateInstaller.apply(plan);
+            good=UpdateInstaller.hash(staged);UpdateInstaller.apply(plan);
             require(!Files.exists(old)&&!Files.exists(plan)&&Files.exists(target)&&UpdateInstaller.hash(target).equals(good),"Validated update did not install");
             require(Files.readString(preferences).equals("keep this configuration")&&Files.list(config.resolve("backups")).count()==1,"Update changed preferences or lost backup");
             jar(old,"1.40.0");jar(staged,"1.41.0");writePlan(plan,old,staged,"1.41.0");Files.delete(target);

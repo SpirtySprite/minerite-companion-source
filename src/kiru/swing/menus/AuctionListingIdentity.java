@@ -21,11 +21,25 @@ public final class AuctionListingIdentity {
     }
     private static ItemStack stable(ItemStack source){
         var lore=source.get(DataComponents.LORE);
-        if(lore==null||lore.lines().stream().noneMatch(line->AuctionRules.expiry(line.getString())))return source;
+        boolean countdown=lore!=null&&lore.lines().stream().anyMatch(line->AuctionRules.expiry(line.getString()));
+        var data=source.get(DataComponents.CUSTOM_DATA);
+        var tag=data==null?null:data.copyTag();
+        boolean gui=tag!=null&&tag.getString("mf-gui").filter(AuctionListingIdentity::uuid).isPresent();
+        if(!countdown&&!gui)return source;
         var copy=source.copy();
-        var lines=lore.lines().stream().filter(line->!AuctionRules.expiry(line.getString())).toList();
-        if(lines.isEmpty())copy.remove(DataComponents.LORE);
-        else copy.set(DataComponents.LORE,new ItemLore(lines));
+        if(countdown){
+            var lines=lore.lines().stream().filter(line->!AuctionRules.expiry(line.getString())).toList();
+            if(lines.isEmpty())copy.remove(DataComponents.LORE);
+            else copy.set(DataComponents.LORE,new ItemLore(lines));
+        }
+        if(gui){
+            tag.remove("mf-gui");
+            if(tag.isEmpty())copy.remove(DataComponents.CUSTOM_DATA);
+            else copy.set(DataComponents.CUSTOM_DATA,net.minecraft.world.item.component.CustomData.of(tag));
+        }
         return copy;
+    }
+    private static boolean uuid(String value){
+        try{return java.util.UUID.fromString(value).toString().equalsIgnoreCase(value);}catch(IllegalArgumentException ignored){return false;}
     }
 }
