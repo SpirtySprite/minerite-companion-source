@@ -14,10 +14,11 @@ public final class ModuleSettings {
     private static final com.google.gson.Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final SettingsWriter writer=new SettingsWriter(FILE,failure->System.getLogger("KiruModules").log(System.Logger.Level.WARNING,"Could not save module settings",failure));
     public static void load() {
+        if(!Files.exists(FILE))data.autoMiningEnabled=false;
         try {
             if (Files.exists(FILE)) {
                 var loaded = new GsonBuilder().create().fromJson(Files.readString(FILE), Data.class);
-                if (loaded != null) { data = loaded; }
+                if (loaded != null) { data = loaded; data.setupVersion=Math.max(1,data.setupVersion); }
             }
         } catch (Exception failure) { System.getLogger("KiruModules").log(System.Logger.Level.WARNING, "Could not read module settings", failure); }
         if(data.zoom==null)data.zoom=new ZoomSettings();data.zoom.sanitize();
@@ -59,6 +60,7 @@ public final class ModuleSettings {
     public static void selectModel(String model) { data.selectModel(model); }
 
     public static final class Data {
+        public int setupVersion;
         public kiru.swing.update.UpdateSettings updates=new kiru.swing.update.UpdateSettings();
         public kiru.swing.menus.InventoryButtonSettings inventoryButtons=new kiru.swing.menus.InventoryButtonSettings();
         public ZoomSettings zoom=new ZoomSettings();

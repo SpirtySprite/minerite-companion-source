@@ -59,3 +59,9 @@ Les licences et attributions des ressources et dépendances sont conservées dan
 Depuis 1.43.0-beta.1, le client consulte la politique du dépôt au démarrage puis chaque minute. Une restriction arrête le module concerné et affiche la raison dans le hub sans modifier ses réglages enregistrés. La dernière politique valide reste mémorisée hors ligne. Les versions antérieures à cette intégration ne peuvent pas être contrôlées.
 
 Le [panneau de disponibilité](https://spirtysprite.github.io/minerite-companion/module-controls.html) explique comment utiliser le workflow **Module controls**. Seul le compte propriétaire du dépôt peut exécuter ce workflow sur main. Choisissez le module, disable ou enable, la raison, puis éventuellement des bornes de version inclusives. Aucun jeton GitHub n’est intégré au mod. Le minage doit être relancé manuellement après réactivation.
+
+## Publication privée
+
+Le code est conservé dans `SpirtySprite/minerite-companion-source`. Le dépôt public `SpirtySprite/minerite-companion` contient seulement les documents, fichiers distribués et workflows publics. Les anciennes adresses de l’updater restent valables.
+
+Le workflow privé valide le client puis publie les fichiers autorisés dans le dépôt public avec une clé de déploiement limitée à ce dépôt. Une étiquette de version publie le JAR, son empreinte et les notes. Le workflow public crée la release et déploie Pages. Les politiques de modules sont administrées uniquement dans le dépôt public et ne sont jamais écrasées par une publication privée.

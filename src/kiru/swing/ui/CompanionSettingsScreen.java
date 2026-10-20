@@ -11,6 +11,7 @@ public final class CompanionSettingsScreen extends SettingsScreen {
     private UiOptions s(){return UiOptions.current;}
     @Override protected void describe(){
         group("Thème et couleurs");
+        action("Assistant de configuration","Revoir le thème, la disposition du HUD et les modules",()->"Ouvrir",()->minecraft.gui.setScreen(new FirstLaunchScreen(this)));
         action("Thème de l’interface","Comparer dix palettes et les appliquer immédiatement",()->s().themeName(),()->minecraft.gui.setScreen(new ThemeGalleryScreen(this)));
         action("Couleur d’accent","Argent, ambre, bleu, menthe, rose ou violet",()->"#"+s().accent,()->{
             var colors=java.util.List.of("D4D4D4","E7B35A","72A7F7","74C7A5","E99AB8","B09BEF");

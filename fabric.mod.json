@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "kiru_pickaxe_swing",
-  "version": "1.43.0-beta.3",
+  "version": "1.44.0-beta.1",
   "name": "Minerite Companion",
   "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisées et atelier de pioches.",
   "environment": "client",
@@ -30,7 +30,7 @@
   ],
   "icon": "assets/kiru/textures/ui/minerite.png",
   "contact": {
-    "sources": "https://github.com/SpirtySprite/minerite-companion",
-    "issues": "https://github.com/SpirtySprite/minerite-companion/issues"
+    "issues": "https://github.com/SpirtySprite/minerite-companion/issues",
+    "homepage": "https://plugins.voidwake.fr/minerite-companion/documentation.html"
   }
 }

@@ -23,6 +23,7 @@ public final class ModuleHub {
     }
     public static void tick() {
         kiru.swing.modules.RemoteModules.enforce();
+        kiru.swing.ui.FirstLaunch.tick();
         kiru.swing.update.AutoUpdater.tick();
         kiru.swing.craft.CraftingTracker.tick();
         BlockOverlay.tick();

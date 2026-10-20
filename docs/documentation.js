@@ -23,7 +23,7 @@ function renderGuide() {
   if (!guide) { guideContent.append(element('h2', '', 'Ce guide est introuvable.'), element('p', 'guide-lead', 'Choisissez une rubrique dans la navigation.')); return; }
   document.title = `${guide.title} · Documentation Minerite Companion`;
   guideContent.append(element('p', 'guide-kicker', `${guide.category} · Version 1.42.0`), element('h2', '', guide.title), element('p', 'guide-lead', guide.summary));
-  if (guide.id === 'installation') { const download = element('a', 'start-link', 'Télécharger la dernière version stable →'); download.href = 'https://github.com/SpirtySprite/minerite-companion/releases/latest'; guideContent.append(download); }
+  if (guide.id === 'installation') { const download = element('a', 'start-link', 'Télécharger la dernière version stable →'); download.href = 'downloads.html'; guideContent.append(download); }
   const gallery = element('div', 'guide-gallery');
   for (const capture of guide.images) { const figure = element('figure', 'guide-figure'); const button = element('button'); button.type = 'button'; button.setAttribute('aria-label', `Agrandir : ${capture.caption}`); const img = element('img'); img.src = `images/${capture.file}.webp`; img.alt = capture.caption; img.width = 1920; img.height = 1080; img.loading = 'lazy'; img.decoding = 'async'; button.append(img); button.addEventListener('click', () => openImage(img.src, capture.caption)); figure.append(button, element('figcaption', '', `${capture.caption} · Capture en jeu, version 1.42.0. Cliquez pour agrandir.`)); gallery.append(figure); }
   if (guide.images.length) guideContent.append(gallery);

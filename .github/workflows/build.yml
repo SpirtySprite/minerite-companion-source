@@ -1,16 +1,17 @@
-name: Build and release
+name: Build and publish
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
+concurrency:
+  group: public-publication
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,39 +25,29 @@ jobs:
         with:
           name: minerite-companion
           path: build/libs/*.jar
-      - uses: actions/configure-pages@v5
-        if: github.event_name == 'push'
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
         if: github.event_name == 'push'
         with:
-          path: build/patch-notes-site
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+          repository: SpirtySprite/minerite-companion
+          path: public-site
+          ssh-key: ${{ secrets.PUBLIC_SITE_DEPLOY_KEY }}
+      - name: Publish public files
+        if: github.event_name == 'push'
         env:
-          GH_TOKEN: ${{ github.token }}
+          PUBLISH_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           VERSION="$(jq -r .version fabric.mod.json)"
-          test "$GITHUB_REF_NAME" = "v$VERSION"
-          FILE="build/libs/minerite-companion-$VERSION+26.2.jar"
-          sha256sum "$FILE" > build/libs/SHA256SUMS.txt
-          if [[ "$VERSION" == *-* ]]; then
-            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION · Bêta" --notes-file build/release-notes.md --prerelease
-          else
-            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION · Stable" --notes-file build/release-notes.md
+          if [[ "$PUBLISH_RELEASE" == true ]]; then test "$GITHUB_REF_NAME" = "v$VERSION"; fi
+          node .github/scripts/publish-site.cjs public-site
+          cd public-site
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add docs assets FEATURES.md release-notes
+          if ! git diff --cached --quiet; then git commit -m "Publish Companion $VERSION"; fi
+          git push origin HEAD:main
+          if [[ "$PUBLISH_RELEASE" == true ]]; then
+            if ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+              git tag "v$VERSION"
+              git push origin "v$VERSION"
+            fi
           fi
-  pages:
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
