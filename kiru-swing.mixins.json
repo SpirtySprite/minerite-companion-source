@@ -54,6 +54,7 @@
     "TooltipStyleMixin",
     "PreviewMouseAccessor",
     "ShulkerPreviewScreenMixin",
+    "ShulkerPreviewContainerMixin",
     "ShulkerPreviewMouseMixin",
     "ShulkerPreviewKeyboardMixin",
     "UiGlyphStyleAccessor",
