@@ -1,0 +1,16 @@
+{
+  "name": "minerite-companion-download-stats",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{
+    "pattern": "plugins.voidwake.fr/minerite-companion/downloads/*",
+    "zone_name": "voidwake.fr"
+  }],
+  "d1_databases": [{
+    "binding": "DOWNLOAD_STATS",
+    "database_name": "minerite-companion-download-stats",
+    "database_id": "c9a12c8c-55c1-4a03-b0bc-7acaf5e37244"
+  }]
+}
