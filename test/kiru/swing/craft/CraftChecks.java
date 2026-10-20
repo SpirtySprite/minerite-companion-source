@@ -21,7 +21,18 @@ public final class CraftChecks {
         ec.included=false;require(!StorageTotals.combine(profile,Map.of(),Map.of()).storage().containsKey("gold"),"Excluded storage still counted");
         var fresh=new CraftData.Storage();fresh.kind="ender";fresh.counts.put("gold",1L);profile.storage.put("ender",fresh);require(StorageTotals.combine(profile,Map.of(),Map.of()).storage().get("gold")==1,"New storage snapshot added instead of replacing old");
         profile.pinned="mythique_ingot";profile.target=2;var data=new CraftData();data.profiles.put("server-a|uuid",profile);var copy=new Gson().fromJson(new Gson().toJson(data),CraftData.class);require(copy.profiles.get("server-a|uuid").pinned.equals("mythique_ingot")&&!copy.profiles.containsKey("server-b|uuid"),"Storage/pin persistence or server isolation failed");
-        System.out.println("KIRU_CRAFT_CHECKS_PASSED real item identities, recursive chain, intermediate credit, large quantities, readiness, replacement snapshots, shulker deduplication and account/server persistence");
+        var intent=new StorageIntent();long now=1_000_000_000L;
+        intent.command("ec",false,now);require(intent.matches(StorageIntent.Kind.ENDER,now+1),"Ender chest request not tracked");
+        intent.command("ah",false,now+2);require(!intent.matches(StorageIntent.Kind.ENDER,now+3),"Failed /ec leaked into an unrelated menu");
+        intent.command(" /SHULKER  ",true,now);require(intent.matches(StorageIntent.Kind.HELD_SHULKER,now+1),"Held shulker command not tracked");
+        intent.command("spawn",true,now+2);require(!intent.matches(StorageIntent.Kind.HELD_SHULKER,now+3),"Held shulker request survived a different command");
+        intent.command("sb",false,now);require(!intent.matches(StorageIntent.Kind.HELD_SHULKER,now+1),"Non-shulker item linked to storage");
+        intent.request(StorageIntent.Kind.ENDER,now);require(!intent.matches(StorageIntent.Kind.ENDER,now+10_000_000_000L),"Storage intent did not expire");intent.clear();require(!intent.matches(StorageIntent.Kind.ENDER,now),"Cleared storage intent survived reconnect");
+        var malformed=new Gson().fromJson("{\"profiles\":{\"null\":null,\"account\":{\"pinned\":null,\"target\":-5,\"extra\":{\"gold\":null,\"scrap\":-1},\"storage\":{\"broken\":null,\"ender\":{\"kind\":\"ender\",\"counts\":null,\"unknownBoxes\":null,\"direct\":null},\"unknown\":{\"kind\":null}},\"items\":{\"netherite\":{\"item\":\"invalid ID\",\"model\":null,\"name\":null}}}}}",CraftData.class);
+        malformed.sanitize();var repaired=malformed.profiles.get("account");require(malformed.profiles.size()==1&&repaired.pinned.isEmpty()&&repaired.target==1&&repaired.extra.isEmpty(),"Old crafting preferences not repaired");
+        require(repaired.items.get("netherite").item.equals("minecraft:netherite_ingot")&&!repaired.storage.get("unknown").included&&StorageTotals.combine(repaired,Map.of(),Map.of()).unknown()==0,"Incomplete storage or icon data can still crash totals");
+        require(StorageTotals.combine(new CraftData.Profile(),Map.of(),Map.of("many boxes",Long.MAX_VALUE,"more boxes",Long.MAX_VALUE)).unknown()==Integer.MAX_VALUE,"Unknown box count overflowed");
+        System.out.println("KIRU_CRAFT_CHECKS_PASSED recursive costs, storage intent cancellation, repaired history, bounded totals and account isolation");
     }
     private static long need(CraftPlanner.Plan p,String id){return p.rows().stream().filter(r->r.id().equals(id)).mapToLong(CraftPlanner.Row::missing).sum();}
     private static void require(boolean b,String text){if(!b)throw new IllegalStateException(text);}

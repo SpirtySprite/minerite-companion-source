@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.42.0-beta.3",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "beta",
+      "title": "Des compteurs et des sauvegardes plus fiables",
+      "summary": "Nouvelle passe de corrections sur le suivi des objets, les stockages, les sauvegardes et la récupération des mises à jour.",
+      "sections": [
+        {"title": "Suivi du minage et des stockages", "items": ["Les objets remis dans l’inventaire à la fermeture d’un menu ne sont plus comptés comme des gains de minage.", "Une commande différente annule désormais une demande de coffre de l’Ender ou de shulker restée en attente.", "Les changements de serveur réinitialisent les compteurs temporaires de stockage avant les premières mises à jour de blocs.", "Les sauvegardes de fabrication en attente peuvent être enregistrées même après une déconnexion.", "Les historiques incomplets sont réparés au chargement, en conservant leurs entrées valides.", "Le nombre de shulkers inconnues ne peut plus devenir négatif par dépassement de capacité."]},
+        {"title": "Interfaces", "items": ["Le numéro de page reste cohérent en bas d’une liste et les changements de page respectent les lignes complètes.", "Le navigateur de serveurs peut relancer les vérifications interrompues après le retour d’un autre écran.", "La fabrication ignore les résultats vides et sa recherche reconnaît les noms français et les raretés en glyphes."]},
+        {"title": "Performances et sauvegardes", "items": ["Le suivi du minage évite de parcourir l’inventaire lorsque la collecte est inactive.", "Les recherches du navigateur de fabrication sont réutilisées entre les images et les vérifications de disponibilité ne sont plus répétées pour le même affichage.", "Les réglages du HUD et des alertes de minerais sont enregistrés en arrière-plan, avec sauvegarde des changements en attente à la fermeture.", "Les écritures de réglages ne conservent plus le verrou de saisie pendant les accès au disque.", "Le calcul des stockages utilise un index des shulkers mémorisées."]},
+        {"title": "Mises à jour", "items": ["Une connexion qui reçoit les en-têtes HTTP mais cesse de transmettre les données est interrompue à l’expiration du délai ; une nouvelle tentative reste possible.", "La taille des réponses est limitée pendant leur réception et le téléchargement du JAR reste effectué directement vers un fichier.", "La recherche de versions stables utilise la dernière publication stable, même si de nombreuses bêtas ont été publiées depuis."]}
+      ]
+    },
+    {
       "version": "1.42.0-beta.2",
       "github": true,
       "date": "2026-10-20",

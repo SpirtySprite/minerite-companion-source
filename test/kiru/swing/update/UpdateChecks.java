@@ -9,6 +9,7 @@ import java.util.jar.*;
 
 public final class UpdateChecks {
     public static void main(String[] args)throws Exception{
+        require(UpdateRules.releasePath(false).equals("/releases/latest")&&UpdateRules.releasePath(true).contains("/releases?"),"Stable discovery can be hidden by a long series of beta releases");
         require(UpdateRules.compare("1.41.0","1.41.0-rc.9")>0&&UpdateRules.compare("1.41.0-rc.10","1.41.0-rc.2")>0&&UpdateRules.compare("2.0.0","1.999.999")>0,"Version ordering failed");
         for(String version:List.of("../bad","1.0","v1.0.0","1.0.0/evil","01.2.3"))require(!UpdateRules.version(version),"Unsafe version accepted");
         String hash="a".repeat(64);var releases=new JsonArray();releases.add(release("1.42.0-rc.1",hash));releases.add(release("1.41.0",hash));

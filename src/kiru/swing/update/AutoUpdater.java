@@ -33,11 +33,12 @@ public final class AutoUpdater {
         state=State.CHECKING;candidate=null;
         worker.execute(()->{try{
             if(installation()==null){state=State.DEVELOPMENT;return;}
-            URI endpoint=URI.create("https://api.github.com/repos/"+UpdateRules.REPOSITORY+"/releases?per_page=20");
-            try(var body=request(endpoint,false)){
-                byte[] data=body.readNBytes(1048577);if(data.length>1048576)throw new IOException("Release response too large");
-                candidate=UpdateRules.select(JsonParser.parseString(new String(data,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray(),current(),settings().developerMode);
-            }
+            boolean previews=settings().developerMode;
+            URI endpoint=URI.create("https://api.github.com/repos/"+UpdateRules.REPOSITORY+UpdateRules.releasePath(previews));
+            var response=request(endpoint,false,HttpResponse.BodyHandlers.ofByteArray(),1048576);var releases=new JsonArray();
+            if(response.statusCode()==200){var parsed=JsonParser.parseString(new String(response.body(),java.nio.charset.StandardCharsets.UTF_8));if(parsed.isJsonArray())releases=parsed.getAsJsonArray();else releases.add(parsed);}
+            if(settings().developerMode!=previews){state=State.IDLE;check();return;}
+            candidate=UpdateRules.select(releases,current(),previews);
             state=candidate==null?State.CURRENT:State.AVAILABLE;
         }catch(Exception failure){fail(failure);}});
     }
@@ -54,9 +55,7 @@ public final class AutoUpdater {
             Path old=installation();if(old==null)throw new IOException("Development installation");
             Path folder=FabricLoader.getInstance().getConfigDir().resolve("minerite-companion/updates").toAbsolutePath().normalize();Files.createDirectories(folder);
             partial=folder.resolve("download.part");Path staged=folder.resolve(UpdateRules.filename(approved.version())+".download");
-            try(var input=request(approved.url(),true);var output=Files.newOutputStream(partial)){
-                byte[] buffer=new byte[65536];int count;while((count=input.read(buffer))!=-1){received+=count;if(received>approved.size()||received>UpdateRules.MAX_SIZE)throw new IOException("Unexpected update size");output.write(buffer,0,count);}
-            }
+            request(approved.url(),true,HttpDownloads.progress(HttpResponse.BodyHandlers.ofFile(partial,StandardOpenOption.CREATE,StandardOpenOption.WRITE,StandardOpenOption.TRUNCATE_EXISTING),value->received=value),approved.size());
             UpdateInstaller.validate(partial,approved.sha256(),approved.size(),approved.version());
             try(var jar=new JarFile(partial.toFile())){var metadata=JsonParser.parseString(new String(jar.getInputStream(jar.getJarEntry("fabric.mod.json")).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
                 if(!UpdateRules.MOD_ID.equals(metadata.get("id").getAsString())||!approved.version().equals(metadata.get("version").getAsString())||!UpdateRules.MINECRAFT.equals(metadata.getAsJsonObject("depends").get("minecraft").getAsString()))throw new IOException("Incompatible update");
@@ -79,14 +78,13 @@ public final class AutoUpdater {
         Path path=paths.getFirst().toAbsolutePath().normalize(),mods=loader.getGameDir().resolve("mods").toAbsolutePath().normalize();
         return Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)&&!Files.isSymbolicLink(path)&&path.startsWith(mods)&&path.getFileName().toString().endsWith(".jar")?path:null;
     }
-    private static InputStream request(URI initial,boolean binary)throws IOException,InterruptedException{
+    private static <T> HttpResponse<T> request(URI initial,boolean binary,HttpResponse.BodyHandler<T> handler,long limit)throws IOException,InterruptedException{
         URI uri=initial;
         for(int redirects=0;redirects<5;redirects++){
             if(binary&&!UpdateRules.redirect(uri))throw new IOException("Untrusted download host");
             var builder=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).header("User-Agent","Minerite-Companion/"+current()).header("Accept",binary?"application/octet-stream":"application/vnd.github+json");
-            var response=http.send(builder.GET().build(),HttpResponse.BodyHandlers.ofInputStream());
-            if(response.statusCode()==200)return response.body();
-            response.body().close();
+            var response=HttpDownloads.send(http,builder.GET().build(),handler,limit,Duration.ofSeconds(binary?120:20));
+            if(response.statusCode()==200||!binary&&response.statusCode()==404)return response;
             if(binary&&Set.of(301,302,303,307,308).contains(response.statusCode())){uri=uri.resolve(response.headers().firstValue("location").orElseThrow(()->new IOException("Missing redirect")));continue;}
             throw new IOException("Update service returned HTTP "+response.statusCode());
         }

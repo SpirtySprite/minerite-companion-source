@@ -76,6 +76,7 @@ def checks = [
     'kiru.swing.ui.UiChecks',
     'kiru.swing.ui.ShulkerPreviewChecks',
     'kiru.swing.update.UpdateChecks',
+    'kiru.swing.update.HttpDownloadChecks',
     'kiru.swing.update.PatchNotesChecks',
     'kiru.swing.menus.InventoryButtonChecks',
     'kiru.swing.ui.MotionChecks',

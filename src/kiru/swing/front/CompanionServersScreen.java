@@ -105,7 +105,7 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
         UiTheme.rounded(g,x,y,size,size,0xFF2C323B);String initial=data.name.isBlank()?"?":data.name.substring(0,1).toUpperCase(Locale.ROOT);
         FrontTheme.text(g,initial,x+size/3,y+size/3,size/33f,FrontTheme.MUTED,true);
     }
-    @Override public void removed(){closed=true;icons.values().forEach(Icon::close);icons.clear();super.removed();}
+    @Override public void removed(){closed=true;pinged.clear();icons.values().forEach(Icon::close);icons.clear();super.removed();}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){FrontTheme.background(g,false);}
     private String status(ServerData d){return switch(d.state()){case SUCCESSFUL->"En ligne";case INCOMPATIBLE->"Version différente";case UNREACHABLE->"Indisponible";default->"Vérification…";};}
     private int statusColor(ServerData d){return switch(d.state()){case SUCCESSFUL->0xFF88B9A2;case UNREACHABLE->FrontTheme.RED;default->FrontTheme.MUTED;};}

@@ -10,6 +10,7 @@ public final class UpdateRules {
     public static final String MOD_ID="kiru_pickaxe_swing",MINECRAFT="26.2";
     public static final long MAX_SIZE=64L*1024*1024;
     public record Candidate(String version,URI url,String sha256,long size){}
+    public static String releasePath(boolean previews){return previews?"/releases?per_page=20":"/releases/latest";}
     public static boolean version(String value){return value!=null&&value.matches("(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?");}
     public static int compare(String a,String b){
         if(!version(a)||!version(b))throw new IllegalArgumentException("Invalid version");

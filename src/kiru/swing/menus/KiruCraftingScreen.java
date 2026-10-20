@@ -18,9 +18,10 @@ import net.minecraft.world.item.crafting.display.*;
 
 public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMenu> {
     private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int browserRows,browserCols;
-    private record Recipe(RecipeDisplayEntry entry,ItemStack output){}
+    private record Recipe(RecipeDisplayEntry entry,ItemStack output,String search){}
     private record Card(int x,int y,Recipe recipe){}
     private List<Recipe> recipes=List.of();
+    private List<Recipe> matching=List.of();private String filteredQuery;
     private final List<Card> cards=new ArrayList<>();
     private Recipe selected;
     private EditBox search;
@@ -48,13 +49,14 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         for(var collection:minecraft.player.getRecipeBook().getCollections())for(var entry:collection.getRecipes()){
             if(!(entry.display() instanceof ShapedCraftingRecipeDisplay)&&!(entry.display() instanceof ShapelessCraftingRecipeDisplay))continue;
             if(!ids.add(entry.id()))continue;
-            var outputs=entry.resultItems(context);if(!outputs.isEmpty())found.add(new Recipe(entry,outputs.getFirst()));
+            var outputs=entry.resultItems(context);if(!outputs.isEmpty()&&!outputs.getFirst().isEmpty()){var output=outputs.getFirst();found.add(new Recipe(entry,output,AuctionRules.searchText(output.getHoverName().getString()+" "+kiru.swing.i18n.FrenchItemNames.localize(output.getHoverName()).getString(),kiru.swing.modules.RarityOutlines.glyphNames())));}
         }
         recipes=List.copyOf(found);
+        filteredQuery=null;
         if(selected!=null)selected=recipes.stream().filter(r->r.entry().id().equals(selected.entry().id())).findFirst().orElse(null);
     }
     private boolean live(){return selected!=null&&minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu&&menu.getCarried().isEmpty();}
-    private boolean resultReady(){return live()&&ItemStack.isSameItemSameComponents(menu.slots.getFirst().getItem(),selected.output());}
+    private boolean resultReady(){return live()&&!menu.slots.getFirst().getItem().isEmpty()&&ItemStack.isSameItemSameComponents(menu.slots.getFirst().getItem(),selected.output());}
     private boolean craftable(){
         if(!live())return false;
         var contents=new net.minecraft.world.entity.player.StackedItemContents();
@@ -124,13 +126,14 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     @Override protected boolean hasClickedOutside(double mx,double my,int left,int top){return mx<panelX||my<panelY||mx>=panelX+panelWidth||my>=panelY+panelHeight;}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
         UiTheme.screen(g,panelX,panelY,panelWidth,panelHeight);
-        fill.active=batch.active()||live()&&(resultReady()?space():craftable());
-        fill.setMessage(Component.literal(batch.active()?"Arrêter":resultReady()?"Fabriquer au maximum":"Remplir la grille"));
+        boolean ready=resultReady(),room=ready&&space(),canFill=!ready&&craftable();
+        fill.active=batch.active()||live()&&(ready?room:canFill);
+        fill.setMessage(Component.literal(batch.active()?"Arrêter":ready?"Fabriquer au maximum":"Remplir la grille"));
         fill.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
             batch.active()?"Fabrication en cours. Cliquez pour arrêter.":selected==null?"Choisissez une recette à droite.":
             !menu.getCarried().isEmpty()?"Reposez d’abord l’objet tenu par le curseur.":
-            resultReady()?(space()?"Fabriquer autant que possible avec les objets de votre inventaire.":"Libérez de la place dans votre inventaire."):
-            craftable()?"Placer les ingrédients dans la grille.":"Vous n’avez pas tous les ingrédients.")));
+            ready?(room?"Fabriquer autant que possible avec les objets de votre inventaire.":"Libérez de la place dans votre inventaire."):
+            canFill?"Placer les ingrédients dans la grille.":"Vous n’avez pas tous les ingrédients.")));
         String heading="MINERITE / FABRICATION";
         UiTheme.menuTitle(g,font,heading,panelX+16,panelY+15,Math.min(.85f,(panelWidth-68f)/Math.max(1,font.width(heading))),UiTheme.TEXT);
         UiTheme.rule(g,panelX+16,panelY+38,panelWidth-32);
@@ -140,7 +143,8 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
             UiTheme.rounded(g,leftPos+slot.x,topPos+slot.y,16,16,0xFF222222);
         }
         String query=MenuRules.normalize(search.getValue());if(!query.equals(previousQuery)){page=0;previousQuery=query;listScroll.reset();}
-        var shown=recipes.stream().filter(r->query.isEmpty()||MenuRules.normalize(r.output().getHoverName().getString()).contains(query)).toList();
+        if(!query.equals(filteredQuery)){filteredQuery=query;var tokens=AuctionRules.searchTokens(query);matching=query.isEmpty()?recipes:recipes.stream().filter(r->AuctionRules.matchesSearch(r.search(),tokens)).toList();}
+        var shown=matching;
         int cols=Math.max(1,browserWidth/38),rows=Math.max(1,(panelHeight-119)/38);capacity=cols*rows;
         int pages=Math.max(1,(shown.size()+capacity-1)/capacity);page=Math.clamp(page,0,pages-1);cards.clear();
         browserRows=rows;browserCols=cols;int viewport=rows*38-6,offset=listScroll.prepare(page,shown.size(),cols,38,viewport),first=offset/38*cols;

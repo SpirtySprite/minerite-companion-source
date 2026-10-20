@@ -23,7 +23,11 @@ public final class VisualPolishChecks {
         }
         var orbit=new PreviewOrbit();orbit.drag(100,20);float target=orbit.yaw;orbit.view(start,true);var view=orbit.view(start+20_000_000L,true);require(view.yaw()>-25&&view.yaw()<target&&orbit.yaw==target,"Preview camera jumped or changed the input target");require(orbit.view(start+40_000_000L,false).yaw()==target,"Reduced-motion preview still animated");
         var defaults=new com.google.gson.Gson().fromJson("{}",UiOptions.class);defaults.sanitize();require(defaults.smoothScrolling&&defaults.hudResize&&defaults.styledTooltips&&defaults.softSurfaces,"Existing configs did not receive visual defaults");
-        System.out.println("VISUAL_POLISH_CHECKS_PASSED bounded scrolling at 5 frame rates, shrinking lists, fading bars, reversible HUD sizes, tooltip placement and orbit damping");
+        for(int count:new int[]{7,10,16}){
+            var list=new ListScroll();list.prepare(0,count,1,24,114);int page=list.wheel(-100);require(page==(count+4)/5-1,"Wheel at bottom reports the wrong page");
+            list.pageButton();list.prepare(1,count,1,24,114);require(list.motion.target()==Math.min(120,list.motion.max()),"Page button drifted into the preceding row");
+        }
+        System.out.println("VISUAL_POLISH_CHECKS_PASSED bounded scrolling, accurate page navigation, fading bars, reversible HUD sizes and tooltip placement");
     }
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
 }

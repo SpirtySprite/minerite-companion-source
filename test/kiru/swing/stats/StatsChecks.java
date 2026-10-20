@@ -61,7 +61,16 @@ public final class StatsChecks {
         require(restored.history.getFirst().elapsedMillis == 55000 && restored.history.getFirst().totalDrops() == 17, "History did not round-trip");
         for (int index = 0; index < 250; index++) { book.start("test", index); book.finish(index, "test"); }
         require(book.history.size() == 200, "History size not bounded");
-        System.out.println("KIRU_STATS_CHECKS_PASSED localized payouts, XP rejection, inventory deltas, session reset, history and JSON persistence");
+        var deltas=new InventoryDeltaTracker();require(deltas.sample(Map.of("ore",64L),true).isEmpty(),"First inventory snapshot counted as drops");
+        require(deltas.sample(Map.of("ore",66L),true).get("ore")==2,"Normal mining gains were lost");
+        deltas.sample(Map.of("ore",2L),false);require(deltas.sample(Map.of("ore",66L),true).isEmpty(),"Returning a cursor stack after closing inventory counted as a mining drop");
+        require(deltas.sample(Map.of("ore",67L),true).get("ore")==1,"Mining did not resume after menu closure");
+        deltas.reset();require(deltas.sample(Map.of("ore",99L),true).isEmpty(),"Reconnecting counted an inventory as new drops");
+        deltas.reset();require(!deltas.ready(),"Idle tracker retained a stale baseline");deltas.baseline(Map.of("ore",99L));require(deltas.ready()&&deltas.sample(Map.of("ore",100L),true).get("ore")==1,"First reward after idle mining was lost");
+        var broken=new Gson().fromJson("{\"active\":{\"server\":null,\"earnings\":null,\"elapsedMillis\":-1,\"drops\":null,\"rarityDrops\":null},\"history\":[null,{\"drops\":{\"missing\":null,\"bad\":{\"item\":null},\"real\":{\"item\":\"minecraft:gold_ingot\",\"name\":null,\"model\":null,\"count\":3}},\"rarityDrops\":{\"broken\":null}}]}",SessionBook.class);
+        broken.sanitize();require(broken.active.earnings.signum()==0&&broken.active.elapsedMillis==0&&broken.history.size()==1&&broken.history.getFirst().totalDrops()==3,"Incomplete session history can still crash or lose valid rewards");
+        broken.finish(300,"Recovered");require(broken.active==null&&broken.history.size()==2,"Repaired session could not be saved");
+        System.out.println("KIRU_STATS_CHECKS_PASSED payouts, menu-transfer exclusion, reconnect baselines and repaired session history");
     }
 
     private static void payout(String text, String expected) {

@@ -19,8 +19,8 @@ public final class PatchNotesService {
         var thread=new Thread(()->{try{
             var http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
             var request=HttpRequest.newBuilder(URI.create("https://raw.githubusercontent.com/"+UpdateRules.REPOSITORY+"/main/assets/kiru/patch-notes.json")).timeout(Duration.ofSeconds(15)).header("User-Agent","Minerite-Companion").GET().build();
-            var response=http.send(request,HttpResponse.BodyHandlers.ofInputStream());
-            try(var body=response.body()){if(response.statusCode()!=200)return;byte[] bytes=body.readNBytes(524289);if(bytes.length>524288)return;var updated=PatchNotesCatalog.read(new StringReader(new String(bytes,StandardCharsets.UTF_8)));if(!updated.isEmpty())releases=updated;}
+            var response=HttpDownloads.send(http,request,HttpResponse.BodyHandlers.ofByteArray(),524288,Duration.ofSeconds(15));
+            if(response.statusCode()!=200)return;var updated=PatchNotesCatalog.read(new StringReader(new String(response.body(),StandardCharsets.UTF_8)));if(!updated.isEmpty())releases=updated;
         }catch(Exception ignored){}},"Minerite patch notes");thread.setDaemon(true);thread.start();
     }
     private PatchNotesService(){}

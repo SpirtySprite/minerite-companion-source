@@ -27,7 +27,7 @@ public final class MiningStats {
     });
     private static final Path FILE = FabricLoader.getInstance().getGameDir().resolve("kiru/mining-sessions.json");
     private static KeyMapping open;
-    private static Map<String, Long> previous;
+    private static final InventoryDeltaTracker deltas=new InventoryDeltaTracker();
     private static String connection = "";
     private static String account = "";
     private static long lastTick;
@@ -44,7 +44,7 @@ public final class MiningStats {
         try {
             if (Files.exists(FILE)) {
                 var loaded = GSON.fromJson(Files.readString(FILE), SessionBook.class);
-                if (loaded != null && loaded.history != null) { book = loaded; book.removeNonDrops(); }
+                if (loaded != null) { loaded.sanitize();book = loaded; book.removeNonDrops(); }
                 book.finish(System.currentTimeMillis(), "Recovered after restart");
             }
         } catch (Exception failure) {
@@ -75,9 +75,11 @@ public final class MiningStats {
         if (!held.is(ItemTags.PICKAXES) && (model == null || !model.getPath().contains("pickaxe"))) { return; }
         lastMining = System.nanoTime();
         if (book.active == null) { start(); }
+        if(!deltas.ready()&&!book.active.paused&&lastMining-joined>1_500_000_000L&&mc.player.containerMenu==mc.player.inventoryMenu&&mc.player.containerMenu.getCarried().isEmpty())deltas.baseline(snapshot(false).counts());
     }
 
     public static void start() {
+        deltas.reset();
         attempts.clear();confirmed.clear();
         book.start(server(), System.currentTimeMillis());
         previousPayout = null;
@@ -89,13 +91,13 @@ public final class MiningStats {
         book.finish(System.currentTimeMillis(), "Saved manually");
         lastMining = 0;
         start();
-        previous = null;attempts.clear();confirmed.clear();
+        deltas.reset();attempts.clear();confirmed.clear();
     }
 
     public static void pause() {
         if (book.active == null) { start(); }
         else { book.active.paused = !book.active.paused; }
-        previous = null;
+        deltas.reset();
         previousPayout = null;
         lastMining = 0;
         save();
@@ -116,13 +118,13 @@ public final class MiningStats {
         long now = System.nanoTime();
         if (mc.player == null || mc.level == null) {
             if (!connection.isEmpty()) { book.finish(System.currentTimeMillis(), "Disconnected"); save(); }
-            connection = ""; account = ""; previous = null; lastTick = now; lastMining = 0; return;
+            connection = ""; account = ""; deltas.reset(); lastTick = now; lastMining = 0; return;
         }
         String current = server();
         String player = mc.player.getUUID().toString();
         if (!current.equals(connection) || !player.equals(account)) {
             book.finish(System.currentTimeMillis(), "Server changed");
-            connection = current; account = player; joined = now; previous = null; lastMining = 0;
+            connection = current; account = player; joined = now; deltas.reset(); lastMining = 0;
             previousPayout = null; previousMessage = ""; lastTick = now; save();
         }
         while (open != null && open.consumeClick()) {
@@ -132,8 +134,25 @@ public final class MiningStats {
             book.active.elapsedMillis += Math.min(2000, Math.max(0, (now - lastTick) / 1_000_000));
         }
         lastTick = now;
-        var counts = new HashMap<String, Long>();
-        var details = new HashMap<String, SessionBook.Drop>();
+        boolean collect=book.active!=null&&!book.active.paused&&mc.gui.screen()==null&&mc.player.containerMenu==mc.player.inventoryMenu&&mc.player.containerMenu.getCarried().isEmpty()
+                &&now-joined>1_500_000_000L&&lastMining>0&&now-lastMining<3_000_000_000L;
+        if(!collect){deltas.reset();periodicSave(now);return;}
+        var sample=snapshot(true);var counts=sample.counts();var details=sample.details();
+        var gains=deltas.sample(counts,true);
+        if(book.active!=null){
+            gains.forEach((key, amount) -> {
+                var drop = book.active.drops.computeIfAbsent(key, ignored -> details.get(key));
+                drop.titleJson = details.get(key).titleJson;
+                DropRates.record(book.active,drop,amount,kiru.swing.modules.RarityOutlines.glyphNames());
+                drop.count += amount;
+                drop.lastSeen = System.currentTimeMillis();
+            });
+        }
+        periodicSave(now);
+    }
+    private record InventorySnapshot(Map<String,Long> counts,Map<String,SessionBook.Drop> details){}
+    private static InventorySnapshot snapshot(boolean titles){
+        var mc=Minecraft.getInstance();var counts=new HashMap<String,Long>();var details=new HashMap<String,SessionBook.Drop>();
         for (int slot = 0; slot < mc.player.getInventory().getContainerSize(); slot++) {
             var stack = mc.player.getInventory().getItem(slot);
             if (stack.isEmpty()) { continue; }
@@ -145,24 +164,16 @@ public final class MiningStats {
             String name = stack.getHoverName().getString();
             String key = item + "|" + model + "|" + name;
             counts.merge(key, (long) stack.getCount(), Long::sum);
-            var detail = new SessionBook.Drop(item, model, name);
-            detail.titleJson = kiru.swing.hud.DropTitleRenderer.encode(stack.getHoverName());
-            if (book.active != null) { var existingDrop = book.active.drops.get(key); if (existingDrop != null) { existingDrop.titleJson = detail.titleJson; } }
-            details.putIfAbsent(key, detail);
+            if(titles){
+                var detail = new SessionBook.Drop(item, model, name);
+                detail.titleJson = kiru.swing.hud.DropTitleRenderer.encode(stack.getHoverName());
+                if (book.active != null) { var existingDrop = book.active.drops.get(key); if (existingDrop != null) { existingDrop.titleJson = detail.titleJson; } }
+                details.putIfAbsent(key, detail);
+            }
         }
-        if (previous != null && book.active != null && !book.active.paused && mc.gui.screen() == null
-                && now - joined > 1_500_000_000L && lastMining > 0 && now - lastMining < 3_000_000_000L) {
-            SessionBook.gains(previous, counts).forEach((key, amount) -> {
-                var drop = book.active.drops.computeIfAbsent(key, ignored -> details.get(key));
-                drop.titleJson = details.get(key).titleJson;
-                DropRates.record(book.active,drop,amount,kiru.swing.modules.RarityOutlines.glyphNames());
-                drop.count += amount;
-                drop.lastSeen = System.currentTimeMillis();
-            });
-        }
-        previous = counts;
-        if (now - lastSave > 15_000_000_000L) { save(); lastSave = now; }
+        return new InventorySnapshot(counts,details);
     }
+    private static void periodicSave(long now){if(now-lastSave>15_000_000_000L){save();lastSave=now;}}
 
     public static void payout(String message) {
         if (book.active == null || book.active.paused || lastMining == 0 || System.nanoTime() - lastMining > 5_000_000_000L) { return; }

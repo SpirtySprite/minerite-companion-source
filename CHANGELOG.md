@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.42.0-beta.3
+
+- Correction des gains de minage fictifs lors de la fermeture d’un inventaire et des demandes de stockage périmées.
+- Réparation des historiques incomplets, réinitialisation des compteurs temporaires et sauvegarde après déconnexion.
+- Pagination cohérente, reprise des pings de serveurs et résultats de fabrication vides exclus.
+- Réduction des parcours d’inventaire et des recherches répétées ; sauvegardes HUD et alertes en arrière-plan.
+- Délais et tailles de réponse HTTP bornés ; récupération de la dernière publication stable indépendante du nombre de bêtas.
+
 ## 1.42.0-beta.2
 
 - Correction du plantage au démarrage provoqué par les interceptions de souris de l’aperçu des shulkers.

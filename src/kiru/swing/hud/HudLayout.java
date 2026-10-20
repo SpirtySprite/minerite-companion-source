@@ -24,6 +24,8 @@ public final class HudLayout {
     public static boolean decorations(Widget widget){return !style(widget).minimal();}
     private static KeyMapping editor;
     private static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("kiru-hud-layout.json");
+    private static final com.google.gson.Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    private static final kiru.swing.modules.SettingsWriter writer=new kiru.swing.modules.SettingsWriter(FILE,failure->System.getLogger("KiruHud").log(System.Logger.Level.WARNING,"Could not save HUD layout",failure));
 
     public static void initialize() {
         editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.hud_editor", 299,
@@ -107,13 +109,9 @@ public final class HudLayout {
     }
 
     public static void save() {
-        try {
-            Files.createDirectories(FILE.getParent());
-            var temporary = FILE.resolveSibling("kiru-hud-layout.tmp");
-            Files.writeString(temporary, new GsonBuilder().setPrettyPrinting().create().toJson(settings));
-            Files.move(temporary, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception failure) { System.getLogger("KiruHud").log(System.Logger.Level.WARNING, "Could not save HUD layout", failure); }
+        writer.submit(GSON.toJson(settings));
     }
+    public static void flush(){writer.flush();}
 
     public static final class Settings {
         public kiru.swing.ui.SurfaceStyle style=kiru.swing.ui.SurfaceStyle.SOLID;

@@ -3,14 +3,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class ListScroll {
     public final SmoothScroll motion=new SmoothScroll();
-    private int page=-1,stride=1,viewport=1;
+    private int page=-1,stride=1,viewport=1,pageStep=1;
     public int prepare(int requested,int count,int columns,int rowStride,int height){
         stride=rowStride;viewport=Math.max(1,height);
+        pageStep=Math.max(1,(viewport+(rowStride>10?6:0))/Math.max(1,rowStride))*Math.max(1,rowStride);
         motion.range(Math.max(0,((count+columns-1)/columns)*rowStride-(rowStride>10?6:0)),viewport);
-        if(page!=requested){motion.target(requested*(double)viewport,System.nanoTime());page=requested;}
+        if(page!=requested){motion.target(requested*(double)pageStep,System.nanoTime());page=requested;}
         return (int)Math.round(ScrollChrome.step(motion));
     }
-    public int wheel(double delta){motion.wheel(delta,stride,System.nanoTime());return page=(int)(motion.target()/viewport);}
+    public int wheel(double delta){motion.wheel(delta,stride,System.nanoTime());return page=motion.max()>0&&motion.target()>=motion.max()?(int)Math.ceil(motion.max()/pageStep):(int)(motion.target()/pageStep);}
     public void reset(){motion.snap(0);page=0;}
     public void pageButton(){page=-1;}
     public void bar(GuiGraphicsExtractor g,int x,int y,int height){ScrollChrome.draw(g,motion,x,y,height);}

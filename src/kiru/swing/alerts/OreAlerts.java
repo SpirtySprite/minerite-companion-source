@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class OreAlerts {
     public record Candidate(BlockPos position, BlockCatalog.Entry entry) { }
     private static final java.nio.file.Path FILE = FabricLoader.getInstance().getConfigDir().resolve("kiru-ore-alerts.json");
+    private static final com.google.gson.Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    private static final kiru.swing.modules.SettingsWriter writer=new kiru.swing.modules.SettingsWriter(FILE,failure->System.getLogger("KiruAlerts").log(System.Logger.Level.WARNING,"Could not save ore alert preferences",failure));
     private static Settings settings = new Settings();
     private static KeyMapping open;
     private static ClientLevel lastLevel;
@@ -56,13 +58,9 @@ public final class OreAlerts {
     }
 
     public static void save() {
-        try {
-            Files.createDirectories(FILE.getParent());
-            var temporary = FILE.resolveSibling("kiru-ore-alerts.tmp");
-            Files.writeString(temporary, new GsonBuilder().setPrettyPrinting().create().toJson(settings));
-            Files.move(temporary, FILE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception failure) { System.getLogger("KiruAlerts").log(System.Logger.Level.WARNING, "Could not save ore alert preferences", failure); }
+        writer.submit(GSON.toJson(settings));
     }
+    public static void flush(){writer.flush();}
 
     public static void mining() { miningUntil = System.nanoTime() + 3_000_000_000L; }
 
