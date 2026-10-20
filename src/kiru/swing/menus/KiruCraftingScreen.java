@@ -24,6 +24,11 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     private List<Recipe> matching=List.of();private String filteredQuery;
     private final List<Card> cards=new ArrayList<>();
     private Recipe selected;
+    private RecipeDisplay availabilityDisplay;
+    private List<List<ItemStack>> availabilityIngredients=List.of();
+    private RecipeDisplay checkedDisplay;
+    private int checkedTick=-1;
+    private boolean checkedAvailability;
     private EditBox search;
     private net.minecraft.client.gui.components.Button fill;
     private int panelX,panelY,panelWidth,panelHeight,browserX,browserWidth,page,capacity,ticks;
@@ -59,12 +64,26 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     private boolean resultReady(){return live()&&!menu.slots.getFirst().getItem().isEmpty()&&ItemStack.isSameItemSameComponents(menu.slots.getFirst().getItem(),selected.output());}
     private boolean craftable(){
         if(!live())return false;
+        if(checkedTick==ticks&&checkedDisplay==selected.entry().display())return checkedAvailability;
+        checkedTick=ticks;checkedDisplay=selected.entry().display();
+        return checkedAvailability=computeCraftable();
+    }
+    private boolean computeCraftable(){
         var contents=new net.minecraft.world.entity.player.StackedItemContents();
 
 
 
         for(int i=1;i<menu.slots.size();i++)contents.accountStack(menu.slots.get(i).getItem());
-        return selected.entry().canCraft(contents);
+        if(!selected.entry().canCraft(contents))return false;
+        var display=selected.entry().display();
+        if(display!=availabilityDisplay){
+            availabilityDisplay=display;
+            var slots=display instanceof ShapedCraftingRecipeDisplay shaped?shaped.ingredients():((ShapelessCraftingRecipeDisplay)display).ingredients();
+            var context=SlotDisplayContext.fromLevel(minecraft.level);
+            availabilityIngredients=slots.stream().filter(slot->!(slot instanceof SlotDisplay.Empty)).map(slot->slot.resolveForStacks(context)).toList();
+        }
+        var inventory=new ArrayList<ItemStack>();for(int i=1;i<menu.slots.size();i++)inventory.add(menu.slots.get(i).getItem());
+        return CraftingAvailability.canFill(availabilityIngredients,inventory);
     }
     private boolean space(){
         if(!live())return false;

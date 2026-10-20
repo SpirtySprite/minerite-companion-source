@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.42.0 — Stable
+
+- Correction en jeu des annonces AH rejetées à cause du marqueur temporaire `mf-gui`, en conservant les autres contrôles d’identité.
+- Vérification des variantes et quantités d’ingrédients avant de proposer le remplissage d’une recette.
+- Petits boutons lisibles et état du ping corrigé dans le navigateur de serveurs.
+- Suppression du rechargement de ressources lancé pendant la fermeture du client, après observation d’un crash natif FreeType.
+- Intégration des corrections de suivi, sauvegarde, pagination et mise à jour des bêtas précédentes.
+
 ## 1.42.0-beta.3
 
 - Correction des gains de minage fictifs lors de la fermeture d’un inventaire et des demandes de stockage périmées.

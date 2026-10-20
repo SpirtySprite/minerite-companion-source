@@ -2,6 +2,20 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.42.0",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "stable",
+      "title": "Première version stable",
+      "summary": "Cette version rassemble les corrections des bêtas et les correctifs issus des essais en jeu sur Minerite.",
+      "sections": [
+        {"title": "Hôtel des ventes", "items": ["Une annonce chargée depuis une autre page peut désormais ouvrir sa confirmation après actualisation. Le marqueur temporaire du menu ne change plus son identité.", "Le type d’objet, sa quantité, son vendeur, son prix et les autres métadonnées restent contrôlés avant l’ouverture de la confirmation."]},
+        {"title": "Fabrication et interfaces", "items": ["La disponibilité des recettes tient compte des variantes personnalisées, des quantités requises et des piles réparties dans l’inventaire.", "Les petits boutons du navigateur de serveurs restent lisibles et les pings terminés affichent leur résultat."]},
+        {"title": "Fiabilité", "items": ["Le jeu ne lance plus un nouveau rechargement de ressources pendant sa fermeture, afin d’éviter le conflit observé avec le chargement des polices.", "Cette version inclut les corrections des sauvegardes, des compteurs de minage, des stockages et des téléchargements des bêtas précédentes."]},
+        {"title": "Mises à jour", "items": ["Cette publication est proposée sur le canal stable. Le Mode développeur reste nécessaire pour recevoir les futures bêtas.", "L’installation d’une mise à jour demande votre accord et s’effectue après la fermeture du jeu, avec sauvegarde de l’ancienne version."]}
+      ]
+    },
+    {
       "version": "1.42.0-beta.3",
       "github": true,
       "date": "2026-10-20",
