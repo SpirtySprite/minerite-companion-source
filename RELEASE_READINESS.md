@@ -21,3 +21,18 @@ Avant de publier `v1.42.0`, vérifier dans une instance Fabric avec le JAR final
 - Mise à jour depuis une ancienne version : refus, acceptation, fermeture, sauvegarde et lancement suivant.
 
 Les tests locaux peuvent vérifier les données et le démarrage hors connexion. Les transactions réelles et les réponses spécifiques au serveur nécessitent une session Minerite ; elles ne sont pas présentées comme validées par les seuls tests unitaires.
+
+## Session réelle du 20 octobre 2026
+
+Profil Modrinth existant, Minecraft 26.2, Fabric et pack du serveur, fenêtre de 856 × 512 pixels :
+
+- Démarrage et connexion à `play.minerite.fr` réussis.
+- Inventaire personnalisé ouvert puis fermé avec E, sans plantage.
+- Appui sur Tab sans plantage ; le maintien de la touche et le contenu de la liste restent à vérifier.
+- Menu Échap, modules et réglages ouverts et fermés sans plantage.
+- Arrêt normal demandé et processus fermé.
+- Deux défauts du navigateur corrigés : texte minuscule sur les petits boutons et état « Vérification… » conservé après réception du ping. Après remplacement local du JAR et redémarrage, les libellés « Tous » et « Favoris » sont lisibles et Minerite affiche un ping de 16 ms. Les 24 programmes de vérification passent.
+
+La session rejoint un lobby avec inventaire vide. `/ah` et `/server` répondent « Vous n’avez pas la permission ». Les achats, la fabrication, les shulkers et la pioche en main ne sont donc pas validés par cette session. Aucune transaction n’a été effectuée.
+
+À traiter séparément : chevauchements du HUD à cette petite résolution ; ancien pack local « Kiru Pack for Minerite » déclarant les mêmes textures dans les atlas des blocs et des objets ; rejet Cosmetica d’une signature de texture d’un joueur. Ces observations ne permettent pas encore de déclarer la version stable.

@@ -45,11 +45,15 @@ public final class FrontButton extends Button {
         FrontTheme.surface(g,x,y,w,h,active?base:0xFF14171B);
         if(primary)UiTheme.rounded(g,x+10,y+h-1,w-20,1,UiTheme.alpha(0xFFB6BDC9,.25f+hover*.3f));
         int ink=!active?0xFF555D68:danger?FrontTheme.RED:FrontTheme.TEXT;
-        float scale=Math.min(1,(w-54f)/Math.max(1,FrontTheme.width(label,primary)));
-        int textWidth=Math.round(FrontTheme.width(label,primary)*scale),iconSize=h>=24?13:10;
-        int start=x+(w-textWidth-iconSize-8)/2;
-        UiTheme.icon(g,icon,start,y+(h-iconSize)/2,iconSize,primary?ink:FrontTheme.MUTED);
-        FrontTheme.text(g,label,start+iconSize+8,y+(h-Math.round(10*scale))/2,scale,ink,primary);
+        int iconSize=h>=24?13:10;
+        int naturalWidth=FrontTheme.width(label,primary);
+        boolean showIcon=w>=naturalWidth+iconSize+28;
+        int iconSpace=showIcon?iconSize+8:0;
+        float scale=Math.min(1,Math.max(1,w-16-iconSpace)/(float)Math.max(1,naturalWidth));
+        int textWidth=Math.round(naturalWidth*scale);
+        int start=x+(w-textWidth-iconSpace)/2;
+        if(showIcon)UiTheme.icon(g,icon,start,y+(h-iconSize)/2,iconSize,primary?ink:FrontTheme.MUTED);
+        FrontTheme.text(g,label,start+iconSpace,y+(h-Math.round(10*scale))/2,scale,ink,primary);
         if(isFocused())g.outline(x-2,y-2,w+4,h+4,0xFF818996);
     }
 }

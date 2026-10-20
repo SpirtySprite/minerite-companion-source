@@ -88,7 +88,7 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
         if(!pinged.add(data))return;data.setState(ServerData.State.PINGING);
         PINGS.execute(()->{
             if(closed)return;
-            try{getPinger().pingServer(data,()->minecraft.execute(()->net.minecraft.client.multiplayer.ServerList.saveSingleServer(data)),()->{},EventLoopGroupHolder.remote(minecraft.options.useNativeTransport()));}
+            try{getPinger().pingServer(data,()->minecraft.execute(()->net.minecraft.client.multiplayer.ServerList.saveSingleServer(data)),()->minecraft.execute(()->{if(!closed)data.setState(data.protocol==net.minecraft.SharedConstants.getCurrentVersion().protocolVersion()?ServerData.State.SUCCESSFUL:ServerData.State.INCOMPATIBLE);}),EventLoopGroupHolder.remote(minecraft.options.useNativeTransport()));}
             catch(Exception failure){minecraft.execute(()->{if(!closed){data.setState(ServerData.State.UNREACHABLE);data.motd=Component.literal("Serveur indisponible");}});}
             if(closed)getPinger().removeAll();
         });
