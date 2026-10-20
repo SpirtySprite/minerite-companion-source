@@ -36,7 +36,7 @@ public final class AutoUpdater {
             URI endpoint=URI.create("https://api.github.com/repos/"+UpdateRules.REPOSITORY+"/releases?per_page=20");
             try(var body=request(endpoint,false)){
                 byte[] data=body.readNBytes(1048577);if(data.length>1048576)throw new IOException("Release response too large");
-                candidate=UpdateRules.select(JsonParser.parseString(new String(data,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray(),current(),settings().previewVersions||current().contains("-"));
+                candidate=UpdateRules.select(JsonParser.parseString(new String(data,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray(),current(),settings().developerMode);
             }
             state=candidate==null?State.CURRENT:State.AVAILABLE;
         }catch(Exception failure){fail(failure);}});
@@ -46,6 +46,7 @@ public final class AutoUpdater {
         if(mc.gui.screen() instanceof TitleScreen parent&&mc.gui.overlay()==null){shown=true;mc.gui.setScreen(new UpdateScreen(parent));}
     }
     public static void later(){shown=true;}
+    public static void channelChanged(){shown=false;check();}
     public static synchronized void accept(){
         if(state!=State.AVAILABLE||candidate==null)return;
         var approved=candidate;state=State.DOWNLOADING;received=0;shown=true;

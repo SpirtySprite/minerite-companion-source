@@ -73,6 +73,7 @@ def checks = [
     'kiru.swing.ui.UiChecks',
     'kiru.swing.ui.ShulkerPreviewChecks',
     'kiru.swing.update.UpdateChecks',
+    'kiru.swing.update.PatchNotesChecks',
     'kiru.swing.menus.InventoryButtonChecks',
     'kiru.swing.ui.MotionChecks',
     'kiru.swing.ui.VisualPolishChecks',
@@ -96,4 +97,40 @@ tasks.named('check') {
 
 tasks.named('test') {
     failOnNoDiscoveredTests = false
+}
+
+tasks.register('writeReleaseNotes') {
+    def source = file('assets/kiru/patch-notes.json')
+    def output = layout.buildDirectory.file('release-notes.md')
+    inputs.file(source)
+    inputs.property('releaseVersion', providers.gradleProperty('notesVersion').orElse(project.version.toString()))
+    outputs.file(output)
+    doLast {
+        def releaseVersion = providers.gradleProperty('notesVersion').getOrElse(project.version.toString())
+        def release = new JsonSlurper().parse(source).releases.find { it.version == releaseVersion }
+        if (release == null) throw new GradleException("Missing patch notes for ${releaseVersion}")
+        def beta = releaseVersion.contains('-')
+        if ((release.channel == 'beta') != beta) throw new GradleException('Release channel does not match version')
+        def text = "# ${release.title}\n\n**${release.version} · ${beta ? 'Bêta' : 'Stable'} · ${release.date}**\n\n${release.summary}\n"
+        release.sections.each { section ->
+            text += "\n## ${section.title}\n\n"
+            section.items.each { item -> text += "- ${item}\n" }
+        }
+        text += '\n[Journal des versions](https://spirtysprite.github.io/minerite-companion/) · Minecraft 26.2 · Fabric · Java 25\n'
+        output.get().asFile.parentFile.mkdirs()
+        output.get().asFile.setText(text, 'UTF-8')
+    }
+}
+
+tasks.register('preparePatchNotesSite', Copy) {
+    into layout.buildDirectory.dir('patch-notes-site')
+    from('docs')
+    from('assets/kiru/patch-notes.json')
+    from('assets/kiru/font') { include '*.ttf'; into 'fonts' }
+    from('assets/kiru/textures/ui/minerite.png')
+    from('third-party/noto-sans/OFL.txt')
+}
+
+tasks.named('build') {
+    dependsOn 'writeReleaseNotes', 'preparePatchNotesSite'
 }

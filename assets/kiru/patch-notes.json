@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "1.42.0-beta.1",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "beta",
+      "title": "Des mises à jour à votre rythme",
+      "summary": "Choisissez les versions proposées par le Companion et retrouvez les nouveautés dans un journal de versions commun au client et au site.",
+      "sections": [
+        {"title": "Canaux de mise à jour", "items": ["Le Mode développeur est désactivé par défaut : seules les versions stables sont proposées.", "Activez le Mode développeur pour recevoir également les versions bêta.", "Chaque mise à jour demande votre accord avant le téléchargement et s’installe après la fermeture du jeu."]},
+        {"title": "Un vrai journal de versions", "items": ["Une nouvelle page dans le Companion présente les nouveautés, améliorations et correctifs de chaque version.", "Filtrez les versions stables et bêta, parcourez l’historique et consultez les notes depuis la fenêtre de mise à jour.", "Le site public et les notes publiées sur GitHub utilisent la même source."]},
+        {"title": "Installation vérifiée", "items": ["Le fichier téléchargé est vérifié par SHA-256 et ses dépendances Java et Fabric sont contrôlées.", "L’installateur attend la fermeture du processus Minecraft, conserve une sauvegarde et ne remplace pas une installation modifiée entre-temps."]}
+      ]
+    },
+    {
+      "version": "1.41.0-rc.1",
+      "github": true,
+      "date": "2026-10-20",
+      "channel": "beta",
+      "title": "Le Companion arrive sur GitHub",
+      "summary": "Le code source est désormais public, avec une compilation Gradle et un système de mise à jour soumis à votre confirmation.",
+      "sections": [
+        {"title": "Code source", "items": ["Publication des sources Java, ressources et tests dans un dépôt dédié.", "Les outils Python, installateurs locaux, journaux et fichiers générés restent hors du dépôt."]},
+        {"title": "Mises à jour", "items": ["Une fenêtre propose de télécharger une nouvelle version ou de remettre la mise à jour à plus tard.", "Après acceptation, un installateur Java séparé attend la fermeture du jeu avant de remplacer le mod.", "Les réglages sont conservés et l’ancienne version est sauvegardée."]}
+      ]
+    },
+    {
+      "version": "1.40.0-rc.1",
+      "date": "2026-10-19",
+      "channel": "beta",
+      "title": "Inspectez vos shulkers avec Maj",
+      "summary": "Un aperçu interactif de 27 cases permet de consulter le contenu d’une shulker sans ouvrir un autre menu.",
+      "sections": [
+        {"title": "Aperçu interactif", "items": ["Maintenez Maj sur une shulker : le pointeur entre dans son aperçu.", "Survolez un objet pour consulter son nom et ses informations d’origine.", "Relâchez Maj pour fermer l’aperçu et retrouver la position initiale du pointeur."]},
+        {"title": "Comportement", "items": ["Le menu sous-jacent ne reçoit plus les clics, déplacements, défilements et saisies pendant l’aperçu.", "Les cases vides, quantités, modèles et glyphes sont conservés. Le contenu non transmis par le serveur est signalé."]}
+      ]
+    },
+    {
+      "version": "1.39.0-rc.2",
+      "date": "2026-10-19",
+      "channel": "beta",
+      "title": "Mieux retrouver les annonces de l’AH",
+      "summary": "La validation des annonces prend en compte les changements de position après actualisation.",
+      "sections": [
+        {"title": "Hôtel des ventes", "items": ["Une annonce est recherchée dans toute la page reçue au lieu de dépendre uniquement de sa case précédente.", "Les mises à jour de cases individuelles actualisent également le cache.", "Le prix, le vendeur, la quantité et les composants restent vérifiés avant l’ouverture de la confirmation serveur."]}
+      ]
+    },
+    {
+      "version": "1.39.0-rc.1",
+      "date": "2026-10-19",
+      "channel": "beta",
+      "title": "Vos commandes, à portée de clic",
+      "summary": "Placez vos propres boutons autour de l’inventaire et personnalisez leur apparence et leur action.",
+      "sections": [
+        {"title": "Boutons d’inventaire", "items": ["Déplacez les boutons à la souris et configurez une commande avec ses arguments.", "Choisissez une icône, un thème, un style, une couleur et une taille pour chaque bouton.", "Les profils conservent des configurations séparées. Les objets personnalisés de votre inventaire peuvent servir d’icônes."]}
+      ]
+    },
+    {
+      "version": "1.38.0-rc.1",
+      "date": "2026-10-19",
+      "channel": "beta",
+      "title": "Une interface qui vous ressemble",
+      "summary": "L’atelier d’apparence sépare les palettes, les dispositions et les styles de surface.",
+      "sections": [
+        {"title": "Apparence", "items": ["Dix thèmes de couleurs, huit dispositions du hub et sept styles de cartes.", "Un style de HUD transparent avec texte seul, sans fonds ni barres décoratives.", "Chaque panneau et chaque carte de module peuvent remplacer le style global."]}
+      ]
+    }
+  ]
+}

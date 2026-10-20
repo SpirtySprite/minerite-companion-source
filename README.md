@@ -16,7 +16,11 @@ Au lancement, le mod vérifie les versions publiées sur ce dépôt. Si une vers
 
 Après acceptation, le téléchargement se fait en arrière-plan. Le fichier est vérifié par SHA-256 ; un installateur Java séparé attend ensuite la fermeture de Minecraft. Il sauvegarde l’ancien mod, installe la nouvelle version et conserve la configuration. La nouvelle version sera chargée au prochain lancement. Le mod en cours d’utilisation n’est jamais remplacé à chaud.
 
-La vérification au lancement peut être désactivée dans **Réglages → Aide et raccourcis**. Les versions stables restent sur le canal stable ; les versions de test peuvent recevoir les versions de test suivantes. Les installations de développement ne sont pas modifiées.
+La vérification au lancement peut être désactivée dans **Réglages → Aide et raccourcis**. Le **Mode développeur**, désactivé par défaut, ajoute les versions bêta aux mises à jour proposées. Sans ce mode, seules les versions stables sont proposées, même si une bêta est déjà installée. Les installations de développement ne sont pas modifiées.
+
+## Notes de version
+
+Consultez le [journal des versions](https://spirtysprite.github.io/minerite-companion/) ou ouvrez **Réglages → Aide et raccourcis → Notes de version** dans le client. Le site, le client et les notes GitHub partagent le fichier `assets/kiru/patch-notes.json`. Ajoutez-y les nouveautés, améliorations et correctifs avant de publier une version.
 
 ## Compilation
 
@@ -36,7 +40,7 @@ Le mod compilé se trouve dans `build/libs/`. Le dépôt contient les sources Ja
 
 ## Publier une mise à jour
 
-Modifiez `version` dans `fabric.mod.json`, validez les changements, puis poussez une étiquette `v<version>`. Le workflow vérifie le projet et publie le JAR dans une version GitHub. Utilisez par exemple `v1.41.0-rc.2` pour une version de test. L’updater ne propose que les fichiers du dépôt officiel correspondant à Minecraft 26.2, avec une empreinte SHA-256 fournie par GitHub.
+Modifiez `version` dans `fabric.mod.json`, ajoutez ses notes dans `assets/kiru/patch-notes.json`, validez les changements, puis poussez une étiquette `v<version>`. Le workflow vérifie le projet, publie le JAR et déploie le journal des versions. Une version comme `v1.42.0` est stable ; `v1.42.0-beta.1` est une bêta publiée comme préversion GitHub. Le canal déclaré dans les notes doit correspondre au numéro de version. L’updater ne propose que les fichiers du dépôt officiel correspondant à Minecraft 26.2, avec une empreinte SHA-256 fournie par GitHub.
 
 ## Ressources et dépendances
 

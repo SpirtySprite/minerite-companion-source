@@ -24,6 +24,12 @@ jobs:
         with:
           name: minerite-companion
           path: build/libs/*.jar
+      - uses: actions/configure-pages@v5
+        if: github.event_name == 'push'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
+        with:
+          path: build/patch-notes-site
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -34,7 +40,23 @@ jobs:
           FILE="build/libs/minerite-companion-$VERSION+26.2.jar"
           sha256sum "$FILE" > build/libs/SHA256SUMS.txt
           if [[ "$VERSION" == *-* ]]; then
-            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION" --generate-notes --prerelease
+            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION · Bêta" --notes-file build/release-notes.md --prerelease
           else
-            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$FILE" build/libs/SHA256SUMS.txt --verify-tag --title "Minerite Companion $VERSION · Stable" --notes-file build/release-notes.md
           fi
+  pages:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

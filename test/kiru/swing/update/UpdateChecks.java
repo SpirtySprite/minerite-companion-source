@@ -13,6 +13,7 @@ public final class UpdateChecks {
         for(String version:List.of("../bad","1.0","v1.0.0","1.0.0/evil","01.2.3"))require(!UpdateRules.version(version),"Unsafe version accepted");
         String hash="a".repeat(64);var releases=new JsonArray();releases.add(release("1.42.0-rc.1",hash));releases.add(release("1.41.0",hash));
         require(UpdateRules.select(releases,"1.40.0",false).version().equals("1.41.0"),"Stable users received prerelease");
+        require(UpdateRules.select(releases,"1.40.0-rc.1",false).version().equals("1.41.0"),"Beta installation bypassed disabled Developer mode");
         require(UpdateRules.select(releases,"1.40.0-rc.1",true).version().equals("1.42.0-rc.1"),"Preview channel ignored");
         require(UpdateRules.select(releases,"1.42.0",true)==null,"Updater allowed downgrade");
         var bad=release("1.43.0",hash);bad.getAsJsonArray("assets").get(0).getAsJsonObject().addProperty("browser_download_url","https://example.com/evil.jar");

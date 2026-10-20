@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.42.0-beta.1
+
+- Mode développeur désactivé par défaut ; son activation ajoute les mises à jour bêta.
+- Canaux stable et bêta dans les publications GitHub.
+- Journal des versions dans le client et sur GitHub Pages, avec filtres et historique.
+- Source commune pour les notes du client, du site et des publications GitHub.
+
 ## 1.41.0-rc.1
 
 - Dépôt public avec sources Java, ressources et compilation Gradle.
