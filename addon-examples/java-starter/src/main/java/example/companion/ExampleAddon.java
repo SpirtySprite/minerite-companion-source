@@ -6,12 +6,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 public final class ExampleAddon implements CompanionAddon {
     @Override public void initialize(CompanionApi api) {
-        var module = api.register(new CompanionApi.Definition("mining-notes", "Carnet Java", "HUD et écran créés par une extension Java", new ItemStack(Items.WRITABLE_BOOK), true));
+        var module = api.register(CompanionApi.Definition.item("mining-notes", "Carnet Java", "HUD et écran créés par une extension Java", "minecraft:writable_book", true));
         var visible = module.toggle("visible", "Afficher le HUD", "Compteur local de blocs observés par Companion", true);
         var x = module.number("position-x", "Position horizontale", "Coordonnées de l’interface", 240, 0, 1920);
         var y = module.number("position-y", "Position verticale", "Coordonnées de l’interface", 100, 0, 1080);

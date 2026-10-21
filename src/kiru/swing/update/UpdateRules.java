@@ -7,9 +7,10 @@ import java.util.*;
 
 public final class UpdateRules {
     public static final String REPOSITORY="SpirtySprite/minerite-companion";
-    public static final String MOD_ID="kiru_pickaxe_swing",MINECRAFT=kiru.swing.MinecraftTarget.VERSION;
+    public static final String MOD_ID="minerite_companion",LEGACY_MOD_ID="kiru_pickaxe_swing",MINECRAFT=kiru.swing.MinecraftTarget.VERSION;
     public static final long MAX_SIZE=64L*1024*1024;
     public record Candidate(String version,URI url,String sha256,long size){}
+    public static boolean companionId(String id){return MOD_ID.equals(id)||LEGACY_MOD_ID.equals(id);}
     public static String releasePath(boolean previews){return previews?"/releases?per_page=20":"/releases/latest";}
     public static boolean version(String value){return value!=null&&value.matches("(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?");}
     public static int compare(String a,String b){

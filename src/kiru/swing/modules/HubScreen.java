@@ -17,9 +17,9 @@ import net.minecraft.world.item.ItemStack;
 
 
 public final class HubScreen extends Screen {
-    private record Module(String id, String name, String description, String category, ItemStack icon,
+    private record Module(String id, String name, String description, String category, java.util.function.Supplier<ItemStack> icon,
             String stateLabel, BooleanSupplier enabled, Runnable toggle, Runnable editor) {
-        Module(String id,String name,String description,String category,Item icon,String stateLabel,BooleanSupplier enabled,Runnable toggle,Runnable editor){this(id,name,description,category,new ItemStack(icon),stateLabel,enabled,toggle,editor);}
+        Module(String id,String name,String description,String category,Item icon,String stateLabel,BooleanSupplier enabled,Runnable toggle,Runnable editor){this(id,name,description,category,()->new ItemStack(icon),stateLabel,enabled,toggle,editor);}
         Module{var configured=enabled;enabled=()->RemoteModules.allowed(id)&&configured.getAsBoolean();var configuredToggle=toggle;toggle=()->{if(RemoteModules.allowed(id))configuredToggle.run();};var configuredEditor=editor;editor=()->{if(RemoteModules.allowed(id))configuredEditor.run();};name=kiru.swing.i18n.FrenchUI.text(name);description=kiru.swing.i18n.FrenchUI.text(description);stateLabel=kiru.swing.i18n.FrenchUI.text(stateLabel);category=ModuleCatalog.category(id);var view=kiru.swing.ui.UiOptions.current.module(id);if(!view.alias.isBlank())name=view.alias;}
     }
     private static final String[] CATEGORIES = ModuleCatalog.CATEGORIES;
@@ -105,8 +105,8 @@ public final class HubScreen extends Screen {
                 "Show session HUD", () -> HudLayout.settings.session.visible,
                 () -> { HudLayout.settings.session.visible = !HudLayout.settings.session.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new StatsScreen())),
             new Module("objectives", "Evolution objectives", "Live objectives from your pickaxe", "Mining", Items.EXPERIENCE_BOTTLE,
-                "Show objectives HUD", () -> HudLayout.settings.objectives.visible && kiru.swing.KiruSwing.objectivesEnabled(),
-                () -> { boolean show = !(HudLayout.settings.objectives.visible && kiru.swing.KiruSwing.objectivesEnabled()); HudLayout.settings.objectives.visible = show; kiru.swing.KiruSwing.setObjectivesEnabled(show); HudLayout.save(); },
+                "Show objectives HUD", () -> HudLayout.settings.objectives.visible && kiru.swing.MineriteCompanion.objectivesEnabled(),
+                () -> { boolean show = !(HudLayout.settings.objectives.visible && kiru.swing.MineriteCompanion.objectivesEnabled()); HudLayout.settings.objectives.visible = show; kiru.swing.MineriteCompanion.setObjectivesEnabled(show); HudLayout.save(); },
                 () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(HudLayout.Widget.OBJECTIVES))),
             new Module("alerts", "Ore alerts", "Titles for newly exposed ores", "Mining", Items.DIAMOND,
                 "Ore alerts enabled", kiru.swing.alerts.OreAlerts::enabled, kiru.swing.alerts.OreAlerts::toggleEnabled,
@@ -135,7 +135,7 @@ public final class HubScreen extends Screen {
         );
         var combined=new ArrayList<>(modules);
         for(var extension:kiru.swing.addons.AddonManager.modules())combined.add(new Module(kiru.swing.addons.AddonManager.moduleId(extension),extension.name,extension.description,"Extensions",Items.PAPER,"Module d’extension",extension::active,()->extension.enabled(!extension.enabled),()->kiru.swing.addons.AddonsScreen.details(this,extension.owner().manifest.id())));
-        for(var extension:kiru.swing.addons.JavaAddons.modules())combined.add(new Module(extension.id(),extension.definition.name(),extension.definition.description(),"Extensions",extension.definition.icon().isEmpty()?new ItemStack(Items.PAPER):extension.definition.icon().copy(),"Module Java",extension::active,()->extension.enabled(!extension.enabled()),()->kiru.swing.addons.JavaAddonScreen.open(this,extension.owner.id)));
+        for(var extension:kiru.swing.addons.JavaAddons.modules())combined.add(new Module(extension.id(),extension.definition.name(),extension.definition.description(),"Extensions",extension::icon,"Module Java",extension::active,()->extension.enabled(!extension.enabled()),()->kiru.swing.addons.JavaAddonScreen.open(this,extension.owner.id)));
         modules=combined;
         modules=modules.stream().sorted(java.util.Comparator.<Module>comparingInt(m->kiru.swing.ui.UiOptions.current.module(m.id()).favourite?0:1).thenComparingInt(m->ModuleCatalog.ORDER.contains(m.id())?ModuleCatalog.ORDER.indexOf(m.id()):Integer.MAX_VALUE)).toList();
         var l = layout;
@@ -262,7 +262,7 @@ public final class HubScreen extends Screen {
         }
         if (l.split() || compactDetail) {
             var module = selected(); int x = detailX(), w = detailWidth(), y = l.y() + (l.split() ? 56 : 72);
-            if(minecraft.level!=null)g.item(module.icon(), x, y);else UiTheme.icon(g,"hud",x,y,16,UiTheme.MUTED);
+            if(minecraft.level!=null)g.item(module.icon().get(), x, y);else UiTheme.icon(g,"hud",x,y,16,UiTheme.MUTED);
             UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.name(), (int) ((w - 23) / .9)), x + 23, y + 1, .9f, UiTheme.TEXT);
             UiTheme.label(g,module.category(),x+23,y+13,w-23,.75f,UiTheme.MUTED,false);
             if (l.split()) { UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.description(), (int) (w / .75)), x, y + 33, .75f, UiTheme.MUTED); }
@@ -311,7 +311,7 @@ public final class HubScreen extends Screen {
             if(selection>.001f)UiTheme.rounded(g,x+1,y+15+Math.round((1-selection)*(h-30)/2),2,Math.max(1,Math.round((h-30)*selection)),UiTheme.alpha(accent,selection));
             boolean icon=preferences.icons&&view.icon;
             boolean gallery=preferences.layout==kiru.swing.ui.UiOptions.Layout.GALLERY;
-            if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);if(minecraft.level==null)UiTheme.icon(g,module.category().equals("Minage")?"pickaxe":"hud",ix,iy,size,UiTheme.MUTED);else{g.pose().pushMatrix();try{g.pose().translate(ix,iy);g.pose().scale(size/16f,size/16f);g.item(module.icon(),0,0);}finally{g.pose().popMatrix();}}}
+            if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);if(minecraft.level==null)UiTheme.icon(g,module.category().equals("Minage")?"pickaxe":"hud",ix,iy,size,UiTheme.MUTED);else{g.pose().pushMatrix();try{g.pose().translate(ix,iy);g.pose().scale(size/16f,size/16f);g.item(module.icon().get(),0,0);}finally{g.pose().popMatrix();}}}
             int textX=x+(icon?42:12);
             UiTheme.label(g,module.name(),gallery?x+12:textX,y+(gallery?58:12),gallery?w-24:w-(icon?75:45),1,UiTheme.TEXT,true);
             if(!RemoteModules.allowed(module.id())||preferences.descriptions&&view.description)UiTheme.label(g,RemoteModules.allowed(module.id())?module.description():"Désactivé par l’administrateur",x+12,y+(gallery?83:h<64?36:44),w-24,.85f,UiTheme.MUTED,false);

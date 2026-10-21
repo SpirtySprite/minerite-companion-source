@@ -1,18 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "kiru_pickaxe_swing",
-  "version": "1.46.0-major-beta.2",
+  "id": "minerite_companion",
+  "provides": ["kiru_pickaxe_swing"],
+  "version": "1.46.0-major-beta.3",
   "name": "Minerite Companion",
   "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisées et atelier de pioches.",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "kiru.swing.KiruSwing"
+      "kiru.swing.MineriteCompanion"
     ]
   },
   "mixins": [
     {
-      "config": "kiru-swing.mixins.json",
+      "config": "minerite-companion.mixins.json",
       "environment": "client"
     }
   ],

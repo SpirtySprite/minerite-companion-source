@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 
 public interface CompanionApi {
     int VERSION = 1;
+    String MOD_ID = "minerite_companion";
     String ENTRYPOINT = "minerite-companion";
     int apiVersion();
     String addonId();
@@ -31,7 +32,10 @@ public interface CompanionApi {
     enum SettingType { BOOLEAN, NUMBER, TEXT }
     enum HudWidget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE }
 
-    record Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault) {}
+    record Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault, String iconItem) {
+        public Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault) { this(id,name,description,icon,enabledByDefault,null); }
+        public static Definition item(String id, String name, String description, String iconItem, boolean enabledByDefault) { return new Definition(id,name,description,ItemStack.EMPTY,enabledByDefault,java.util.Objects.requireNonNull(iconItem)); }
+    }
     record HudFrame(GuiGraphicsExtractor graphics, int width, int height) {}
     record Appearance(String theme, String layout, String cardStyle, String accent) {}
     record Colors(int text, int muted, int accent, int border) {}

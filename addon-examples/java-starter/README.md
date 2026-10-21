@@ -1,6 +1,6 @@
 # Extension Java pour Minerite Companion
 
-Projet de départ pour l’API Java v1 en préparation avec Companion 1.46.0-major-beta.2. Il ne fonctionne pas avec la version stable 1.45.0. Le code source privé du Companion n’est pas nécessaire.
+Projet de départ pour l’API Java v1 en préparation avec Companion 1.46.0-major-beta.3. Il ne fonctionne pas avec la version stable 1.45.0. Le code source privé du Companion n’est pas nécessaire.
 
 1. Installez un JDK 25.
 2. Téléchargez le SDK Java correspondant à votre version de Minecraft depuis https://plugins.voidwake.fr/minerite-companion/java-api et placez le JAR dans `libs/`.
@@ -38,3 +38,13 @@ L’API expose uniquement les contrôles de vos propres modules. Un identifiant 
 Les thèmes et dispositions HUD restent autorisés. `module.hudLayout(Map<HudWidget,HudPlacement>)` applique des positions normalisées et une échelle aux panneaux existants, sans changer leur visibilité, leurs données ou leur comportement. L’API copie votre carte, conserve les réglages personnels et retire les remplacements à la désactivation. `api.ui().hudLayout()` retourne une copie non modifiable des positions effectives. Les panneaux automatiques sont absents. Le dernier module actif enregistré gagne en cas de conflit. L’éditeur HUD continue à modifier la disposition personnelle, sans les remplacements temporaires. Le projet propose un réglage de démonstration désactivé par défaut.
 
 L’API publique se trouve dans `fr.minerite.companion.api`. N’utilisez pas les classes privées `kiru.swing.*`, la réflexion ou des mixins pour modifier le comportement des modules existants. Un JAR Java n’est pas isolé : cette règle est vérifiée lors de la revue d’une extension proposée, elle ne constitue pas une protection technique contre du code natif arbitraire.
+
+
+## Identifiant Fabric
+
+La dépendance officielle du client est `minerite_companion` (`CompanionApi.MOD_ID`). Le client fournit l’ancien identifiant uniquement comme alias pour les anciennes extensions. Les anciens JAR du Companion doivent être remplacés manuellement une première fois lors de cette migration ; ne conservez pas les deux versions dans `mods/`. Les fichiers de réglages historiques restent lus et conservés.
+
+
+## Icônes avant la connexion
+
+Utilisez `CompanionApi.Definition.item(..., "minecraft:writable_book", ...)` pour déclarer une icône sans créer de pile au démarrage. Les composants des objets ne sont pas encore liés à ce moment-là dans Minecraft 26.2/26.3. La pile est construite uniquement lors du rendu en jeu. L’ancien constructeur avec ItemStack reste disponible pour la compatibilité binaire, mais votre code ne doit pas créer de pile personnalisée avant le chargement des données du monde.

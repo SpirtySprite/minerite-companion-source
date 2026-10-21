@@ -31,7 +31,7 @@ public final class FrontTheme {
     }
     public static void surface(GuiGraphicsExtractor g,int x,int y,int w,int h,int fill){UiTheme.rounded(g,x,y,w,h,UiTheme.alpha(fill,(float)kiru.swing.ui.UiOptions.current.opacity));}
     public static void logo(GuiGraphicsExtractor g,int x,int y,int size){g.blit(RenderPipelines.GUI_TEXTURED,LOGO,x,y,0,0,size,size,64,64,64,64);}
-    public static String version(){return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kiru_pickaxe_swing").map(m->m.getMetadata().getVersion().getFriendlyString()).orElse("");}
+    public static String version(){return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(kiru.swing.update.UpdateRules.MOD_ID).map(m->m.getMetadata().getVersion().getFriendlyString()).orElse("");}
     public static void masthead(GuiGraphicsExtractor g,int x,int y,int width,String section){
         logo(g,x,y,24);text(g,"MINERITE",x+34,y+1,.85f,TEXT,true);text(g,"COMPANION",x+34,y+14,.55f,MUTED,false);
         int tw=(int)(FrontTheme.width(section,false)*.65);text(g,section,x+width-tw,y+8,.65f,MUTED,false);

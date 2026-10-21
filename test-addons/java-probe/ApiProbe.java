@@ -10,6 +10,11 @@ public final class ApiProbe implements CompanionAddon {
     @Override public void initialize(CompanionApi api){
         check(api.apiVersion()==1,"API version");
         check(api.addonId().equals("companion_api_probe"),"Fabric-owned identity");
+        var metadata=net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(CompanionApi.MOD_ID).orElseThrow().getMetadata();
+        check(metadata.getId().equals("minerite_companion")&&metadata.getName().equals("Minerite Companion"),"Canonical Companion identity");
+        check(metadata.getProvides().contains("kiru_pickaxe_swing"),"Legacy add-on dependency alias");
+        var itemModule=api.register(CompanionApi.Definition.item("safe-icon","Icon probe","Register an item icon before world data exists","minecraft:writable_book",false));
+        check(itemModule.id().endsWith(":safe-icon"),"Lazy item icon registration");
         var localSession=api.register(new CompanionApi.Definition("session","Local session","Own namespace",ItemStack.EMPTY,false));
         check(localSession.id().equals("java:companion_api_probe:session"),"Built-in names stay in the add-on namespace");
         try{api.register(new CompanionApi.Definition("java:another:session","Invalid","Foreign namespace",ItemStack.EMPTY,false));throw new AssertionError("Foreign module identifier accepted");}catch(IllegalArgumentException expected){}
@@ -41,6 +46,8 @@ public final class ApiProbe implements CompanionAddon {
             if(phase[0]<0)return;
             try{
                 int step=++phase[0];
+                if(step==30){var hub=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.modules.HubScreen").getConstructor().newInstance();module.enabled(true);module.openScreen(()->hub);}
+                if(step==40)module.enabled(false);
                 if(step==4){
                     check(placement.equals(api.ui().hudLayout().get(CompanionApi.HudWidget.FPS)),"Layout overlay and copied input");
                     check(module.active()&&enabled[0]==1,"Activation");check(timer[0]>0&&events[0]>0,"Managed callbacks");

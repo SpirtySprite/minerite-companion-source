@@ -150,7 +150,8 @@ public final class JavaAddons {
             if (!registering) throw new IllegalStateException("Register modules inside initialize");
             if (!AddonManifest.identifier(definition.id()) || definition.name() == null || definition.name().isBlank() || definition.name().length() > 100 || definition.description() == null || definition.description().length() > 512) throw new IllegalArgumentException("Invalid module definition");
             if (modules.size() >= 64 || modules.stream().anyMatch(module -> module.definition.id().equals(definition.id()))) throw new IllegalArgumentException("Duplicate module or module limit reached");
-            var module = new NativeModule(this, new Definition(definition.id(), definition.name(), definition.description(), definition.icon() == null ? net.minecraft.world.item.ItemStack.EMPTY : definition.icon().copy(), definition.enabledByDefault()));
+            if(definition.iconItem()!=null&&!net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.Identifier.parse(definition.iconItem())))throw new IllegalArgumentException("Unknown icon item: "+definition.iconItem());
+            var module = new NativeModule(this, new Definition(definition.id(), definition.name(), definition.description(), definition.icon() == null ? net.minecraft.world.item.ItemStack.EMPTY : definition.icon().copy(), definition.enabledByDefault(), definition.iconItem()));
             modules.add(module); registered=contexts.stream().flatMap(context -> context.modules.stream()).toList(); changed(); return module;
         }
         public void execute(Runnable callback) {
@@ -190,6 +191,10 @@ public final class JavaAddons {
             enabled = saved.has("enabled") && saved.get("enabled").isJsonPrimitive() && saved.getAsJsonPrimitive("enabled").isBoolean() ? saved.get("enabled").getAsBoolean() : definition.enabledByDefault();
         }
         public String id() { return "java:" + owner.id + ":" + definition.id(); }
+        public net.minecraft.world.item.ItemStack icon() {
+            if(!definition.icon().isEmpty())return definition.icon();
+            return new net.minecraft.world.item.ItemStack(definition.iconItem()==null?net.minecraft.world.item.Items.PAPER:net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(definition.iconItem())));
+        }
         public boolean enabled() { return enabled; }
         public boolean active() { return active && enabled && !stopping && owner.error.isEmpty() && error.isEmpty() && AddonManager.allowed(); }
         public String status() { return !AddonManager.allowed() ? kiru.swing.modules.RemoteModules.reason("addons") : !owner.error.isEmpty() ? owner.error : !error.isEmpty() ? error : active() ? "Actif" : "Désactivé"; }

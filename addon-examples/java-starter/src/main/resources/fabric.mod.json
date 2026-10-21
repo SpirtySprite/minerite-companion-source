@@ -12,6 +12,6 @@
     "fabricloader": ">=0.19.5",
     "minecraft": "${minecraft}",
     "java": ">=25",
-    "kiru_pickaxe_swing": ">=${companionApi}"
+    "minerite_companion": ">=${companionApi}"
   }
 }

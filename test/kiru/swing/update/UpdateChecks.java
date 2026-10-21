@@ -9,6 +9,7 @@ import java.util.jar.*;
 
 public final class UpdateChecks {
     public static void main(String[] args)throws Exception{
+        require(UpdateRules.MOD_ID.equals("minerite_companion")&&UpdateRules.companionId("minerite_companion")&&UpdateRules.companionId("kiru_pickaxe_swing")&&!UpdateRules.companionId("another_mod"),"Mod identity migration failed");
         if(UpdateRules.preview("1.46.0-major-stable")||!UpdateRules.preview("1.46.0-major-beta.1")||UpdateRules.compare("1.46.0-major-stable","1.46.0-major-beta.2")<=0||UpdateRules.compare("1.46.0-minor-stable","1.46.0")!=0)throw new AssertionError("Named release ordering failed");
 
         require(UpdateRules.releasePath(false).equals("/releases/latest")&&UpdateRules.releasePath(true).contains("/releases?"),"Stable discovery can be hidden by a long series of beta releases");
@@ -31,7 +32,7 @@ public final class UpdateChecks {
         try{
             Path mods=Files.createDirectories(root.resolve("mods")),config=Files.createDirectories(root.resolve("updates"));
             Path old=mods.resolve("current.jar"),staged=config.resolve("download.jar"),plan=config.resolve("pending.properties");
-            jar(old,"1.40.0");jar(staged,"1.41.0");
+            jar(old,"1.40.0",UpdateRules.LEGACY_MOD_ID);jar(staged,"1.41.0");
             Path preferences=root.resolve("preferences.json");Files.writeString(preferences,"keep this configuration");
             writePlan(plan,old,staged,"1.41.0");
             byte[] original=Files.readAllBytes(old);String good=UpdateInstaller.hash(staged);
@@ -53,13 +54,16 @@ public final class UpdateChecks {
             Thread.sleep(300);require(Files.exists(old)&&Files.exists(plan),"Installer replaced mod before game process exited");
             waiter.waitFor();require(installer.waitFor(10,java.util.concurrent.TimeUnit.SECONDS)&&Files.exists(target)&&!Files.exists(old),"Standalone installer did not update after process exit");
             Path incompatible=config.resolve("incompatible.jar");jar(incompatible,"1.99.0");expectFailure(()->UpdateInstaller.validate(incompatible,UpdateInstaller.hash(incompatible),Files.size(incompatible),"1.41.0"));
+            jar(incompatible,"1.99.0",UpdateRules.LEGACY_MOD_ID);UpdateInstaller.validate(incompatible,UpdateInstaller.hash(incompatible),Files.size(incompatible),"1.99.0");
+            jar(incompatible,"1.99.0","unrelated_mod");expectFailure(()->UpdateInstaller.validate(incompatible,UpdateInstaller.hash(incompatible),Files.size(incompatible),"1.99.0"));
         }finally{try(var files=Files.walk(root)){for(var path:files.sorted(Comparator.reverseOrder()).toList()){if(!path.startsWith(root))throw new AssertionError("Invalid test cleanup");Files.deleteIfExists(path);}}}
         System.out.println("UPDATE_CHECKS_PASSED version/channel selection, trusted URLs, corrupt downloads, compatibility, rollback guards, backups, preserved configuration and standalone post-exit installation");
     }
     private static JsonObject release(String version,String hash){
         var r=new JsonObject();r.addProperty("draft",false);r.addProperty("prerelease",version.contains("-"));r.addProperty("tag_name","v"+version);var a=new JsonObject();a.addProperty("name",UpdateRules.filename(version));a.addProperty("size",1024);a.addProperty("digest","sha256:"+hash);a.addProperty("browser_download_url","https://github.com/"+UpdateRules.REPOSITORY+"/releases/download/v"+version+"/"+UpdateRules.filename(version));var assets=new JsonArray();assets.add(a);r.add("assets",assets);return r;
     }
-    private static void jar(Path file,String version)throws IOException{try(var out=new JarOutputStream(Files.newOutputStream(file))){out.putNextEntry(new JarEntry("fabric.mod.json"));out.write(("{\"id\":\"kiru_pickaxe_swing\",\"version\":\""+version+"\",\"depends\":{\"minecraft\":\""+UpdateRules.MINECRAFT+"\"}}").getBytes(StandardCharsets.UTF_8));out.closeEntry();out.putNextEntry(new JarEntry("kiru/swing/KiruSwing.class"));out.write(new byte[]{1,2,3});out.closeEntry();}}
+    private static void jar(Path file,String version)throws IOException{jar(file,version,UpdateRules.MOD_ID);}
+    private static void jar(Path file,String version,String id)throws IOException{try(var out=new JarOutputStream(Files.newOutputStream(file))){out.putNextEntry(new JarEntry("fabric.mod.json"));out.write(("{\"id\":\""+id+"\",\"version\":\""+version+"\",\"depends\":{\"minecraft\":\""+UpdateRules.MINECRAFT+"\"}}").getBytes(StandardCharsets.UTF_8));out.closeEntry();out.putNextEntry(new JarEntry(id.equals(UpdateRules.LEGACY_MOD_ID)?"kiru/swing/KiruSwing.class":"kiru/swing/MineriteCompanion.class"));out.write(new byte[]{1,2,3});out.closeEntry();}}
     private static void writePlan(Path file,Path old,Path staged,String version)throws IOException{var p=new Properties();p.setProperty("schema","1");p.setProperty("old",old.toString());p.setProperty("mods",old.getParent().toString());p.setProperty("stage",staged.toString());p.setProperty("oldSha256",UpdateInstaller.hash(old));p.setProperty("sha256",UpdateInstaller.hash(staged));p.setProperty("size",Long.toString(Files.size(staged)));p.setProperty("version",version);try(var out=Files.newOutputStream(file)){p.store(out,null);}}
     private static void expectFailure(Throwing action)throws Exception{try{action.run();throw new AssertionError("Invalid update accepted");}catch(IOException expected){}}
     private interface Throwing {void run()throws Exception;}

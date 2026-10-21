@@ -74,7 +74,7 @@ sourceSets {
         java.srcDirs = [layout.buildDirectory.dir('generated/sources/minecraft')]
         resources {
             srcDirs = ['.']
-            include 'assets/**', 'third-party/**', 'fabric.mod.json', 'kiru-swing.mixins.json', 'THIRD_PARTY_NOTICES.txt'
+            include 'assets/**', 'third-party/**', 'fabric.mod.json', 'minerite-companion.mixins.json', 'THIRD_PARTY_NOTICES.txt'
         }
     }
     test {
@@ -197,12 +197,13 @@ tasks.named('processResources') {
             metadata.depends.fabricloader = '>=0.19.5'
         }
         new File(destinationDir, 'fabric.mod.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
-        def mixins = new JsonSlurper().parse(file('kiru-swing.mixins.json'))
+        java.nio.file.Files.deleteIfExists(new File(destinationDir, 'kiru-swing.mixins.json').toPath())
+        def mixins = new JsonSlurper().parse(file('minerite-companion.mixins.json'))
         if (modernMinecraft) {
             mixins.client.remove('BorderlessWindowMixin')
             mixins.client.add('HeldItemMetadataMixin')
         }
-        new File(destinationDir, 'kiru-swing.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
+        new File(destinationDir, 'minerite-companion.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
     }
 
     from(configurations.embeddedMods) {

@@ -5,5 +5,5 @@
   "name": "Companion API test probe",
   "environment": "client",
   "entrypoints": {"minerite-companion": ["test.companion.ApiProbe"]},
-  "depends": {"kiru_pickaxe_swing": "*"}
+  "depends": {"minerite_companion": "*", "kiru_pickaxe_swing": ">=1.46.0-major-beta.2"}
 }

@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
-public final class KiruSwing implements ClientModInitializer {
+public final class MineriteCompanion implements ClientModInitializer {
     private static Settings settings = new Settings();
 
     @Override public void onInitializeClient() {
@@ -33,9 +33,9 @@ public final class KiruSwing implements ClientModInitializer {
                 Files.writeString(file, gson.toJson(settings) + "\n");
             }
         } catch (IOException | RuntimeException failure) {
-            System.getLogger("KiruSwing").log(System.Logger.Level.WARNING, "Using default swing settings", failure);
+            System.getLogger("MineriteCompanion").log(System.Logger.Level.WARNING, "Using default swing settings", failure);
         }
-        System.getLogger("KiruSwing").log(System.Logger.Level.INFO, "Kiru Eternal chop animation ready");
+        System.getLogger("MineriteCompanion").log(System.Logger.Level.INFO, "Minerite Companion initialized");
     }
 
     public static boolean applies(ItemStack stack) {
@@ -53,7 +53,7 @@ public final class KiruSwing implements ClientModInitializer {
     public static void setObjectivesEnabled(boolean enabled) {
         settings.objectivesPanel = enabled;
         try { Files.writeString(FabricLoader.getInstance().getConfigDir().resolve("kiru-pickaxe-swing.json"), new GsonBuilder().setPrettyPrinting().create().toJson(settings)); }
-        catch (IOException failure) { System.getLogger("KiruSwing").log(System.Logger.Level.WARNING, "Could not save objective visibility", failure); }
+        catch (IOException failure) { System.getLogger("MineriteCompanion").log(System.Logger.Level.WARNING, "Could not save objective visibility", failure); }
     }
     private static final class Settings {
         private boolean enabled = true;
