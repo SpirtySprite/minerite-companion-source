@@ -72,3 +72,9 @@ Le nouvel installateur valide les JAR des deux identités et leurs points d’en
 Validation de migration : clients Fabric réels sur 26.2 et 26.3 avec une extension Java compilée contre le SDK beta.2 (dépendance sous l’ancien identifiant), et sonde dépendant de l’ancien identifiant avec une borne de version. Vérification des métadonnées et de l’absence de l’ancienne classe et de l’ancien fichier de mixins dans les JAR produits.
 
 Le test de compatibilité binaire beta.2 utilise ItemStack.EMPTY dans l’ancienne signature à cinq arguments : le modèle beta.2 créait une pile trop tôt avant la connexion. Le SDK beta.3 ajoute Definition.item pour déclarer l’icône sans créer de pile et conserve le constructeur historique. Le hub résout également ses icônes uniquement au rendu en jeu. La sonde ouvre le hub sans monde pour couvrir cette régression.
+
+## Site communautaire et dépôts directs
+
+Déployés le 21 octobre 2026 : navigation commune, catalogue communautaire et formulaire Java. Le Worker `minerite-companion-addons` utilise un espace KV privé distinct et la route `/minerite-companion/api/addons/*`. Aucune activation R2 ni nouvelle offre payante. Les commandes de revue et le contrat de stockage sont décrits dans `infra/addon-submissions/README.md`. Le secret local `.env.addon-admin` est ignoré par Git ; ne jamais le copier dans le site public.
+
+Validation : huit tests du service ; contrôle navigateur de huit pages à 1440 et 390 pixels ; soumission, approbation, téléchargement et suppression dans le runtime Cloudflare local ; dépôt réel privé depuis le formulaire publié avec comparaison des octets du ZIP et du JAR, refus des téléchargements publics et de la liste administrative sans secret, puis suppression du dépôt de test. Le contrôle Gradle vérifie aussi les changements de ponctuation dans le client. Les JAR de la version stable ne sont pas remplacés par cette publication du site.
