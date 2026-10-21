@@ -15,10 +15,12 @@ public abstract class HudMixin {
     @Inject(method = "setOverlayMessage", at = @At("HEAD"))
     private void kiru$payout(Component message, boolean animate, CallbackInfo callback) {
         MiningStats.payout(message.getString());
+        kiru.swing.addons.AddonManager.message("actionbar", message.getString());
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
     private void kiru$objectives(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo callback) {
         kiru.swing.hud.HudLayout.draw(graphics, false);
+        kiru.swing.addons.AddonHud.draw(graphics);
     }
 }

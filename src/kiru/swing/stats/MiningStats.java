@@ -64,7 +64,7 @@ public final class MiningStats {
         long key=pos.asLong();if(!replacement.isAir()){confirmed.remove(key);return;}
         if(book.active==null||book.active.paused||mc.gui.screen()!=null||lastMining==0||System.nanoTime()-lastMining>3_000_000_000L||mc.player.blockPosition().distSqr(pos)>32*32)return;
         Long attempt=attempts.remove(key);boolean predicted=attempt!=null&&System.nanoTime()-attempt<3_000_000_000L;
-        if((!level.getBlockState(pos).isAir()||predicted)&&confirmed.add(key)){book.active.observedBlocks++;while(confirmed.size()>8192)confirmed.remove(confirmed.iterator().next());}
+        if((!level.getBlockState(pos).isAir()||predicted)&&confirmed.add(key)){book.active.observedBlocks++;kiru.swing.addons.AddonManager.blockMined(pos);while(confirmed.size()>8192)confirmed.remove(confirmed.iterator().next());}
     }
 
     public static void mining() {

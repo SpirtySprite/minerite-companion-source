@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "id": "session-notebook",
+  "name": "Carnet de session",
+  "author": "Minerite Companion",
+  "version": "1.0.1",
+  "description": "Un HUD déplaçable par réglages, un objectif de blocs et un carnet consultable avec F7.",
+  "minecraft": ["26.2", "26.3"],
+  "permissions": ["session", "hud", "screens", "keys"]
+}

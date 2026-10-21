@@ -1,6 +1,6 @@
 # Journal des versions
 
-## 1.42.0 — Stable
+## 1.42.0 · Stable
 
 - Correction en jeu des annonces AH rejetées à cause du marqueur temporaire `mf-gui`, en conservant les autres contrôles d’identité.
 - Vérification des variantes et quantités d’ingrédients avant de proposer le remplissage d’une recette.

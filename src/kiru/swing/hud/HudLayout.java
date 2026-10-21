@@ -67,15 +67,16 @@ public final class HudLayout {
     }
 
     public static PanelLayout.Bounds place(Widget widget, GuiGraphicsExtractor graphics, int width, int height, int autoX, int autoY) {
+        var panel=editing?panel(widget):kiru.swing.addons.JavaAddons.hudPanel(widget,panel(widget));
         var o=kiru.swing.ui.UiOptions.current;
         int targetWidth=width,targetHeight=height;
         var size=motion.computeIfAbsent(widget,key->new kiru.swing.ui.HudSizeMotion(targetWidth,targetHeight)).size(width,height,System.nanoTime(),o.animations&&o.hudResize&&!editing);
         sizes.put(widget,size);
-        var desired=panel(widget).bounds(graphics.guiWidth(),graphics.guiHeight(),width,height,autoX,autoY);
-        var intermediate=panel(widget).bounds(graphics.guiWidth(),graphics.guiHeight(),size.width(),size.height(),autoX,autoY);
+        var desired=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),width,height,autoX,autoY);
+        var intermediate=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),size.width(),size.height(),autoX,autoY);
         if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
         if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
-        var result = panel(widget).bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY);
+        var result = panel.bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY);
         bounds.put(widget, result);
         return result;
     }

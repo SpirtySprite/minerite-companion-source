@@ -6,11 +6,11 @@ import java.util.Locale;
 
 
 public final class ModuleCatalog {
-    public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes"};
+    public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes", "Extensions"};
     public static final List<String> ORDER=List.of("session","objectives","crafting","alerts","counters",
         "fps","coordinates","inventory","playerstatus","nameplates","studio","textures","cosmetics","rarity","overlay","crosshair","zoom",
         "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus","wheel","angles","auto");
-    public static String name(String id){return switch(id){
+    public static String name(String id){if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);return module==null?id:module.definition.name();}if(id.startsWith("addon:")){var module=kiru.swing.addons.AddonManager.module(id);return module==null?id:module.name;}return switch(id){
         case "session"->"Session de minage";case "objectives"->"Objectifs d’évolution";case "crafting"->"Calculateur de fabrication";case "alerts"->"Alertes de minerais";
         case "counters"->"Compteurs du serveur";case "fps"->"FPS";case "coordinates"->"Coordonnées";case "inventory"->"Aperçu de l’inventaire";
         case "studio"->"Atelier de pioches";case "textures"->"Textures des minerais";case "cosmetics"->"Garde-robe";case "rarity"->"Bordures de rareté";case "overlay"->"Surbrillance des blocs";
@@ -27,7 +27,7 @@ public final class ModuleCatalog {
         case SESSION->"Session de minage";case OBJECTIVES->"Objectifs de pioche";case CRAFT->"Objectif de fabrication";case ALERTS->"Alertes de minerais";
         case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case FPS->"FPS";case COORDINATES->"Coordonnées";case INVENTORY->"Aperçu d’inventaire";
     };}
-    public static String category(String id){return switch(id){
+    public static String category(String id){if(id.startsWith("addon:")||id.startsWith("java:"))return "Extensions";return switch(id){
         case "session","objectives","crafting","alerts" -> "Minage";
         case "counters","fps","coordinates","inventory","playerstatus" -> "Affichage";
         case "studio","textures","cosmetics","rarity","overlay","crosshair","zoom","nameplates" -> "Apparence";

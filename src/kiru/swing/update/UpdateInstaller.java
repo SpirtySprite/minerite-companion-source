@@ -22,8 +22,11 @@ public final class UpdateInstaller {
         try(var zip=new JarFile(jar.toFile(),true)){
             var entry=zip.getJarEntry("fabric.mod.json");if(entry==null||entry.getSize()>65536)throw new IOException("Missing mod metadata");
             String json;try(var stream=zip.getInputStream(entry)){json=new String(stream.readNBytes(65537),java.nio.charset.StandardCharsets.UTF_8);}
-            for(String[] field:new String[][]{{"id","kiru_pickaxe_swing"},{"version",version},{"minecraft",kiru.swing.MinecraftTarget.VERSION}})if(!Pattern.compile("\""+field[0]+"\"\\s*:\\s*\""+Pattern.quote(field[1])+"\"").matcher(json).find())throw new IOException("Incompatible update metadata");
-            if(zip.getJarEntry("kiru/swing/KiruSwing.class")==null)throw new IOException("Missing mod entrypoint");
+            boolean current=Pattern.compile("\"id\"\\s*:\\s*\"minerite_companion\"").matcher(json).find();
+            boolean legacy=Pattern.compile("\"id\"\\s*:\\s*\"kiru_pickaxe_swing\"").matcher(json).find();
+            if(!current&&!legacy)throw new IOException("Incompatible mod identity");
+            for(String[] field:new String[][]{{"version",version},{"minecraft",kiru.swing.MinecraftTarget.VERSION}})if(!Pattern.compile("\""+field[0]+"\"\\s*:\\s*\""+Pattern.quote(field[1])+"\"").matcher(json).find())throw new IOException("Incompatible update metadata");
+            if(zip.getJarEntry(current?"kiru/swing/MineriteCompanion.class":"kiru/swing/KiruSwing.class")==null)throw new IOException("Missing mod entrypoint");
         }
     }
     public static void apply(Path plan)throws IOException{

@@ -3,7 +3,7 @@ package kiru.swing.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import kiru.swing.ChopMotion;
-import kiru.swing.KiruSwing;
+import kiru.swing.MineriteCompanion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.DataComponentType;

@@ -26,7 +26,7 @@ public final class MixinTargetChecks {
         return found;
     }
     public static void main(String[] args)throws Exception{
-        com.google.gson.JsonObject json;try(var stream=MixinTargetChecks.class.getClassLoader().getResourceAsStream("kiru-swing.mixins.json")){if(stream==null)throw new AssertionError("Missing packaged mixin configuration");json=com.google.gson.JsonParser.parseString(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
+        com.google.gson.JsonObject json;try(var stream=MixinTargetChecks.class.getClassLoader().getResourceAsStream("minerite-companion.mixins.json")){if(stream==null)throw new AssertionError("Missing packaged mixin configuration");json=com.google.gson.JsonParser.parseString(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
         int checked=0,invocations=0;var problems=new ArrayList<String>();
         for(var entry:json.getAsJsonArray("client")){
             String mixin=json.get("package").getAsString().replace('.','/')+"/"+entry.getAsString();var node=read(mixin);var targets=new ArrayList<String>();

@@ -49,7 +49,7 @@ public final class AutoUpdater {
     public static void later(){shown=true;}
     public static void channelChanged(){shown=false;check();}
     public static synchronized void accept(){
-        if(state!=State.AVAILABLE||candidate==null)return;
+        if(state!=State.AVAILABLE||candidate==null||kiru.swing.addons.NativeAddonManager.busyOrPending())return;
         var approved=candidate;state=State.DOWNLOADING;received=0;shown=true;
         worker.execute(()->{Path partial=null;try{
             Path old=installation();if(old==null)throw new IOException("Development installation");
@@ -58,7 +58,7 @@ public final class AutoUpdater {
             request(approved.url(),true,HttpDownloads.progress(HttpResponse.BodyHandlers.ofFile(partial,StandardOpenOption.CREATE,StandardOpenOption.WRITE,StandardOpenOption.TRUNCATE_EXISTING),value->received=value),approved.size());
             UpdateInstaller.validate(partial,approved.sha256(),approved.size(),approved.version());
             try(var jar=new JarFile(partial.toFile())){var metadata=JsonParser.parseString(new String(jar.getInputStream(jar.getJarEntry("fabric.mod.json")).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-                if(!UpdateRules.MOD_ID.equals(metadata.get("id").getAsString())||!approved.version().equals(metadata.get("version").getAsString())||!UpdateRules.MINECRAFT.equals(metadata.getAsJsonObject("depends").get("minecraft").getAsString()))throw new IOException("Incompatible update");
+                if(!UpdateRules.companionId(metadata.get("id").getAsString())||!approved.version().equals(metadata.get("version").getAsString())||!UpdateRules.MINECRAFT.equals(metadata.getAsJsonObject("depends").get("minecraft").getAsString()))throw new IOException("Incompatible update");
                 if(!UpdateCompatibility.matches(metadata,id->id.equals("java")?Integer.toString(Runtime.version().feature()):FabricLoader.getInstance().getModContainer(id).map(mod->mod.getMetadata().getVersion().getFriendlyString()).orElse(null)))throw new IOException("Update dependencies are not satisfied");}
             Files.move(partial,staged,StandardCopyOption.REPLACE_EXISTING);partial=null;
             Path helper=folder.resolve("installer.jar");try(var out=new JarOutputStream(Files.newOutputStream(helper));var bytes=UpdateInstaller.class.getResourceAsStream("UpdateInstaller.class")){

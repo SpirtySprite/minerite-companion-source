@@ -39,12 +39,12 @@ public final class SessionHud {
             UiTheme.title(g, mc.font, time, rawWidth - 12 - clockWidth, 13, .8f, UiTheme.MUTED);
             UiTheme.rounded(g, rawWidth - 21 - clockWidth, 15, 3, 3, session != null && session.paused ? UiTheme.GOLD : UiTheme.ACCENT);
             UiTheme.title(g, mc.font, "Earned this session", 12, 35, .8f, UiTheme.MUTED);
-            String money = sample ? "18.94k" : session == null || session.payoutCount == 0 ? "\u2014" : HudNumbers.compact(session.earnings);
-            String amountText = money + (money.equals("\u2014") ? "" : "$");
+            String money = sample ? "18.94k" : session == null || session.payoutCount == 0 ? "-" : HudNumbers.compact(session.earnings);
+            String amountText = money + (money.equals("-") ? "" : "$");
             float moneyScale = Math.min(1.7f, 125f / Math.max(1, mc.font.width(amountText)));
             UiTheme.title(g, mc.font, amountText, 12, 48, moneyScale, UiTheme.TEXT);
             if (HudLayout.settings.showHourlyIncome) {
-                String rate = sample ? "90.43k$" : session == null || session.payoutCount == 0 || session.elapsedMillis < 1000 ? "\u2014"
+                String rate = sample ? "90.43k$" : session == null || session.payoutCount == 0 || session.elapsedMillis < 1000 ? "-"
                         : HudNumbers.compact(session.earnings.multiply(java.math.BigDecimal.valueOf(3_600_000)).divide(java.math.BigDecimal.valueOf(session.elapsedMillis), 2, java.math.RoundingMode.HALF_UP)) + "$";
                 UiTheme.title(g, mc.font, "Per hour", rawWidth - 12 - (int) (mc.font.width("Per hour") * .8), 35, .8f, UiTheme.MUTED);
                 float rateScale = Math.min(.9f, 72f / Math.max(1, mc.font.width(rate)));

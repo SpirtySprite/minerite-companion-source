@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "companion_java_example",
+  "version": "${version}",
+  "name": "Companion Java Example",
+  "description": "Un module Java natif avec HUD, réglages et écran interactif.",
+  "environment": "client",
+  "entrypoints": {
+    "minerite-companion": ["example.companion.ExampleAddon"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "minerite_companion": ">=${companionApi}"
+  }
+}

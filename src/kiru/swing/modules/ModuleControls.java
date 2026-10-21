@@ -6,8 +6,8 @@ import net.minecraft.client.Minecraft;
 
 
 public final class ModuleControls {
-    public static boolean enabled(String id){return RemoteModules.allowed(id)&&switch(id){
-        case "session"->HudLayout.settings.session.visible;case "objectives"->HudLayout.settings.objectives.visible&&kiru.swing.KiruSwing.objectivesEnabled();
+    public static boolean enabled(String id){if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);return module!=null&&module.active();}if(id.startsWith("addon:")){var module=kiru.swing.addons.AddonManager.module(id);return kiru.swing.addons.AddonManager.allowed()&&module!=null&&module.active();}return RemoteModules.allowed(id)&&switch(id){
+        case "session"->HudLayout.settings.session.visible;case "objectives"->HudLayout.settings.objectives.visible&&kiru.swing.MineriteCompanion.objectivesEnabled();
         case "crafting"->HudLayout.settings.craft.visible;case "alerts"->kiru.swing.alerts.OreAlerts.enabled();
         case "counters"->HudLayout.settings.serverCounters;case "fps"->HudLayout.settings.fps.visible;case "coordinates"->HudLayout.settings.coordinates.visible;case "inventory"->HudLayout.settings.inventory.visible;
         case "studio"->ModuleSettings.data.appearance.enabled;case "textures"->kiru.swing.appearance.OreAppearances.enabled();case "cosmetics"->CosmeticsBridge.accessories();
@@ -17,11 +17,13 @@ public final class ModuleControls {
         case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "auto"->ModuleSettings.data.autoMiningEnabled;default->false;
     };}
     public static void toggle(String id){
+        if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);if(module!=null)module.enabled(!module.enabled());return;}
+        if(id.startsWith("addon:")){var module=kiru.swing.addons.AddonManager.module(id);if(module!=null)module.enabled(!module.enabled);return;}
         if(!RemoteModules.allowed(id))return;
         boolean next=!enabled(id);
         switch(id){
             case "session"->{HudLayout.settings.session.visible=next;HudLayout.save();}
-            case "objectives"->{HudLayout.settings.objectives.visible=next;kiru.swing.KiruSwing.setObjectivesEnabled(next);HudLayout.save();}
+            case "objectives"->{HudLayout.settings.objectives.visible=next;kiru.swing.MineriteCompanion.setObjectivesEnabled(next);HudLayout.save();}
             case "crafting"->{HudLayout.settings.craft.visible=next;HudLayout.save();}
             case "alerts"->kiru.swing.alerts.OreAlerts.toggleEnabled();
             case "counters"->{HudLayout.settings.serverCounters=next;HudLayout.save();}
@@ -50,6 +52,7 @@ public final class ModuleControls {
         }
     }
     public static void open(String id){
+        if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);if(module!=null)kiru.swing.addons.JavaAddonScreen.open(Minecraft.getInstance().gui.screen(),module.owner.id);return;}
         if(!RemoteModules.allowed(id))return;
         var mc=Minecraft.getInstance();
         net.minecraft.client.gui.screens.Screen screen=switch(id){

@@ -2,6 +2,113 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.0-major-beta.4",
+      "github": false,
+      "date": "2026-10-21",
+      "channel": "beta",
+      "title": "Catalogue Java et espace créateur",
+      "summary": "Installation des extensions Java approuvées depuis le jeu et suivi des projets sur le site.",
+      "sections": [
+        {
+          "title": "Extensions",
+          "items": [
+            "Catalogue Java avec recherche, compatibilité, notes de version et préparation des installations après fermeture du jeu.",
+            "Vérification des fichiers, des dépendances et de l’approbation avant installation, avec sauvegarde de la version remplacée.",
+            "Comptes créateurs, mises à jour soumises à validation et pages détaillées des extensions."
+          ]
+        },
+        {
+          "title": "Compatibilité du chat",
+          "items": [
+            "Le champ de saisie du chat conserve désormais l’appel de dessin utilisé par les autres clients au lieu de le remplacer par une redirection exclusive."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.0-major-beta.3",
+      "github": false,
+      "date": "2026-10-21",
+      "channel": "beta",
+      "title": "Identité Minerite Companion",
+      "summary": "L’identifiant Fabric, le point d’entrée et la configuration des mixins portent désormais le nom du Companion.",
+      "sections": [
+        {
+          "title": "Identité et compatibilité",
+          "items": [
+            "Nouvel identifiant Fabric : minerite_companion. L’ancien identifiant est conservé uniquement comme alias de compatibilité pour les extensions existantes.",
+            "Point d’entrée MineriteCompanion, messages de démarrage et fichier de mixins renommés. Les fichiers de réglages existants sont conservés.",
+            "L’installateur mis à jour reconnaît les deux identifiants et vérifie le point d’entrée correspondant. Les anciens clients publiés nécessitent un remplacement manuel initial du JAR pour adopter le nouvel identifiant.",
+            "Le SDK et le projet Java utilisent désormais minerite_companion comme dépendance Fabric.",
+            "Icônes Java différées et ouverture du hub avant la connexion : les piles d’objets ne sont plus créées avant le chargement de leurs composants."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.0-major-beta.2",
+      "github": false,
+      "date": "2026-10-21",
+      "channel": "beta",
+      "title": "API Java · modules indépendants et dispositions HUD",
+      "summary": "Précision du contrat des extensions Java et ajout de dispositions visuelles temporaires pour le HUD.",
+      "sections": [
+        {
+          "title": "Personnalisation et propriété des modules",
+          "items": [
+            "Les modules Java possèdent un identifiant lié à leur extension : un nom identique à un module intégré ne le remplace pas.",
+            "L’API publique ne fournit aucun contrôle des modules intégrés ni des modules d’une autre extension.",
+            "Les thèmes et les dispositions HUD restent personnalisables ; les dispositions d’extension sont retirées à la désactivation sans modifier les réglages personnels.",
+            "SDK et projet de départ mis à jour, avec documentation du contrat de publication et de ses limites pour du code Java natif."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.0-major-beta.1",
+      "github": false,
+      "date": "2026-10-21",
+      "channel": "beta",
+      "title": "Extensions Lua et Java · API développeur v1",
+      "summary": "Préversion du système d’extensions : Lua rechargeable à chaud, modules Java natifs avec redémarrage, SDK public et catalogue Lua approuvé.",
+      "sections": [
+        {
+          "title": "Extensions et catalogue",
+          "items": [
+            "Installation, activation, désactivation, rechargement et suppression d’extensions sans redémarrer Minecraft.",
+            "Catalogue compatible avec la version du jeu, fiche des permissions, vérification SHA-256 et révocation par version.",
+            "En cas d’erreur au chargement d’une mise à jour, restauration de l’extension précédente."
+          ]
+        },
+        {
+          "title": "API développeur v1",
+          "items": [
+            "Modules, réglages persistants, stockage local, événements, minuteries et raccourcis clavier.",
+            "HUD personnalisés, écrans avec les composants du Companion et préréglages de thèmes et de dispositions.",
+            "Données client : joueur, inventaire, session de minage et compteurs reçus du serveur ; accès explicites par permission.",
+            "Projets locaux rechargeables en mode développeur, documentation française et exemple Carnet de session."
+          ]
+        },
+        {
+          "title": "API Java native",
+          "items": [
+            "SDK public séparé des sources privées, projet Gradle autonome et guide en français pour Minecraft 26.2 et 26.3.",
+            "Modules intégrés au hub, réglages persistants, événements, minuteries, raccourcis, HUD natif et écrans Minecraft ou Companion.",
+            "Accès aux API Minecraft et Fabric, aux ressources et aux mixins ; installation manuelle dans mods/ avec redémarrage dans cette préversion.",
+            "Arrêt des callbacks gérés lors de la désactivation et isolement des erreurs par module ; le code Fabric indépendant reste sous la responsabilité de l’extension."
+          ]
+        },
+        {
+          "title": "Cadre de cette bêta",
+          "items": [
+            "Le moteur Lua restreint les bibliothèques accessibles et interrompt les callbacks dépassant leur budget ; une revue des sources reste nécessaire avant publication.",
+            "Les archives Lua ne chargent pas de code Java. Les extensions Java utilisent un JAR Fabric séparé, sans bac à sable et avec redémarrage.",
+            "Nouvelle convention de version : numéro, type minor/major et canal stable/beta.N."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.45.0",
       "github": true,
       "date": "2026-10-21",
@@ -183,7 +290,7 @@
       "github": true,
       "date": "2026-10-20",
       "channel": "stable",
-      "title": "Minerite Companion — première version stable",
+      "title": "Minerite Companion · première version stable",
       "summary": "Minerite Companion est un mod client communautaire qui rassemble les outils de minage, les recettes et les informations de Minerite dans une interface personnalisable. Cette première version stable présente l’ensemble des fonctionnalités disponibles : 26 modules, des menus du serveur repensés, un wiki intégré et des outils pour adapter votre affichage à votre façon de jouer.",
       "sections": [
         {"title": "Installation et premiers pas", "items": [

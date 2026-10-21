@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = ChatScreen.class, remap = false)
@@ -29,9 +29,13 @@ public abstract class ChatInputAppearanceMixin extends Screen {
         input.setTextColor(UiTheme.TEXT); input.setTextShadow(false);
         input.setHint(kiru.swing.i18n.FrenchUI.component("Message or /command"));
     }
-    @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
-    private void kiru$inputBar(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int color) {
-        if (!kiru.swing.modules.RemoteModules.chat()) { g.fill(x1, y1, x2, y2, color); return; }
+    @ModifyArg(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"), index = 4, require = 0)
+    private int kiru$inputBackground(int color) {
+        return kiru.swing.modules.RemoteModules.chat() ? 0 : color;
+    }
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void kiru$inputBar(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo callback) {
+        if (!kiru.swing.modules.RemoteModules.chat()) { return; }
         float opening=kiru.swing.hud.ChatMotion.controls();
         float opacity=(float)ModuleSettings.data.chatStyle.opacity*opening;
         int w=composerWidth(),right=8+w;boolean command=input.getValue().startsWith("/");
