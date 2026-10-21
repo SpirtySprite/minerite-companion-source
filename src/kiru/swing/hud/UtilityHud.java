@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class UtilityHud {
     private static KeyMapping inventoryKey;
     public static void initialize(KeyMapping.Category category) {
-        inventoryKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.inventory_preview",73,category));
+        inventoryKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.inventory_preview",com.mojang.blaze3d.platform.InputConstants.KEY_I,category));
     }
     public static String binding(){return inventoryKey==null?"I":inventoryKey.getTranslatedKeyMessage().getString();}
     private static boolean held(){
@@ -19,8 +19,8 @@ public final class UtilityHud {
         var key=KeyMappingHelper.getBoundKeyOf(inventoryKey);
         if(key.getValue()<0)return false;
         return key.getType()==com.mojang.blaze3d.platform.InputConstants.Type.MOUSE
-            ?org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(),key.getValue())==1
-            :com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(),key.getValue());
+            ?kiru.swing.compat.NativeInput.mouseButton(mc.getWindow().handle(),key.getValue())==1
+            :kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),key.getValue());
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();if(mc.player==null||!preview&&(mc.gui.hud.isHidden()||mc.gui.screen()!=null))return;

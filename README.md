@@ -1,6 +1,6 @@
 # Minerite Companion
 
-Mod client Fabric pour Minecraft **26.2**, avec Java **25** et Fabric Loader **0.19.0 ou plus récent**.
+Mod client Fabric pour Minecraft **26.2 ou 26.3**, avec Java **25** et Fabric Loader **0.19.5 ou plus récent**.
 
 Minerite Companion rassemble le suivi du minage, les objectifs d’évolution, le calculateur de fabrication, le wiki intégré et les interfaces personnalisées du serveur. Il propose aussi un HUD déplaçable, des thèmes et dispositions, des boutons d’inventaire configurables, un catalogue de recettes, le zoom et un aperçu interactif des shulkers.
 
@@ -14,7 +14,7 @@ Consultez le [guide complet de la première version stable](FEATURES.md) : minag
 
 ## Installation
 
-Téléchargez le fichier `minerite-companion-<version>+26.2.jar` depuis les [versions publiées](https://github.com/SpirtySprite/minerite-companion/releases), puis placez-le dans le dossier `mods` de votre instance Fabric. Installez également Fabric API pour Minecraft 26.2. Cosmetica est inclus dans le mod.
+Téléchargez le fichier `minerite-companion-<version>+26.2.jar` ou `minerite-companion-<version>+26.3.jar` selon votre version de Minecraft depuis les [versions publiées](https://github.com/SpirtySprite/minerite-companion/releases), puis placez-le dans le dossier `mods` de votre instance Fabric. Installez également Fabric API pour la même version de Minecraft. Cosmetica est inclus sur 26.2 ; sur 26.3 il nécessite une installation séparée lorsqu’une version compatible est disponible.
 
 Maj droite ouvre le Companion en jeu. Les réglages permettent de modifier les raccourcis, les modules, les interfaces et l’apparence.
 
@@ -36,6 +36,7 @@ Avec un JDK 25 :
 
 ```powershell
 .\gradlew.bat build
+.\gradlew.bat -Pminecraft_version=26.3 build
 ```
 
 Sur Linux ou macOS :
@@ -65,3 +66,5 @@ Le [panneau de disponibilité](https://spirtysprite.github.io/minerite-companion
 Le code est conservé dans `SpirtySprite/minerite-companion-source`. Le dépôt public `SpirtySprite/minerite-companion` contient seulement les documents, fichiers distribués et workflows publics. Les anciennes adresses de l’updater restent valables.
 
 Le workflow privé valide le client puis publie les fichiers autorisés dans le dépôt public avec une clé de déploiement limitée à ce dépôt. Une étiquette de version publie le JAR, son empreinte et les notes. Le workflow public crée la release et déploie Pages. Les politiques de modules sont administrées uniquement dans le dépôt public et ne sont jamais écrasées par une publication privée.
+
+Les adaptations propres à chaque version se trouvent dans `versions/26.2/src` et `versions/26.3/src`. Le code commun reste dans `src`. La compilation 26.3 écrit ses fichiers dans `build/26.3`. Les versions non vérifiées sont refusées plutôt que déclarées compatibles automatiquement.

@@ -12,8 +12,8 @@ public final class ModuleHub {
         kiru.swing.craft.CraftingTracker.initialize();
         ModuleSettings.load(); RarityOutlines.initialize(); PickaxeLibrary.initialize();
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "modules"));
-        hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.module_hub", 344, category));
-        wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.command_wheel", 96, category));
+        hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.module_hub", com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT, category));
+        wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.command_wheel", com.mojang.blaze3d.platform.InputConstants.KEY_GRAVE, category));
         LookAngles.initialize(category);
         SmoothZoom.initialize(category);
         AutoMining.initialize(category);
@@ -40,9 +40,9 @@ public final class ModuleHub {
         var key = KeyMappingHelper.getBoundKeyOf(wheel);
         var mc = Minecraft.getInstance();
         if (key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE) {
-            return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), key.getValue()) == 1;
+            return kiru.swing.compat.NativeInput.mouseButton(mc.getWindow().handle(), key.getValue()) == 1;
         }
-        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key.getValue());
+        return kiru.swing.compat.NativeInput.keyDown(mc.getWindow(), key.getValue());
     }
     public static boolean hubKey(net.minecraft.client.input.KeyEvent event) { return hub != null && hub.matches(event); }
 }

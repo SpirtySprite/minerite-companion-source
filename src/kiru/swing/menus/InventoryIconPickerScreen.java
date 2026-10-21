@@ -40,7 +40,7 @@ public final class InventoryIconPickerScreen extends Screen {
         super.extractRenderState(g,mx,my,dt);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
-        if(event.button()==0)for(int i=0;i<visible.size();i++)if(box(i).contains(event.x(),event.y())){var c=visible.get(i);button.icon=c.id;button.model="";button.modelData="";if(!c.stack.isEmpty())InventoryButtons.capture(button,c.stack);InventoryButtons.save();onClose();return true;}
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(int i=0;i<visible.size();i++)if(box(i).contains(event.x(),event.y())){var c=visible.get(i);button.icon=c.id;button.model="";button.modelData="";if(!c.stack.isEmpty())InventoryButtons.capture(button,c.stack);InventoryButtons.save();onClose();return true;}
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(dy==0)return false;page+=dy>0?-1:1;rebuildGrid();return true;}

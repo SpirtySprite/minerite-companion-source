@@ -87,7 +87,7 @@ public final class HudEditor extends Screen {
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) { return true; }
-        if (event.button() != 0) { return false; }
+        if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) { return false; }
         if(toolsContains(event.x(),event.y())||!controlsHidden&&!alignmentTools&&inspector.contains(event.x(),event.y()))return true;
         var widgets = new java.util.ArrayList<>(HudLayout.bounds.keySet());
         java.util.Collections.reverse(widgets);
@@ -111,7 +111,7 @@ public final class HudEditor extends Screen {
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
         if (dragging && dragBox != null) {
             double px=event.x()-grabX,py=event.y()-grabY;guides=null;
-            if(HudLayout.settings.snapping&&(event.modifiers()&4)==0){
+            if(HudLayout.settings.snapping&&!event.hasAltDown()){
                 var others=HudLayout.bounds.entrySet().stream().filter(e->e.getKey()!=selected&&HudLayout.panel(e.getKey()).visible).map(e->{var b=e.getValue();return new HudAlignment.Box(b.x(),b.y(),b.width(),b.height());}).toList();
                 guides=HudAlignment.snap(new HudAlignment.Box(px,py,dragBox.width(),dragBox.height()),others,width,height,5);px=guides.x();py=guides.y();
             }
@@ -157,13 +157,13 @@ public final class HudEditor extends Screen {
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if(event.key()==65){alignmentTools=!alignmentTools;rebuildWidgets();return true;}
-        if(event.key()==72){toggleControls();return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_A){alignmentTools=!alignmentTools;rebuildWidgets();return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_H){toggleControls();return true;}
         var box = HudLayout.bounds.get(selected);
-        if (box != null && event.key() >= 262 && event.key() <= 265) {
-            int step = (event.modifiers() & 1) != 0 ? 5 : 1;
-            int dx = event.key() == 262 ? step : event.key() == 263 ? -step : 0;
-            int dy = event.key() == 264 ? step : event.key() == 265 ? -step : 0;
+        if (box != null && event.key() >= com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT && event.key() <= com.mojang.blaze3d.platform.InputConstants.KEY_UP) {
+            int step = event.hasShiftDown() ? 5 : 1;
+            int dx = event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT ? step : event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_LEFT ? -step : 0;
+            int dy = event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_DOWN ? step : event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_UP ? -step : 0;
             panel().move(box.x() + dx, box.y() + dy, width, height, box.width(), box.height()); HudLayout.save(); return true;
         }
         return super.keyPressed(event);

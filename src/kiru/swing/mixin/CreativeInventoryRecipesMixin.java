@@ -52,7 +52,7 @@ public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScr
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
     private void companion$key(KeyEvent event,CallbackInfoReturnable<Boolean> ci){
         if(companion$recipes==null)return;
-        if(event.key()==256&&companion$recipes.escape()){setFocused(null);ci.setReturnValue(true);}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&companion$recipes.escape()){setFocused(null);ci.setReturnValue(true);}
         else if(companion$recipes.modal())ci.setReturnValue(true);
         else if(companion$recipes.search.isFocused()){companion$recipes.search.keyPressed(event);ci.setReturnValue(true);}
     }

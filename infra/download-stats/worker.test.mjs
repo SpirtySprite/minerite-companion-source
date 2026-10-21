@@ -21,10 +21,11 @@ test('counts served JARs by date and version with an atomic increment', async ()
 });
 test('accepts encoded filenames and beta versions', async () => {
   assert.equal((await simulate({ url: base.replace('+', '%2B') })).writes.length, 1);
+  assert.equal((await simulate({ url: base.replace('+26.2', '+26.3') })).writes.length, 1);
   assert.equal((await simulate({ url: base.replace('1.44.0+', '1.44.0-beta.1+') })).writes[0].args[1], '1.44.0-beta.1');
 });
 test('ignores probes, partial transfers, failures, other hosts and unrelated files', async () => {
-  for (const options of [{ method: 'HEAD' }, { status: 404 }, { status: 304 }, { status: 206 }, { headers: { Range: 'bytes=0-' } }, { url: base.replace('plugins.voidwake.fr', 'example.com') }, { url: base.replace('.jar', '.json') }, { url: base.replace('+26.2', '+26.3') }, { url: base + '%XX' }]) {
+  for (const options of [{ method: 'HEAD' }, { status: 404 }, { status: 304 }, { status: 206 }, { headers: { Range: 'bytes=0-' } }, { url: base.replace('plugins.voidwake.fr', 'example.com') }, { url: base.replace('.jar', '.json') }, { url: base.replace('+26.2', '+26.4') }, { url: base + '%XX' }]) {
     assert.equal((await simulate(options)).writes.length, 0, JSON.stringify(options));
   }
 });

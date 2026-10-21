@@ -150,19 +150,19 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
         }finally{g.disableScissor();}
     }
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
-        for(var row:rows)if(event.y()>=layout.listY()&&event.y()<layout.listY()+layout.rows()*layout.rowHeight()-6&&row.contains(event.x(),event.y())&&event.button()==0){
+        for(var row:rows)if(event.y()>=layout.listY()&&event.y()<layout.listY()+layout.rows()*layout.rowHeight()-6&&row.contains(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){
             search.setFocused(false);setFocused(null);if(event.x()>=row.x()+row.w()-34){FrontSettings.get().toggle(row.server().ip);return true;}
             boolean same=selected==row.server();choose(row.server());if(twice&&same)join(row.server());return true;
         }
-        for(var child:children())if(child.mouseClicked(event,twice)){setFocused(child);setDragging(event.button()==0);return true;}search.setFocused(false);setFocused(null);return false;
+        for(var child:children())if(child.mouseClicked(event,twice)){setFocused(child);setDragging(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);return true;}search.setFocused(false);setFocused(null);return false;
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(vertical==0||mx<layout.listX()||mx>=layout.listX()+layout.listWidth()||my<layout.listY()||my>=layout.listY()+layout.rows()*layout.rowHeight()-6)return false;page=listScroll.wheel(vertical);return true;}
     @Override public boolean keyPressed(KeyEvent event){
-        if(event.key()==295){vanilla();return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_F6){vanilla();return true;}
         if(search.isFocused()){if(event.isEscape()){search.setFocused(false);setFocused(null);return true;}return search.keyPressed(event);}
-        if(event.key()==257&&selected!=null){join(selected);return true;}
-        if(event.key()==264||event.key()==265){var list=filtered();if(!list.isEmpty()){int at=list.indexOf(selected),next=Math.clamp(at+(event.key()==264?1:-1),0,list.size()-1);choose(list.get(next));page=next/Math.max(1,capacity);}return true;}
-        if(event.key()==266||event.key()==267){page+=event.key()==266?-1:1;return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN&&selected!=null){join(selected);return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_DOWN||event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_UP){var list=filtered();if(!list.isEmpty()){int at=list.indexOf(selected),next=Math.clamp(at+(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_DOWN?1:-1),0,list.size()-1);choose(list.get(next));page=next/Math.max(1,capacity);}return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP||event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN){page+=event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP?-1:1;return true;}
         return super.keyPressed(event);
     }
 }

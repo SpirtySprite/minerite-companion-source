@@ -8,6 +8,50 @@ group = 'io.github.spirtysprite'
 version = new JsonSlurper().parse(file('fabric.mod.json')).version
 base.archivesName = 'minerite-companion'
 
+if (!(minecraft_version in ['26.2', '26.3'])) throw new GradleException('Supported Minecraft versions: 26.2 and 26.3')
+def modernMinecraft = minecraft_version == '26.3'
+if (modernMinecraft) layout.buildDirectory = file('build/26.3')
+def targetApi = modernMinecraft ? '0.164.0+26.3' : fabric_api_version
+def versionSourceRoot = file("versions/${minecraft_version}/src")
+def overrides = fileTree(versionSourceRoot).files.collect { versionSourceRoot.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+def apiRenames = modernMinecraft ? [
+    'com.mojang.blaze3d.textures.': 'com.mojang.renderpearl.api.textures.',
+    'com/mojang/blaze3d/textures/': 'com/mojang/renderpearl/api/textures/',
+    'com.mojang.blaze3d.pipeline.RenderPipeline': 'com.mojang.renderpearl.api.pipeline.RenderPipeline',
+    'com/mojang/blaze3d/pipeline/RenderPipeline': 'com/mojang/renderpearl/api/pipeline/RenderPipeline',
+    'com.mojang.blaze3d.systems.CommandEncoder': 'com.mojang.renderpearl.api.commands.CommandEncoder',
+    'poses.mulPose(Axis.': 'poses.rotate(Axis.'
+] : [:]
+def targetConstants = tasks.register('writeMinecraftTarget') {
+    def target = layout.buildDirectory.dir('generated/target')
+    inputs.property('minecraft', minecraft_version)
+    outputs.dir(target)
+    doLast {
+        def source = target.get().file('kiru/swing/MinecraftTarget.java').asFile
+        source.parentFile.mkdirs()
+        source.setText('package kiru.swing;\npublic final class MinecraftTarget { public static final String VERSION="' + minecraft_version + '"; private MinecraftTarget(){} }\n', 'UTF-8')
+    }
+}
+def versionSources = tasks.register('prepareVersionSources', Sync) {
+    dependsOn targetConstants
+    into layout.buildDirectory.dir('generated/sources/minecraft')
+    filteringCharset = 'UTF-8'
+    from('src') {
+        exclude overrides
+        if (modernMinecraft) exclude 'kiru/swing/mixin/BorderlessWindowMixin.java'
+        filter { String line -> apiRenames.inject(line) { result, pair -> result.replace(pair.key, pair.value) } }
+    }
+    from(versionSourceRoot)
+    from(targetConstants)
+}
+def versionTests = tasks.register('prepareVersionTests', Sync) {
+    into layout.buildDirectory.dir('generated/tests/minecraft')
+    filteringCharset = 'UTF-8'
+    from('test') {
+        filter { String line -> apiRenames.inject(line) { result, pair -> result.replace(pair.key, pair.value) } }
+    }
+}
+
 repositories {
     mavenCentral()
     maven { url = 'https://api.modrinth.com/maven' }
@@ -20,20 +64,20 @@ configurations {
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    embeddedMods('maven.modrinth:cosmetica:2.0.1-26.2-fabric') { transitive = false }
+    implementation "net.fabricmc.fabric-api:fabric-api:${targetApi}"
+    if (!modernMinecraft) embeddedMods('maven.modrinth:cosmetica:2.0.1-26.2-fabric') { transitive = false }
 }
 
 sourceSets {
     main {
-        java.srcDirs = ['src']
+        java.srcDirs = [layout.buildDirectory.dir('generated/sources/minecraft')]
         resources {
             srcDirs = ['.']
             include 'assets/**', 'third-party/**', 'fabric.mod.json', 'kiru-swing.mixins.json', 'THIRD_PARTY_NOTICES.txt'
         }
     }
     test {
-        java.srcDirs = ['test']
+        java.srcDirs = [layout.buildDirectory.dir('generated/tests/minecraft')]
     }
 }
 
@@ -47,7 +91,28 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 25
 }
 
+tasks.named('compileJava') { dependsOn versionSources }
+tasks.named('sourcesJar') { dependsOn versionSources }
+tasks.named('compileTestJava') { dependsOn versionTests }
+
 tasks.named('processResources') {
+    inputs.property('minecraft', minecraft_version)
+    doLast {
+        def metadata = new JsonSlurper().parse(file('fabric.mod.json'))
+        metadata.depends.minecraft = minecraft_version
+        if (modernMinecraft) {
+            metadata.remove('jars')
+            metadata.depends.fabricloader = '>=0.19.5'
+        }
+        new File(destinationDir, 'fabric.mod.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
+        def mixins = new JsonSlurper().parse(file('kiru-swing.mixins.json'))
+        if (modernMinecraft) {
+            mixins.client.remove('BorderlessWindowMixin')
+            mixins.client.add('HeldItemMetadataMixin')
+        }
+        new File(destinationDir, 'kiru-swing.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
+    }
+
     from(configurations.embeddedMods) {
         into 'META-INF/jars'
         rename { 'cosmetica-fabric-2.0.1-26.2.jar' }

@@ -39,7 +39,7 @@ public final class MiningStats {
     public static volatile String saveError = "";
 
     public static void initialize() {
-        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.mining_stats", 297,
+        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.mining_stats", com.mojang.blaze3d.platform.InputConstants.KEY_F8,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "mining"))));
         try {
             if (Files.exists(FILE)) {

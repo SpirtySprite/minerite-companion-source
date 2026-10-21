@@ -26,8 +26,8 @@ public final class MixinTargetChecks {
         return found;
     }
     public static void main(String[] args)throws Exception{
-        var json=com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("kiru-swing.mixins.json"))).getAsJsonObject();
-        int checked=0,invocations=0;
+        com.google.gson.JsonObject json;try(var stream=MixinTargetChecks.class.getClassLoader().getResourceAsStream("kiru-swing.mixins.json")){if(stream==null)throw new AssertionError("Missing packaged mixin configuration");json=com.google.gson.JsonParser.parseString(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
+        int checked=0,invocations=0;var problems=new ArrayList<String>();
         for(var entry:json.getAsJsonArray("client")){
             String mixin=json.get("package").getAsString().replace('.','/')+"/"+entry.getAsString();var node=read(mixin);var targets=new ArrayList<String>();
             var metadata=new ArrayList<AnnotationNode>();if(node.visibleAnnotations!=null)metadata.addAll(node.visibleAnnotations);if(node.invisibleAnnotations!=null)metadata.addAll(node.invisibleAnnotations);
@@ -38,16 +38,22 @@ public final class MixinTargetChecks {
             for(var handler:node.methods)for(var annotation:annotations(handler)){
                 if(!annotation.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/")||!(value(annotation,"method") instanceof List<?> selectors))continue;
                 var selected=new ArrayList<MethodNode>();
-                for(var selector:selectors){int count=0;for(String target:targets){var matches=methods(target,selector.toString());selected.addAll(matches);count+=matches.size();}if(count==0)throw new AssertionError(mixin+"."+handler.name+": missing target "+selector);checked++;}
+                for(var selector:selectors){int count=0;for(String target:targets){var matches=methods(target,selector.toString());selected.addAll(matches);count+=matches.size();}if(count==0)problems.add(mixin+"."+handler.name+": missing target "+selector);checked++;}
+                if(annotation.desc.endsWith("/Inject;")){
+                    var handlerArgs=Type.getArgumentTypes(handler.desc);int callback=0;
+                    while(callback<handlerArgs.length&&!handlerArgs[callback].getDescriptor().contains("/callback/CallbackInfo"))callback++;
+                    if(callback>0)for(var method:selected){var expected=Type.getArgumentTypes(method.desc);if(callback!=expected.length||!java.util.Arrays.equals(java.util.Arrays.copyOf(handlerArgs,callback),expected))problems.add(mixin+"."+handler.name+": handler arguments mismatch "+method.name+method.desc);}
+                }
                 Object locations=value(annotation,"at");var at=locations instanceof List<?> list?list:locations==null?List.of():List.of(locations);
                 for(var location:at)if(location instanceof AnnotationNode point&&"INVOKE".equals(value(point,"value"))){
                     String target=String.valueOf(value(point,"target"));int count=0;
                     for(var method:selected)for(var instruction:method.instructions)if(instruction instanceof MethodInsnNode call&&target.equals("L"+call.owner+";"+call.name+call.desc))count++;
                     int ordinal=value(point,"ordinal") instanceof Integer number?number:0;
-                    if(count<=ordinal)throw new AssertionError(mixin+"."+handler.name+": missing invocation "+target+" ordinal "+ordinal+" (found "+count+")");invocations++;
+                    if(count<=ordinal)problems.add(mixin+"."+handler.name+": missing invocation "+target+" ordinal "+ordinal+" (found "+count+")");invocations++;
                 }
             }
         }
+        if(!problems.isEmpty())throw new AssertionError(String.join("\n",problems));
         System.out.println("MIXIN_TARGET_CHECKS_PASSED "+checked+" injection selectors and "+invocations+" exact invocation targets against Minecraft bytecode");
     }
 }

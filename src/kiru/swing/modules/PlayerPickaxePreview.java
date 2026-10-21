@@ -16,9 +16,9 @@ public final class PlayerPickaxePreview {
         var mc=Minecraft.getInstance();var player=mc.player;if(player==null||width<1||height<1)return;
         kiru.swing.ui.PreviewStage.draw(g,x,y,width,height);
         var view=orbit.view(System.nanoTime(),kiru.swing.ui.UiOptions.current.animations);
-        var state=mc.getEntityRenderDispatcher().getPlayerRenderer(player).createRenderState(player,1);
+        var state=kiru.swing.compat.MinecraftAccess.preview(player);
         state.shadowPieces.clear();state.outlineColor=0;state.nameTag=null;state.scoreText=null;state.displayFireAnimation=false;
-        state.bodyRot=180;state.yRot=0;state.xRot=0;state.attackTime=0;state.walkAnimationSpeed=0;
+        state.bodyRot=180;state.yRot=0;state.xRot=0;kiru.swing.compat.MinecraftAccess.resetSwing(state);state.walkAnimationSpeed=0;
         state.boundingBoxWidth/=state.scale;state.boundingBoxHeight/=state.scale;state.scale=1;
 
         ItemStack stack=PickaxeLibrary.pickaxe(player.getMainHandItem())?player.getMainHandItem().copy():new ItemStack(Items.NETHERITE_PICKAXE);

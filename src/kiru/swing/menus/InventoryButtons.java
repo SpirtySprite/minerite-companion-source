@@ -51,11 +51,11 @@ public final class InventoryButtons {
         if(!kiru.swing.modules.RemoteModules.allowed("inventoryStyle"))return false;
         if(!contains(event.x(),event.y()))return false;
 
-        if(event.button()!=0||carrying)return true;
+        if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||carrying)return true;
         var mc=Minecraft.getInstance();
         if(edit!=null&&edit.contains(event.x(),event.y())){mc.gui.setScreen(new InventoryButtonEditorScreen(owner));return true;}
         var selected=hits.stream().filter(h->h.box.contains(event.x(),event.y())).findFirst();
-        if(selected.isPresent()&&mc.getConnection()!=null){String command=selected.get().button.clickCommand(event.button(),carrying,false);if(!command.isEmpty()){mc.gui.setScreen(null);mc.getConnection().sendCommand(command);}}
+        if(selected.isPresent()&&mc.getConnection()!=null){String command=selected.get().button.clickCommand(kiru.swing.compat.NativeInput.containerButton(event.button()),carrying,false);if(!command.isEmpty()){mc.gui.setScreen(null);mc.getConnection().sendCommand(command);}}
         return true;
     }
     public static void capture(InventoryButtonSettings.Shortcut button,ItemStack stack){

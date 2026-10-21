@@ -9,7 +9,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
-import org.lwjgl.glfw.GLFW;
+import kiru.swing.compat.NativeInput;
 
 
 public final class ShulkerPreview {
@@ -32,7 +32,7 @@ public final class ShulkerPreview {
         return false;
     }
     private static void clearOffer(){offered=ItemStack.EMPTY;offeredScreen=null;offeredAt=0;}
-    private static boolean shift(){var mc=Minecraft.getInstance();return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(),GLFW.GLFW_KEY_LEFT_SHIFT)||com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(),GLFW.GLFW_KEY_RIGHT_SHIFT);}
+    private static boolean shift(){var mc=Minecraft.getInstance();return kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)||kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);}
     public static boolean active(Screen screen){return session.active(screen);}
     public static boolean suppressTooltip(){return session.active()&&!childTooltip;}
     public static boolean suppressRegistration(){return session.active()&&!drawing;}
@@ -43,7 +43,7 @@ public final class ShulkerPreview {
 
         double rawX=gx*Math.max(1,window.getScreenWidth())/Math.max(1,sw()),rawY=gy*Math.max(1,window.getScreenHeight())/Math.max(1,sh());
         var access=(kiru.swing.mixin.PreviewMouseAccessor)mc.mouseHandler;access.companion$previewX(rawX);access.companion$previewY(rawY);
-        mc.mouseHandler.setIgnoreFirstMove();GLFW.glfwSetCursorPos(window.handle(),rawX,rawY);
+        mc.mouseHandler.setIgnoreFirstMove();NativeInput.cursor(window.handle(),rawX,rawY);
     }
     private static void close(boolean restore){
         var mc=Minecraft.getInstance();var original=session.release(mc.gui.screen(),sw(),sh(),restore);
@@ -58,8 +58,8 @@ public final class ShulkerPreview {
         boolean was=session.active(screen);update(screen,false);return was||session.active(screen);
     }
     public static boolean key(Screen screen,int key){
-        boolean was=session.active(screen);update(screen,key==GLFW.GLFW_KEY_LEFT_SHIFT||key==GLFW.GLFW_KEY_RIGHT_SHIFT);
-        if(session.active(screen)&&key==GLFW.GLFW_KEY_ESCAPE){session.dismiss();close(true);}
+        boolean was=session.active(screen);update(screen,key==com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT||key==com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
+        if(session.active(screen)&&key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){session.dismiss();close(true);}
         return was||session.active(screen);
     }
     public static void frame(Screen screen){update(screen,true);childTooltip=false;}

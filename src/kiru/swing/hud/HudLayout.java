@@ -28,7 +28,7 @@ public final class HudLayout {
     private static final kiru.swing.modules.SettingsWriter writer=new kiru.swing.modules.SettingsWriter(FILE,failure->System.getLogger("KiruHud").log(System.Logger.Level.WARNING,"Could not save HUD layout",failure));
 
     public static void initialize() {
-        editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.hud_editor", 299,
+        editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.hud_editor", com.mojang.blaze3d.platform.InputConstants.KEY_F10,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "hud"))));
         try {
             if (Files.exists(FILE)) {

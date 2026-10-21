@@ -4,7 +4,8 @@ package kiru.swing.hud;
 public final class RuntimeLinkChecks {
     public static void main(String[] args)throws Exception{
         var updateMetadata=com.google.gson.JsonParser.parseString("{\"depends\":{\"java\":\">=25\",\"fabricloader\":\">=0.19.0\",\"minecraft\":\"26.2\"}}").getAsJsonObject();
-        var available=java.util.Map.of("java","25","fabricloader","0.19.5","minecraft","26.2");
+        updateMetadata.getAsJsonObject("depends").addProperty("minecraft",kiru.swing.MinecraftTarget.VERSION);
+        var available=java.util.Map.of("java","25","fabricloader","0.19.5","minecraft",kiru.swing.MinecraftTarget.VERSION);
         if(!kiru.swing.update.UpdateCompatibility.matches(updateMetadata,available::get))throw new AssertionError("Compatible update rejected");
         updateMetadata.getAsJsonObject("depends").addProperty("java",">=26");
         if(kiru.swing.update.UpdateCompatibility.matches(updateMetadata,available::get))throw new AssertionError("Incompatible Java update accepted");
@@ -53,16 +54,18 @@ public final class RuntimeLinkChecks {
         net.minecraft.client.gui.screens.FaviconTexture.class.getMethod("upload",com.mojang.blaze3d.platform.NativeImage.class);
         net.minecraft.client.gui.Gui.class.getMethod("setScreen",net.minecraft.client.gui.screens.Screen.class);
         net.minecraft.client.gui.Gui.class.getMethod("extractRenderState",net.minecraft.client.DeltaTracker.class,boolean.class,boolean.class);
-        net.minecraft.client.renderer.GameRenderer.class.getMethod("render",net.minecraft.client.DeltaTracker.class,boolean.class);
+        net.minecraft.client.renderer.GameRenderer.class.getMethod("render",kiru.swing.MinecraftTarget.VERSION.equals("26.3")?new Class<?>[0]:new Class<?>[]{net.minecraft.client.DeltaTracker.class,boolean.class});
         net.minecraft.client.gui.screens.Screen.class.getMethod("extractRenderStateWithTooltipAndSubtitles",net.minecraft.client.gui.GuiGraphicsExtractor.class,int.class,int.class,float.class);
         var blit=net.minecraft.client.gui.GuiGraphicsExtractor.class.getDeclaredMethod("innerBlit",com.mojang.blaze3d.pipeline.RenderPipeline.class,com.mojang.blaze3d.textures.GpuTextureView.class,com.mojang.blaze3d.textures.GpuSampler.class,int.class,int.class,int.class,int.class,float.class,float.class,float.class,float.class,int.class);
         if(!java.lang.reflect.Modifier.isPrivate(blit.getModifiers()))throw new AssertionError("Transition texture hook changed");
         com.mojang.blaze3d.systems.CommandEncoder.class.getMethod("copyTextureToTexture",com.mojang.blaze3d.textures.GpuTexture.class,com.mojang.blaze3d.textures.GpuTexture.class,int.class,int.class,int.class,int.class,int.class,int.class,int.class);
-        net.minecraft.client.gui.GuiGraphicsExtractor.class.getMethod("tooltip",net.minecraft.client.gui.Font.class,java.util.List.class,int.class,int.class,net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner.class,net.minecraft.resources.Identifier.class);
+        var tooltipTypes=new java.util.ArrayList<Class<?>>(java.util.List.of(net.minecraft.client.gui.Font.class,java.util.List.class,int.class,int.class,net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner.class,net.minecraft.resources.Identifier.class));
+        if(kiru.swing.MinecraftTarget.VERSION.equals("26.3"))tooltipTypes.add(boolean.class);
+        net.minecraft.client.gui.GuiGraphicsExtractor.class.getMethod("tooltip",tooltipTypes.toArray(Class<?>[]::new));
         net.minecraft.client.gui.GuiGraphicsExtractor.class.getMethod("text",net.minecraft.client.gui.Font.class,net.minecraft.util.FormattedCharSequence.class,int.class,int.class,int.class,boolean.class);
         net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredField("hoveredSlot");
         var chatLoader=net.minecraft.client.gui.components.ChatComponent.class.getClassLoader();
         net.minecraft.client.gui.components.ChatComponent.class.getDeclaredMethod("forEachLine",Class.forName("net.minecraft.client.gui.components.ChatComponent$AlphaCalculator",false,chatLoader),Class.forName("net.minecraft.client.gui.components.ChatComponent$LineConsumer",false,chatLoader));
-        System.out.println("RUNTIME_LINK_CHECKS_PASSED exact Minecraft 26.2 player profile API");
+        System.out.println("RUNTIME_LINK_CHECKS_PASSED exact Minecraft "+kiru.swing.MinecraftTarget.VERSION+" APIs");
     }
 }

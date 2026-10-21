@@ -54,7 +54,7 @@ public final class WikiScreen extends Screen {
         }));
         addRenderableWidget(new FlatButton(b.x()+b.width()-80,b.y()+14,68,"Retour",this::onClose));
         addRenderableWidget(new FlatButton(b.x()+b.width()-80,b.y()+b.height()-29,68,"Source",()->{
-            var entry=catalog.entry(selected);ConfirmLinkScreen.confirmLinkNow(this,entry!=null&&(b.split()||reading)?entry.source():catalog.source);
+            var entry=catalog.entry(selected);kiru.swing.compat.MinecraftAccess.confirmLink(this,entry!=null&&(b.split()||reading)?entry.source():catalog.source);
         }));
         addRenderableWidget(new FlatButton(b.x()+12,b.y()+b.height()-29,68,"Précédent",this::back));
         refresh();
@@ -96,7 +96,7 @@ public final class WikiScreen extends Screen {
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent event){
-        if(event.key()==256){if(search.isFocused()&&!query.isEmpty()){search.setValue("");return true;}back();return true;}
+        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){if(search.isFocused()&&!query.isEmpty()){search.setValue("");return true;}back();return true;}
         return super.keyPressed(event);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
@@ -182,7 +182,7 @@ public final class WikiScreen extends Screen {
     }
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
         if(super.mouseClicked(event,twice))return true;
-        if(event.button()!=0)return false;var b=box;
+        if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return false;var b=box;
         if((b.split()||!reading)&&inside(event.x(),event.y(),b.listX(),b.listY(),b.listWidth(),b.listHeight())){
             int i=(int)(event.y()-b.listY()+listOffset)/43;
             if(i>=0&&i<results.size()){history.clear();open(results.get(i).id(),false);}return true;

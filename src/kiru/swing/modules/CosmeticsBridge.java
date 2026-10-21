@@ -32,8 +32,8 @@ public final class CosmeticsBridge {
             var type=Class.forName("cc.cosmetica.cosmetica.Keybinds");
             for(String field:new String[]{"CUSTOMISE","SELECT_OUTFIT","SNIPE"}){
                 var key=(KeyMapping)type.getField(field).get(null);var bound=KeyMappingHelper.getBoundKeyOf(key);
-                int defaultValue=field.equals("CUSTOMISE")?344:field.equals("SELECT_OUTFIT")?96:2;
-                var defaultType=field.equals("SNIPE")?InputConstants.Type.MOUSE:InputConstants.Type.KEYSYM;
+                int defaultValue=field.equals("CUSTOMISE")?InputConstants.KEY_RSHIFT:field.equals("SELECT_OUTFIT")?InputConstants.KEY_GRAVE:InputConstants.MOUSE_BUTTON_MIDDLE;
+                var defaultType=field.equals("SNIPE")?InputConstants.Type.MOUSE:kiru.swing.compat.MinecraftAccess.keyboardType();
                 if(bound.getType()==defaultType&&bound.getValue()==defaultValue)key.setKey(InputConstants.UNKNOWN);
             }
             KeyMapping.resetMapping();

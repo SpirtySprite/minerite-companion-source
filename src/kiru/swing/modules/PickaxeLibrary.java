@@ -66,7 +66,7 @@ public final class PickaxeLibrary {
     }
     public static void openImportsFolder() {
         kiru.swing.imports.LocalPickaxeImports.createFolder();
-        net.minecraft.util.Util.getPlatform().openPath(kiru.swing.imports.LocalPickaxeImports.folder());
+        kiru.swing.compat.MinecraftAccess.openFolder(kiru.swing.imports.LocalPickaxeImports.folder());
     }
     public static int breakFrames(Identifier id) { return animationFrames.getOrDefault(id.toString(), 10); }
     public static boolean animated(Identifier id) { return animated.contains(id.toString()); }

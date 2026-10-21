@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import kiru.swing.compat.NativeInput;
 
 public final class AutoMining {
     private static KeyMapping toggle;
@@ -13,14 +13,14 @@ public final class AutoMining {
     private static final AutoMiningState state = new AutoMiningState();
     private static Object sessionLevel;
     public static void initialize(KeyMapping.Category category) {
-        toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_mining", GLFW.GLFW_KEY_J, category));
-        mode = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_sprint_mode", GLFW.GLFW_KEY_LEFT_SHIFT, category));
+        toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_mining", com.mojang.blaze3d.platform.InputConstants.KEY_J, category));
+        mode = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_sprint_mode", com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT, category));
     }
     public static String binding() { return toggle == null ? "J" : toggle.getTranslatedKeyMessage().getString(); }
     public static String modeBinding(){return mode==null?"Left Shift":mode.getTranslatedKeyMessage().getString();}
     private static boolean modeHeld(Minecraft mc){
         if(mode==null)return false;var key=KeyMappingHelper.getBoundKeyOf(mode);if(key.getValue()<0)return false;
-        return key.getType()==InputConstants.Type.MOUSE?GLFW.glfwGetMouseButton(mc.getWindow().handle(),key.getValue())==1:InputConstants.isKeyDown(mc.getWindow(),key.getValue());
+        return key.getType()==InputConstants.Type.MOUSE?NativeInput.mouseButton(mc.getWindow().handle(),key.getValue())==1:kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),key.getValue());
     }
     private static boolean allowed(Minecraft mc) {
         return RemoteModules.allowed("auto") && ModuleSettings.data.autoMiningEnabled && mc.player != null && mc.level != null && mc.player.isAlive() && !mc.player.isSpectator()

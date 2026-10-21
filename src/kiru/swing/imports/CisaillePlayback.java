@@ -31,7 +31,7 @@ public final class CisaillePlayback {
         boolean active = main && mc.gui.screen() == null && !mc.isPaused()
             && ((mc.options.keyAttack.isDown() && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK)
                 || (long) mc.player.tickCount - lastMiningTick <= 1
-                || mc.player.getAttackAnim(partial) > 0);
+                || kiru.swing.compat.MinecraftAccess.swing(mc.player,partial) > 0);
         return players[hand].sample(mc.player.tickCount + partial, active, PickaxeLibrary.breakFrames(selected));
     }
 }

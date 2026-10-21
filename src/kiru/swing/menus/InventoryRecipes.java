@@ -112,7 +112,7 @@ public final class InventoryRecipes {
     private int pages(){return Math.max(1,(filtered.size()+cols*rows-1)/(cols*rows));}
     public boolean click(MouseButtonEvent e,boolean twice){
         if(selectedItem!=null){
-            if(e.button()==0){
+            if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){
                 if(e.x()<modalX||e.x()>modalX+212||e.y()<modalY||e.y()>modalY+157||e.x()>modalX+181&&e.y()<modalY+24){selectedItem=null;selected=null;}
                 else if(e.y()>=modalY+29&&e.y()<modalY+43){if(e.x()<modalX+34)recipePage(-1);else if(e.x()>modalX+177)recipePage(1);}
             }
@@ -121,8 +121,8 @@ public final class InventoryRecipes {
         if(!contains(e.x(),e.y())){search.setFocused(false);return false;}
         if(e.y()>=y+h-23){search.setFocused(true);search.mouseClicked(e,twice);return true;}
         search.setFocused(false);
-        if(e.button()==0&&e.y()<y+21){if(e.x()<x+20)page=Math.floorMod(page-1,pages());else if(e.x()>x+w-20)page=(page+1)%pages();return true;}
-        if(e.button()==0)for(var hit:hits)if(e.x()>=hit.x&&e.x()<hit.x+18&&e.y()>=hit.y&&e.y()<hit.y+18){open(hit.item);break;}
+        if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&e.y()<y+21){if(e.x()<x+20)page=Math.floorMod(page-1,pages());else if(e.x()>x+w-20)page=(page+1)%pages();return true;}
+        if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(var hit:hits)if(e.x()>=hit.x&&e.x()<hit.x+18&&e.y()>=hit.y&&e.y()<hit.y+18){open(hit.item);break;}
         return true;
     }
     public boolean wheel(double mx,double my,double amount){if(selectedItem!=null){recipePage(amount>0?-1:1);return true;}if(!contains(mx,my))return false;page=Math.floorMod(page+(amount>0?-1:1),pages());return true;}

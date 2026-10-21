@@ -22,7 +22,7 @@ public final class UpdateInstaller {
         try(var zip=new JarFile(jar.toFile(),true)){
             var entry=zip.getJarEntry("fabric.mod.json");if(entry==null||entry.getSize()>65536)throw new IOException("Missing mod metadata");
             String json;try(var stream=zip.getInputStream(entry)){json=new String(stream.readNBytes(65537),java.nio.charset.StandardCharsets.UTF_8);}
-            for(String[] field:new String[][]{{"id","kiru_pickaxe_swing"},{"version",version},{"minecraft","26.2"}})if(!Pattern.compile("\""+field[0]+"\"\\s*:\\s*\""+Pattern.quote(field[1])+"\"").matcher(json).find())throw new IOException("Incompatible update metadata");
+            for(String[] field:new String[][]{{"id","kiru_pickaxe_swing"},{"version",version},{"minecraft",kiru.swing.MinecraftTarget.VERSION}})if(!Pattern.compile("\""+field[0]+"\"\\s*:\\s*\""+Pattern.quote(field[1])+"\"").matcher(json).find())throw new IOException("Incompatible update metadata");
             if(zip.getJarEntry("kiru/swing/KiruSwing.class")==null)throw new IOException("Missing mod entrypoint");
         }
     }
@@ -34,7 +34,7 @@ public final class UpdateInstaller {
         if(!"1".equals(p.getProperty("schema"))||!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?")||!expected.matches("[a-f0-9]{64}")||size<1||size>67108864)throw new IOException("Invalid update plan");
         if(!stage.getParent().toRealPath().equals(root)||!old.getParent().toRealPath().equals(mods)||Files.isSymbolicLink(old)||Files.isSymbolicLink(stage)||!Files.isRegularFile(old,LinkOption.NOFOLLOW_LINKS)||!hash(old).equals(oldHash))throw new IOException("Installation changed since update approval");
         validate(stage,expected,size,version);
-        Path target=mods.resolve("minerite-companion-"+version+"+26.2.jar"),temporary=mods.resolve(".minerite-update-"+UUID.randomUUID()+".tmp");
+        Path target=mods.resolve("minerite-companion-"+version+"+"+kiru.swing.MinecraftTarget.VERSION+".jar"),temporary=mods.resolve(".minerite-update-"+UUID.randomUUID()+".tmp");
         if(Files.exists(target)&&!target.equals(old))throw new IOException("Target version already exists");
         Path backups=root.resolve("backups");Files.createDirectories(backups);
         Path backup=backups.resolve(old.getFileName()+"."+Instant.now().toEpochMilli()+".bak");

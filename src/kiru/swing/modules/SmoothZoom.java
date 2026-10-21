@@ -8,12 +8,12 @@ public final class SmoothZoom {
     private static final ZoomModel model=new ZoomModel();
     private static Object player;
     public static ZoomSettings settings(){return ModuleSettings.data.zoom;}
-    public static void initialize(KeyMapping.Category category){key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.zoom",67,category));}
+    public static void initialize(KeyMapping.Category category){key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.zoom",com.mojang.blaze3d.platform.InputConstants.KEY_C,category));}
     public static String binding(){return key==null?"C":key.getTranslatedKeyMessage().getString();}
     private static boolean held(){
         var mc=Minecraft.getInstance();if(!RemoteModules.allowed("zoom")||key==null||!settings().enabled||mc.player==null||mc.level==null||mc.gui.screen()!=null||!mc.isWindowActive()||!mc.mouseHandler.isMouseGrabbed()||!mc.player.isAlive())return false;
         var bound=KeyMappingHelper.getBoundKeyOf(key);if(bound.getValue()<0)return false;
-        return bound.getType()==InputConstants.Type.MOUSE?org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(),bound.getValue())==1:InputConstants.isKeyDown(mc.getWindow(),bound.getValue());
+        return bound.getType()==InputConstants.Type.MOUSE?kiru.swing.compat.NativeInput.mouseButton(mc.getWindow().handle(),bound.getValue())==1:kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),bound.getValue());
     }
     public static double magnification(){var mc=Minecraft.getInstance();long now=System.nanoTime();if(player!=mc.player){player=mc.player;model.reset(now,settings());}return model.update(held(),now,settings());}
     public static float fov(float original){return ZoomModel.fov(original,magnification());}

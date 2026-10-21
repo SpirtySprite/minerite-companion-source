@@ -53,8 +53,8 @@ public final class InventoryButtonEditorScreen extends Screen {
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
         if(event.y()<48||event.y()>=height-37)return super.mouseClicked(event,twice);
         for(var hit:hits)if(hit.box().contains(event.x(),event.y())){
-            selected=hit.button();if(event.button()==1){minecraft.gui.setScreen(new InventoryButtonOptionsScreen(this,selected));return true;}
-            if(event.button()==0){dragging=selected;grabX=event.x()-hit.box().x();grabY=event.y()-hit.box().y();}return true;
+            selected=hit.button();if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){minecraft.gui.setScreen(new InventoryButtonOptionsScreen(this,selected));return true;}
+            if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){dragging=selected;grabX=event.x()-hit.box().x();grabY=event.y()-hit.box().y();}return true;
         }
         selected=null;return true;
     }

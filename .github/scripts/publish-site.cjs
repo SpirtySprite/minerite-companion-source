@@ -14,17 +14,23 @@ for(const target of ['docs/patch-notes.json','assets/kiru/patch-notes.json'])fs.
 fs.copyFileSync('FEATURES.md',path.join(site,'FEATURES.md'));
 const version=JSON.parse(fs.readFileSync('fabric.mod.json')).version;
 if(process.env.PUBLISH_RELEASE==='true'){
- const filename=`minerite-companion-${version}+26.2.jar`;
  fs.mkdirSync(path.join(site,'docs/downloads'),{recursive:true});
- fs.copyFileSync(path.join('build/libs',filename),path.join(site,'docs/downloads',filename));
+ for(const minecraft of ['26.2','26.3']){
+  const filename=`minerite-companion-${version}+${minecraft}.jar`;
+  const source=path.join(minecraft==='26.2'?'build':'build/26.3','libs',filename);
+  if(!fs.existsSync(source))throw Error(`Missing tested artifact ${filename}`);
+  fs.copyFileSync(source,path.join(site,'docs/downloads',filename));
+ }
  fs.mkdirSync(path.join(site,'release-notes'),{recursive:true});
  fs.copyFileSync('build/release-notes.md',path.join(site,'release-notes',`${version}.md`));
 }
 const notes=JSON.parse(fs.readFileSync('assets/kiru/patch-notes.json'));
 const releases=[];
 for(const release of notes.releases){
- const filename=`minerite-companion-${release.version}+26.2.jar`,file=path.join(site,'docs/downloads',filename);
- if(!fs.existsSync(file))continue;
- releases.push({version:release.version,channel:release.channel,date:release.date,filename,url:`downloads/${filename}`,size:fs.statSync(file).size,sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
+ for(const minecraft of ['26.2','26.3']){
+  const filename=`minerite-companion-${release.version}+${minecraft}.jar`,file=path.join(site,'docs/downloads',filename);
+  if(!fs.existsSync(file))continue;
+  releases.push({version:release.version,minecraft,channel:release.channel,date:release.date,filename,url:`downloads/${filename}`,size:fs.statSync(file).size,sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
+ }
 }
 fs.writeFileSync(path.join(site,'docs/downloads.json'),JSON.stringify({schema:1,releases},null,2)+'\n');

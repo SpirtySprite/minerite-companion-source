@@ -45,7 +45,7 @@ public final class CommandWheelScreen extends Screen {
         kiru.swing.hud.UiTheme.menuTitle(g,font,"Esc to cancel",cx-(int)(font.width("Esc to cancel")*.7)/2,cy+9,.7f,kiru.swing.hud.UiTheme.MUTED);
         if(selected>=0){String command=WheelRules.command(ModuleSettings.data.wheel.get(selected).command);g.centeredText(font,kiru.swing.i18n.FrenchUI.trim(font,command.isEmpty()?"Empty slot":"/"+command,width-24),cx,height-15,kiru.swing.hud.UiTheme.TEXT);}
     }
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { if (event.button() == 0) { finish(true); return true; } finish(false); return true; }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) { if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) { finish(true); return true; } finish(false); return true; }
     @Override public void onClose() { finish(false); }
     @Override public boolean isPauseScreen() { return false; }
 }

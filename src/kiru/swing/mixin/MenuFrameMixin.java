@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value=GameRenderer.class,remap=false)
 public abstract class MenuFrameMixin {
     @Inject(method="render",at=@At("RETURN"))
-    private void companion$present(DeltaTracker delta,boolean tick,CallbackInfo ci){MenuTransitions.presented();}
+    private void companion$present(CallbackInfo ci){MenuTransitions.presented();}
 }

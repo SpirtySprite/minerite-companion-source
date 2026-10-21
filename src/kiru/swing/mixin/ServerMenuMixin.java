@@ -66,7 +66,7 @@ public abstract class ServerMenuMixin extends Screen implements kiru.swing.menus
         if(view.key(event.key())){ci.setReturnValue(true);return;}
         if(view.active()){
             if(view.search.isFocused()){view.search.keyPressed(event);ci.setReturnValue(true);}
-            else if(event.key()==256||minecraft.options.keyInventory.matches(event)){onClose();ci.setReturnValue(true);}
+            else if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE||minecraft.options.keyInventory.matches(event)){onClose();ci.setReturnValue(true);}
             else ci.setReturnValue(true);
         }
     }

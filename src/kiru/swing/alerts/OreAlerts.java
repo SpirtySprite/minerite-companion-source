@@ -38,7 +38,7 @@ public final class OreAlerts {
     private static long lastTitle;
 
     public static void initialize() {
-        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.ore_alerts", 298,
+        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.ore_alerts", com.mojang.blaze3d.platform.InputConstants.KEY_F9,
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "ore_alerts"))));
         try {
             if (Files.exists(FILE)) {

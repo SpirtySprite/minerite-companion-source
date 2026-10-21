@@ -31,3 +31,5 @@ Documentation : https://developers.cloudflare.com/workers/configuration/routing/
 ## État du déploiement
 
 Activé le 20 octobre 2026. Vérification réelle : un téléchargement de 1.44.0 incrémente le compteur à 1 ; une requête HEAD ne l’incrémente pas. Ce premier téléchargement correspond au contrôle technique, pas à un joueur. Les actions d’administration ne sont accessibles que dans Cloudflare.
+
+La source du Worker accepte les fichiers 26.2 et 26.3 depuis la mise à jour du 21 octobre 2026. Le Worker Cloudflare doit être redéployé pour activer le comptage 26.3 ; le déploiement précédent ne compte que les fichiers 26.2. Cette étape reste à faire après la reprise du contrôle du navigateur.

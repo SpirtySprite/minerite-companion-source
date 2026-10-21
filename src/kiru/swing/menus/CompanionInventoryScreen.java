@@ -78,7 +78,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(shortcuts.contains(event.x(),event.y())||recipes!=null&&(recipes.modal()||recipes.contains(event.x(),event.y())))return true;return super.mouseDragged(event,dx,dy);}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         if(recipes!=null){
-            if(event.key()==256&&recipes.escape()){setFocused(null);return true;}
+            if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&recipes.escape()){setFocused(null);return true;}
             if(recipes.modal())return true;
             if(recipes.search.isFocused()){recipes.search.keyPressed(event);return true;}
         }

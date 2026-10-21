@@ -72,19 +72,19 @@ public final class ServerMenuView {
     }
     public boolean choosing(){return choosing;}
     public boolean key(int key){
-        if(key==297&&ServerMenus.eligible()&&menu.getCarried().isEmpty()){
+        if(key==com.mojang.blaze3d.platform.InputConstants.KEY_F8&&ServerMenus.eligible()&&menu.getCarried().isEmpty()){
             kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());original=false;choosing=!choosing;search.setFocused(false);return true;
         }
         if(!active())return false;
-        if(key==295){AuctionBrowser.close();original=true;search.setFocused(false);return true;}
-        if(key==256&&search.isFocused()){search.setFocused(false);return true;}
-        if(!search.isFocused()&&(key==266||key==267)){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());page+=key==266?-1:1;return true;}
+        if(key==com.mojang.blaze3d.platform.InputConstants.KEY_F6){AuctionBrowser.close();original=true;search.setFocused(false);return true;}
+        if(key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&search.isFocused()){search.setFocused(false);return true;}
+        if(!search.isFocused()&&(key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP||key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN)){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());page+=key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP?-1:1;return true;}
         return false;
     }
     public boolean click(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick){
         if(!active())return false;
         if(closing||kind==null&&!choosing)return true;
-        mouseButton=event.button();modifiers=event.modifiers();
+        mouseButton=kiru.swing.compat.NativeInput.containerButton(event.button());modifiers=event.modifiers();
         if(auctionBrowser!=null)auctionBrowser.interact();
         if(!choosing&&kind!=null&&!kind.transaction()&&layout!=null&&inside(event.x(),event.y(),layout.x()+16,layout.y()+64,Math.min(layout.bodyWidth(),250),21)){
             search.setFocused(true);search.mouseClicked(event,doubleClick);return true;
@@ -117,7 +117,7 @@ public final class ServerMenuView {
                 oreCategory=MenuRules.oreCategory(slot.getItem().getHoverName().getString());
                 ServerMenus.oreCategoryClick(oreCategory);search.setValue("");page=0;selected=-1;
             }
-            click.click(slot,slot.index,mouseButton,(modifiers&1)!=0?ContainerInput.QUICK_MOVE:ContainerInput.PICKUP);
+            click.click(slot,slot.index,mouseButton,kiru.swing.compat.NativeInput.shift(modifiers)?ContainerInput.QUICK_MOVE:ContainerInput.PICKUP);
         }
     }
     public void render(GuiGraphicsExtractor g,int mx,int my,float dt,int width,int height){

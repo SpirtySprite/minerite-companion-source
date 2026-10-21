@@ -7,7 +7,7 @@ import java.util.*;
 
 public final class UpdateRules {
     public static final String REPOSITORY="SpirtySprite/minerite-companion";
-    public static final String MOD_ID="kiru_pickaxe_swing",MINECRAFT="26.2";
+    public static final String MOD_ID="kiru_pickaxe_swing",MINECRAFT=kiru.swing.MinecraftTarget.VERSION;
     public static final long MAX_SIZE=64L*1024*1024;
     public record Candidate(String version,URI url,String sha256,long size){}
     public static String releasePath(boolean previews){return previews?"/releases?per_page=20":"/releases/latest";}

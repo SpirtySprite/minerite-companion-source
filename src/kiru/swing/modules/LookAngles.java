@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 public final class LookAngles {
     private static KeyMapping snap;
     public static void initialize(KeyMapping.Category category) {
-        snap = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.look_angles", 75, category));
+        snap = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.look_angles", com.mojang.blaze3d.platform.InputConstants.KEY_K, category));
     }
     public static String binding() { return snap == null ? "K" : snap.getTranslatedKeyMessage().getString(); }
     public static void tick() {

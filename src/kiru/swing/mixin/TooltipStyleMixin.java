@@ -17,7 +17,7 @@ public abstract class TooltipStyleMixin {
     @Inject(method="setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V",at=@At("HEAD"),cancellable=true)
     private void companion$item(Font font,ItemStack stack,int x,int y,CallbackInfo ci){if(kiru.swing.ui.ShulkerPreview.offer(stack,x,y)){ci.cancel();return;}TooltipPainter.item(stack);}
     @Inject(method="setTooltipForNextFrameInternal",at=@At("HEAD"),cancellable=true)
-    private void companion$modalTooltip(Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner positioner,Identifier style,boolean override,CallbackInfo ci){if(kiru.swing.ui.ShulkerPreview.suppressRegistration())ci.cancel();}
+    private void companion$modalTooltip(CallbackInfo ci){if(kiru.swing.ui.ShulkerPreview.suppressRegistration())ci.cancel();}
     @Inject(method="tooltip",at=@At("HEAD"),cancellable=true)
     private void companion$tooltip(Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner positioner,Identifier style,CallbackInfo ci){if(kiru.swing.ui.ShulkerPreview.suppressTooltip()||TooltipPainter.draw((GuiGraphicsExtractor)(Object)this,font,lines,x,y))ci.cancel();}
     @Inject(method="extractDeferredElements",at=@At("RETURN"))

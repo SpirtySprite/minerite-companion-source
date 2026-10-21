@@ -113,24 +113,24 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     @Override protected void containerTick(){ticks++;if(ticks%20==0)refresh();advanceBatch();}
     @Override public boolean keyPressed(KeyEvent event){
         if(search.isFocused()){
-            if(event.key()==256){search.setFocused(false);setFocused(null);return true;}
+            if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){search.setFocused(false);setFocused(null);return true;}
             return search.keyPressed(event);
         }
         batch.stop();return super.keyPressed(event);
     }
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(mx<browserX||mx>=browserX+browserWidth||my<panelY+82||my>=panelY+82+browserRows*38-6)return false;page=listScroll.wheel(dy);return true;}
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
-        for(var card:cards)if(event.button()==0&&event.y()>=panelY+82&&event.y()<panelY+82+browserRows*38-6&&event.x()>=card.x()&&event.x()<card.x()+32&&event.y()>=card.y()&&event.y()<card.y()+32){
+        for(var card:cards)if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&event.y()>=panelY+82&&event.y()<panelY+82+browserRows*38-6&&event.x()>=card.x()&&event.x()<card.x()+32&&event.y()>=card.y()&&event.y()<card.y()+32){
             batch.stop();selected=card.recipe();search.setFocused(false);setFocused(null);fillGrid();return true;
         }
 
 
         for(var child:children())if(child.mouseClicked(event,twice)){setFocused(child);setDragging(false);return true;}
         search.setFocused(false);setFocused(null);
-        if(event.button()==0||event.button()==1)for(var slot:menu.slots){
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)for(var slot:menu.slots){
             int sx=leftPos+slot.x,sy=topPos+slot.y;
             if(event.x()>=sx&&event.x()<sx+16&&event.y()>=sy&&event.y()<sy+16){
-                batch.stop();slotClicked(slot,slot.index,event.button(),(event.modifiers()&1)!=0?net.minecraft.world.inventory.ContainerInput.QUICK_MOVE:net.minecraft.world.inventory.ContainerInput.PICKUP);return true;
+                batch.stop();slotClicked(slot,slot.index,kiru.swing.compat.NativeInput.containerButton(event.button()),event.hasShiftDown()?net.minecraft.world.inventory.ContainerInput.QUICK_MOVE:net.minecraft.world.inventory.ContainerInput.PICKUP);return true;
             }
         }
         return true;
