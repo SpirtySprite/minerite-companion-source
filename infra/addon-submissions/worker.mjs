@@ -192,7 +192,11 @@ export async function handle(request, env) {
       await authorize(request, env);
       if (path === '/admin/submissions' && request.method === 'GET') {
         const listed = await env.SUBMISSIONS.list({ prefix: 'submissions/', limit: 50, cursor: url.searchParams.get('cursor') || undefined });
-        const submissions = await Promise.all(listed.objects.map(async object => (await env.SUBMISSIONS.get(object.key)).json()));
+        const records = await Promise.all(listed.objects.map(async object => {
+          const item = await env.SUBMISSIONS.get(object.key);
+          return item ? item.json() : null;
+        }));
+        const submissions = records.filter(Boolean);
         return json({ submissions, cursor: listed.truncated ? listed.cursor : null });
       }
       const file = /^\/admin\/files\/([a-f0-9-]{36})\/(addon.jar|source.zip|icon.png)$/.exec(path);

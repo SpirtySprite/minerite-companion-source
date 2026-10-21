@@ -111,3 +111,9 @@ test('approved catalogue paginates without leaking private records', async () =>
   const second = await (await handle(new Request(root + '/catalogue?cursor=' + first.cursor), env)).json(); assert.equal(second.addons.length, 2); assert.equal(second.cursor, null);
 });
 test('archive validation reads valid compressed source files', () => { assert.ok(archive(sourceZip).has('src/example/Module.java')); });
+test('a stale storage listing cannot break the moderation queue after deletion', async () => {
+  const env = environment();
+  env.SUBMISSIONS.list = async () => ({ objects: [{ key: 'submissions/deleted.json' }], truncated: false });
+  const response = await handle(new Request(root + '/admin/submissions', { headers: auth }), env);
+  assert.equal(response.status, 200); assert.deepEqual((await response.json()).submissions, []);
+});
