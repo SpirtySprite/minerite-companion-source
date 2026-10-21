@@ -9,6 +9,8 @@ import java.util.jar.*;
 
 public final class UpdateChecks {
     public static void main(String[] args)throws Exception{
+        if(UpdateRules.preview("1.46.0-major-stable")||!UpdateRules.preview("1.46.0-major-beta.1")||UpdateRules.compare("1.46.0-major-stable","1.46.0-major-beta.2")<=0||UpdateRules.compare("1.46.0-minor-stable","1.46.0")!=0)throw new AssertionError("Named release ordering failed");
+
         require(UpdateRules.releasePath(false).equals("/releases/latest")&&UpdateRules.releasePath(true).contains("/releases?"),"Stable discovery can be hidden by a long series of beta releases");
         require(UpdateRules.compare("1.41.0","1.41.0-rc.9")>0&&UpdateRules.compare("1.41.0-rc.10","1.41.0-rc.2")>0&&UpdateRules.compare("2.0.0","1.999.999")>0,"Version ordering failed");
         for(String version:List.of("../bad","1.0","v1.0.0","1.0.0/evil","01.2.3"))require(!UpdateRules.version(version),"Unsafe version accepted");

@@ -20,9 +20,11 @@ public final class ModuleHub {
         BlockOverlay.initialize(category);
         kiru.swing.hud.UtilityHud.initialize(category);
 
+
     }
     public static void tick() {
         kiru.swing.modules.RemoteModules.enforce();
+        kiru.swing.addons.AddonManager.tick();
         kiru.swing.ui.FirstLaunch.tick();
         kiru.swing.update.AutoUpdater.tick();
         kiru.swing.craft.CraftingTracker.tick();

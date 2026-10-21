@@ -16,5 +16,5 @@ public abstract class MiningStatsMixin {
     private void kiru$statsTick(CallbackInfo callback) { MiningStats.tick(); kiru.swing.alerts.OreAlerts.tick(); kiru.swing.hud.HudLayout.tick(); kiru.swing.modules.ModuleHub.tick(); }
 
     @Inject(method = "close", at = @At("HEAD"))
-    private void kiru$statsShutdown(CallbackInfo callback) { MiningStats.shutdown(); kiru.swing.craft.CraftingTracker.shutdown(); }
+    private void kiru$statsShutdown(CallbackInfo callback) { kiru.swing.addons.AddonManager.shutdown(); MiningStats.shutdown(); kiru.swing.craft.CraftingTracker.shutdown(); }
 }

@@ -15,7 +15,7 @@ public final class PatchNotesCatalog {
         for(var raw:root.getAsJsonArray("releases")){
             if(result.size()>=100)break;try{
                 var entry=raw.getAsJsonObject();String version=text(entry,"version",64),channel=text(entry,"channel",16),date=text(entry,"date",16);
-                if(!UpdateRules.version(version)||!seen.add(version)||!Set.of("beta","stable").contains(channel)||version.contains("-")!=channel.equals("beta"))continue;
+                if(!UpdateRules.version(version)||!seen.add(version)||!Set.of("beta","stable").contains(channel)||UpdateRules.preview(version)!=channel.equals("beta"))continue;
                 java.time.LocalDate.parse(date);var sections=new ArrayList<Section>();
                 for(var rawSection:entry.getAsJsonArray("sections")){
                     if(sections.size()>=12)break;var section=rawSection.getAsJsonObject();var items=new ArrayList<String>();

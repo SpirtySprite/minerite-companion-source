@@ -36,8 +36,8 @@ public final class HubScreen extends Screen {
     private int category=lastCategory, page=lastPage;
     private String selected = lastSelected;
     private boolean compactDetail;
-    private long policyRevision=RemoteModules.revision();
-    @Override public void tick(){if(policyRevision!=RemoteModules.revision()){policyRevision=RemoteModules.revision();rebuildWidgets();}}
+    private long policyRevision=RemoteModules.revision(),addonRevision=kiru.swing.addons.AddonManager.revision;
+    @Override public void tick(){if(policyRevision!=RemoteModules.revision()||addonRevision!=kiru.swing.addons.AddonManager.revision){policyRevision=RemoteModules.revision();addonRevision=kiru.swing.addons.AddonManager.revision;rebuildWidgets();}}
     private final List<DetailLabel> labels = new ArrayList<>();
     private record DetailLabel(String text, int x, int y) { }
     public HubScreen() { super(kiru.swing.i18n.FrenchUI.component("Kiru module hub")); }
@@ -132,11 +132,15 @@ public final class HubScreen extends Screen {
                 "Angle shortcut", () -> ModuleSettings.data.viewAnglesEnabled,
                 () -> { ModuleSettings.data.viewAnglesEnabled = !ModuleSettings.data.viewAnglesEnabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new LookAnglesScreen()))
         );
-        modules=modules.stream().sorted(java.util.Comparator.<Module>comparingInt(m->kiru.swing.ui.UiOptions.current.module(m.id()).favourite?0:1).thenComparingInt(m->ModuleCatalog.ORDER.indexOf(m.id()))).toList();
+        var combined=new ArrayList<>(modules);
+        for(var extension:kiru.swing.addons.AddonManager.modules())combined.add(new Module(kiru.swing.addons.AddonManager.moduleId(extension),extension.name,extension.description,"Extensions",Items.PAPER,"Module d’extension",extension::active,()->extension.enabled(!extension.enabled),()->kiru.swing.addons.AddonsScreen.details(this,extension.owner().manifest.id())));
+        modules=combined;
+        modules=modules.stream().sorted(java.util.Comparator.<Module>comparingInt(m->kiru.swing.ui.UiOptions.current.module(m.id()).favourite?0:1).thenComparingInt(m->ModuleCatalog.ORDER.contains(m.id())?ModuleCatalog.ORDER.indexOf(m.id()):Integer.MAX_VALUE)).toList();
         var l = layout;
         addRenderableWidget(new StatsScreen.FlatButton(l.x()+12,l.y()+l.height()-26,82,"Raccourcis",()->minecraft.gui.setScreen(new KeybindScreen())));
         addRenderableWidget(new StatsScreen.FlatButton(l.x()+100,l.y()+l.height()-26,78,"Réglages",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
         if(l.width()>=440)addRenderableWidget(new StatsScreen.FlatButton(l.x()+184,l.y()+l.height()-26,64,"Wiki",()->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this))));
+        if(l.width()>=440)addRenderableWidget(new StatsScreen.FlatButton(l.x()+254,l.y()+l.height()-26,80,"Extensions",()->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this))));
         addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 154, l.y() + 12, 74, "Edit HUD", () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor())));
         addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 73, l.y() + 12, 61, "Close", this::onClose));
         if (l.sidebar() > 0) {

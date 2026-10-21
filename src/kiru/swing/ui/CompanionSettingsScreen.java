@@ -48,6 +48,8 @@ public final class CompanionSettingsScreen extends SettingsScreen {
         sliderDefault("Durée de navigation",150);slider("Durée de navigation","Changement de menu, de rubrique ou de page",()->s().switchMillis,60,350," ms",v->{s().switchMillis=(int)Math.round(v);InterfaceTheme.save();});
         toggle("Animations des commandes","Survols, sélections et interrupteurs",()->s().controlAnimations,()->{s().controlAnimations=!s().controlAnimations;InterfaceTheme.save();});
         sliderDefault("Durée des commandes",120);slider("Durée des commandes","Vitesse des petits effets de l’interface",()->s().controlMillis,60,250," ms",v->{s().controlMillis=(int)Math.round(v);InterfaceTheme.save();});
+        group("Extensions");
+        action("Catalogue des extensions","Installer des modules, thèmes et HUD approuvés sans redémarrage",()->"Parcourir",()->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this)));
         group("Aide et raccourcis");
         toggle("Mode développeur","Proposer aussi les mises à jour bêta ; désactivé : versions stables uniquement",()->kiru.swing.update.AutoUpdater.settings().developerMode,()->{var updates=kiru.swing.update.AutoUpdater.settings();updates.developerMode=!updates.developerMode;kiru.swing.modules.ModuleSettings.save();kiru.swing.update.AutoUpdater.channelChanged();});
         action("Notes de version","Nouveautés, améliorations et correctifs de chaque version",()->"Consulter",()->minecraft.gui.setScreen(new kiru.swing.update.PatchNotesScreen(this)));

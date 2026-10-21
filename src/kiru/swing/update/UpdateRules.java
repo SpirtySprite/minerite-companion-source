@@ -14,6 +14,7 @@ public final class UpdateRules {
     public static boolean version(String value){return value!=null&&value.matches("(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?");}
     public static int compare(String a,String b){
         if(!version(a)||!version(b))throw new IllegalArgumentException("Invalid version");
+        a=ordering(a);b=ordering(b);
         String[] ap=a.split("-",2),bp=b.split("-",2),an=ap[0].split("\\."),bn=bp[0].split("\\.");
         for(int i=0;i<3;i++){int c=new BigInteger(an[i]).compareTo(new BigInteger(bn[i]));if(c!=0)return c;}
         if(ap.length==1||bp.length==1)return Integer.compare(bp.length,ap.length);
@@ -24,6 +25,8 @@ public final class UpdateRules {
         }
         return Integer.compare(ar.length,br.length);
     }
+    public static boolean preview(String version){return version.contains("-")&&!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+-(?:minor|major)-stable");}
+    private static String ordering(String version){return version.replaceFirst("-(?:minor|major)-stable$", "").replaceFirst("-(?:minor|major)-beta\\.", "-beta.");}
     public static String filename(String version){if(!version(version))throw new IllegalArgumentException("Invalid version");return "minerite-companion-"+version+"+"+MINECRAFT+".jar";}
     public static boolean assetUrl(URI uri,String version){return uri!=null&&"https".equals(uri.getScheme())&&"github.com".equals(uri.getHost())&&uri.getPort()==-1&&uri.getUserInfo()==null&&uri.getQuery()==null&&uri.getFragment()==null&&uri.getPath().equals("/"+REPOSITORY+"/releases/download/v"+version+"/"+filename(version));}
     public static boolean redirect(URI uri){return uri!=null&&"https".equals(uri.getScheme())&&uri.getUserInfo()==null&&(uri.getPort()==-1||uri.getPort()==443)&&Set.of("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com").contains(uri.getHost());}
@@ -32,7 +35,7 @@ public final class UpdateRules {
         for(var element:releases){try{
             var release=element.getAsJsonObject();if(release.get("draft").getAsBoolean())continue;
             String tag=release.get("tag_name").getAsString();if(!tag.startsWith("v"))continue;String v=tag.substring(1);
-            if(!version(v)||compare(v,current)<=0||(!previews&&(release.get("prerelease").getAsBoolean()||v.contains("-"))))continue;
+            if(!version(v)||compare(v,current)<=0||(!previews&&(release.get("prerelease").getAsBoolean()||preview(v))))continue;
             for(var asset:release.getAsJsonArray("assets")){
                 var a=asset.getAsJsonObject();if(!filename(v).equals(a.get("name").getAsString()))continue;
                 long size=a.get("size").getAsLong();String digest=a.get("digest").getAsString();URI uri=URI.create(a.get("browser_download_url").getAsString());

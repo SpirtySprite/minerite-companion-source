@@ -2,6 +2,41 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.0-major-beta.1",
+      "github": false,
+      "date": "2026-10-21",
+      "channel": "beta",
+      "title": "Extensions à chaud — API développeur v1",
+      "summary": "Première version de test du système d’extensions Lua : nouveaux modules, catalogue approuvé et installation sans redémarrage. Cette bêta prépare la prochaine mise à jour majeure.",
+      "sections": [
+        {
+          "title": "Extensions et catalogue",
+          "items": [
+            "Installation, activation, désactivation, rechargement et suppression d’extensions sans redémarrer Minecraft.",
+            "Catalogue compatible avec la version du jeu, fiche des permissions, vérification SHA-256 et révocation par version.",
+            "En cas d’erreur au chargement d’une mise à jour, restauration de l’extension précédente."
+          ]
+        },
+        {
+          "title": "API développeur v1",
+          "items": [
+            "Modules, réglages persistants, stockage local, événements, minuteries et raccourcis clavier.",
+            "HUD personnalisés, écrans avec les composants du Companion et préréglages de thèmes et de dispositions.",
+            "Données client : joueur, inventaire, session de minage et compteurs reçus du serveur ; accès explicites par permission.",
+            "Projets locaux rechargeables en mode développeur, documentation française et exemple Carnet de session."
+          ]
+        },
+        {
+          "title": "Cadre de cette bêta",
+          "items": [
+            "Le moteur Lua restreint les bibliothèques accessibles et interrompt les callbacks dépassant leur budget ; une revue des sources reste nécessaire avant publication.",
+            "Les extensions utilisant des mixins ou des bibliothèques Java ne sont pas prises en charge.",
+            "Nouvelle convention de version : numéro, type minor/major et canal stable/beta.N."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.45.0",
       "github": true,
       "date": "2026-10-21",

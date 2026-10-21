@@ -1,0 +1,45 @@
+# Extensions Companion — API v1
+
+La documentation destinée aux auteurs est dans `docs/developers.html`. Le projet de départ se trouve dans `addon-examples/session-notebook`. Le catalogue public est un registre d’approbation, pas une plateforme où les auteurs peuvent publier directement.
+
+## Revue et publication
+
+1. Lire le manifeste et l’intégralité de `main.lua`. Vérifier les accès déclarés, la fréquence des callbacks, les commandes envoyées, la consommation de mémoire et le respect des règles du serveur. Ne pas charger un script inconnu pour l’examiner.
+2. Tester la version dans une instance de développement isolée, avec les deux versions de Minecraft annoncées. Vérifier l’arrêt à la désactivation, les réglages, les erreurs et la réactivation.
+3. Conserver un numéro de version unique et immuable par extension. Toute modification des fichiers exige un nouveau numéro, même après une correction mineure.
+4. Déposer l’archive approuvée dans `docs/addons/<id>-<version>.zip` du dépôt public de distribution. Elle contient directement `addon.json`, `main.lua` et éventuellement `README.md`.
+5. Ajouter une entrée à `docs/addon-catalogue.json` : `manifest` complet, `file` relatif, `size` en octets et `sha256` de l’archive exacte. Conserver les anciennes entrées approuvées afin que les joueurs puissent continuer à les utiliser.
+6. Déployer le site puis vérifier le téléchargement et son empreinte. Les nouvelles versions apparaissent après actualisation du catalogue. Leur installation reste une action explicite du joueur.
+
+Exemple d’entrée :
+
+```json
+{
+  "manifest": {"api":1,"id":"exemple","name":"Exemple","author":"Auteur","version":"1.0.0","description":"Description","minecraft":["26.2","26.3"],"permissions":["hud"]},
+  "file": "addons/exemple-1.0.0.zip",
+  "size": 1234,
+  "sha256": "empreinte SHA-256 de 64 caractères hexadécimaux"
+}
+```
+
+Les écritures dans le dépôt de distribution sont réservées aux mainteneurs autorisés. Une issue de demande de publication ne vaut pas approbation et ne déclenche aucune installation. Une aide automatisée à la revue ne garantit pas l’innocuité du code.
+
+## Retirer une version
+
+Ajouter son SHA-256 à l’objet `revoked` du catalogue, avec une raison lisible. Les clients en ligne actualisent le catalogue environ toutes les 60 secondes et arrêtent la version concernée. Une panne réseau conserve la dernière décision connue : il n’est pas possible de joindre immédiatement un client hors ligne.
+
+Pour arrêter toutes les extensions, le contrôle de modules existant accepte l’identifiant `addons`. Les règles peuvent cibler une plage de versions du Companion. Le mode développeur ne contourne pas cet arrêt global.
+
+## Compilation et ressources
+
+`packageStarterAddon` produit une archive reproductible. `prepareAddonCatalogue` génère son catalogue et son empreinte dans `build/generated/addon-resources`. L’archive et son catalogue sont identiques entre Minecraft 26.2 et 26.3. Le script de publication fusionne ce catalogue de départ avec les entrées existantes et conserve les révocations administratives.
+
+Le moteur LuaJ est embarqué dans le JAR par Loom. Sa licence figure dans `third-party/luaj/LICENSE`. Ne pas retirer les mentions légales des dépendances.
+
+## Portée de la bêta
+
+Installation à chaud, modules Lua, réglages, minuteries, événements, touches, HUD, écrans structurés, préréglages visuels et stockage scalaire. Les archives ne contiennent ni JAR, ni bibliothèque native, ni code Java. Les budgets d’exécution limitent les boucles et la récursion mais ne fournissent pas une isolation mémoire complète du processus Minecraft. La revue avant publication reste obligatoire.
+
+## Migration du format des versions
+
+Les clients publiés avant cette branche considèrent tout suffixe après un tiret comme une préversion. Ils ne proposeront donc pas automatiquement une future version nommée `-minor-stable` ou `-major-stable` lorsque le mode développeur est désactivé. La prochaine publication stable devra prévoir une installation manuelle initiale ou une version de transition utilisant l’ancien format. La présente branche corrige la classification et le classement des nouveaux noms ; elle ne modifie pas les anciens JAR déjà distribués.

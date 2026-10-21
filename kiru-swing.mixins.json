@@ -51,6 +51,8 @@
     "MenuFrameMixin",
     "MenuBoundsMixin",
     "ChatMotionMixin",
+    "AddonChatMixin",
+    "AddonKeyboardMixin",
     "TooltipStyleMixin",
     "PreviewMouseAccessor",
     "ShulkerPreviewScreenMixin",
