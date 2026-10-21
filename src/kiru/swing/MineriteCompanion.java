@@ -22,6 +22,7 @@ public final class MineriteCompanion implements ClientModInitializer {
         kiru.swing.modules.RemoteModules.initialize();
         kiru.swing.addons.AddonManager.initialize();
         kiru.swing.addons.JavaAddons.initialize();
+        kiru.swing.addons.NativeAddonManager.initialize();
         var file = FabricLoader.getInstance().getConfigDir().resolve("kiru-pickaxe-swing.json");
         var gson = new GsonBuilder().setPrettyPrinting().create();
         try {

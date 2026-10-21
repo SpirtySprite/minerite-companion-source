@@ -24,6 +24,7 @@ jobs:
       - run: ./gradlew --no-daemon build
       - run: ./gradlew --no-daemon -Pminecraft_version=26.3 build
       - run: node --test infra/download-stats/worker.test.mjs
+      - run: node --test infra/addon-submissions/worker.test.mjs
       - uses: actions/checkout@v4
         if: github.event_name != 'pull_request'
         with:

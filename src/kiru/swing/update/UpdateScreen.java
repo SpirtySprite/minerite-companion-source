@@ -16,14 +16,14 @@ public final class UpdateScreen extends Screen {
         addRenderableWidget(new FlatButton(x+w-122,y+74,106,"Notes de version",()->minecraft.gui.setScreen(new PatchNotesScreen(this))));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-        var state=AutoUpdater.state();accept.visible=state==AutoUpdater.State.AVAILABLE;back.setMessage(Component.literal(state==AutoUpdater.State.AVAILABLE?"Plus tard":"Retour"));
+        var state=AutoUpdater.state();accept.visible=state==AutoUpdater.State.AVAILABLE;accept.active=!kiru.swing.addons.NativeAddonManager.busyOrPending();back.setMessage(Component.literal(state==AutoUpdater.State.AVAILABLE?"Plus tard":"Retour"));
         UiTheme.screen(g,x,y,w,202);UiTheme.label(g,"Minerite Companion",x+16,y+18,w-32,1.25f,UiTheme.TEXT,true);
         var release=AutoUpdater.candidate();String version=release==null?AutoUpdater.current():release.version();
         String title=switch(state){case AVAILABLE->"Une mise à jour est disponible";case DOWNLOADING->"Téléchargement en cours…";case READY->"Prête à être installée";case CURRENT->"Votre version est à jour";case FAILED->"Vérification indisponible";case DEVELOPMENT->"Version de développement";default->"Recherche de mises à jour…";};
         UiTheme.label(g,title,x+16,y+53,w-32,1.05f,UiTheme.TEXT,true);
         UiTheme.label(g,"Version "+version,x+16,y+76,w-154,.9f,UiTheme.MUTED,false);
         String[] lines=switch(state){
-            case AVAILABLE->new String[]{"Voulez-vous télécharger cette mise à jour ?","Elle sera installée automatiquement à la fermeture","du jeu et utilisée au prochain lancement."};
+            case AVAILABLE->kiru.swing.addons.NativeAddonManager.busyOrPending()?new String[]{"Une installation d’extension est déjà préparée.","Terminez-la ou annulez-la dans Extensions avant","de mettre à jour le Companion."}:new String[]{"Voulez-vous télécharger cette mise à jour ?","Elle sera installée automatiquement à la fermeture","du jeu et utilisée au prochain lancement."};
             case DOWNLOADING->new String[]{"Vous pouvez continuer à jouer.","Le téléchargement se poursuit en arrière-plan.",Math.round(AutoUpdater.progress()*100)+" %"};
             case READY->new String[]{"Continuez à jouer normalement.","La mise à jour s’installera à la fermeture du jeu.","Votre configuration sera conservée."};
             case FAILED->new String[]{"Le service ne répond pas ou le fichier n’est pas valide.","Votre installation actuelle reste disponible."};

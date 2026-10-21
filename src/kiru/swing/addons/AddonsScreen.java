@@ -30,8 +30,10 @@ public final class AddonsScreen extends SettingsScreen {
         for (var item : AddonManager.installed()) action(item.pack.manifest().name(), item.pack.manifest().description(), () -> item.runtime != null && item.runtime.running() ? "Active" : item.enabled ? "Erreur / bloquée" : "Désactivée", () -> minecraft.gui.setScreen(new Details(this, item)));
         if (AddonManager.installed().isEmpty()) info("Aucune extension installée", "Les extensions s’ajoutent depuis le catalogue", () -> "");
         group("Java");
+        action("Catalogue Java communautaire", "Modules, HUD, thèmes et dispositions approuvés", () -> kiru.swing.addons.NativeAddonManager.checking()?"Chargement…":"Parcourir", () -> minecraft.gui.setScreen(new NativeAddonsScreen(this,false)));
+        if(!NativeAddonManager.updates().isEmpty())action("Mises à jour Java", "Nouvelles versions de vos extensions installées", () -> Integer.toString(NativeAddonManager.updates().size()), () -> minecraft.gui.setScreen(new NativeAddonsScreen(this,true)));
         for(var item:JavaAddons.installed()) action(item.name,item.version+" · installé dans mods/",()->item.error.isEmpty()?"Java · redémarrage requis":item.error,()->JavaAddonScreen.open(this,item.id));
-        info("Extensions Java natives", "Installation manuelle dans mods/ pour cette préversion ; redémarrage requis", () -> "API Java v1");
+        info("Extensions Java natives", "Les téléchargements confirmés s’installent à la fermeture du jeu", () -> "Redémarrage requis");
         group("Développer");
         info("API Companion", "Lua et Java · modules, événements, HUD, écrans et réglages", () -> "Version " + AddonManifest.API);
         action("Documentation et exemple", "Guide complet, référence et projet de départ", () -> "Site web", () -> net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(AddonCatalogue.BASE + "developers"), true));

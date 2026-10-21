@@ -9,14 +9,17 @@ async function call(route, init = {}) {
   if (!response.ok) { const data = await response.json().catch(() => ({})); throw Error(data.error || `Service indisponible (${response.status})`); }
   return response;
 }
-if (action === 'list') {
+if (action === 'login') {
+  const data = await (await call('/admin/login-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+  console.log('Lien privé valable dix minutes, utilisable une seule fois :\n' + data.url);
+} else if (action === 'list') {
   let cursor = '';
   do {
     const data = await (await call('/admin/submissions' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''))).json();
     for (const item of data.submissions) console.log(JSON.stringify(item, null, 2));
     cursor = data.cursor;
   } while (cursor);
-} else if (['download', 'approve', 'reject'].includes(action)) {
+} else if (['download', 'approve', 'reject', 'withdraw'].includes(action)) {
   if (!/^[a-f0-9-]{36}$/.test(id || '')) throw Error('Référence de dépôt invalide.');
   if (action === 'download') {
     const directory = path.resolve('build/addon-reviews', id);
@@ -31,8 +34,8 @@ if (action === 'list') {
   } else {
     if (action === 'approve' && !options.includes('--reviewed')) throw Error('Examinez les sources et le JAR, puis ajoutez --reviewed pour approuver.');
     const reason = options.filter(value => value !== '--reviewed').join(' ');
-    console.log(await (await call('/admin/submissions/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: action === 'approve' ? 'approved' : 'rejected', reviewed: action === 'approve', reason }) })).json());
+    console.log(await (await call('/admin/submissions/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: action === 'approve' ? 'approved' : action === 'withdraw' ? 'withdrawn' : 'rejected', reviewed: action === 'approve', reason }) })).json());
   }
 } else {
-  console.log('Usage : node infra/addon-submissions/moderate.mjs list | download <id> | approve <id> --reviewed | reject <id> [raison]');
+  console.log('Usage : node infra/addon-submissions/moderate.mjs login | list | download <id> | approve <id> --reviewed | reject <id> <raison> | withdraw <id> <raison>');
 }

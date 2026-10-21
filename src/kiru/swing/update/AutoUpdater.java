@@ -49,7 +49,7 @@ public final class AutoUpdater {
     public static void later(){shown=true;}
     public static void channelChanged(){shown=false;check();}
     public static synchronized void accept(){
-        if(state!=State.AVAILABLE||candidate==null)return;
+        if(state!=State.AVAILABLE||candidate==null||kiru.swing.addons.NativeAddonManager.busyOrPending())return;
         var approved=candidate;state=State.DOWNLOADING;received=0;shown=true;
         worker.execute(()->{Path partial=null;try{
             Path old=installation();if(old==null)throw new IOException("Development installation");

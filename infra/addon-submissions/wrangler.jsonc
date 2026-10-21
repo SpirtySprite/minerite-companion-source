@@ -7,6 +7,11 @@
   "routes": [{ "pattern": "plugins.voidwake.fr/minerite-companion/api/addons/*", "zone_name": "voidwake.fr" }],
   "vars": { "SITE_ORIGIN": "https://plugins.voidwake.fr" },
   "kv_namespaces": [{ "binding": "ADDON_UPLOADS", "id": "49cee26a977f44c1a2ef4a0dd3649771" }],
-  "ratelimits": [{ "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 2, "period": 60 } }],
+  "d1_databases": [{ "binding": "COMMUNITY", "database_name": "minerite-companion-community", "database_id": "84fd30cf-900d-45a0-98c0-1a86ec9a329d" }],
+  "ratelimits": [
+    { "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 2, "period": 60 } },
+    { "name": "AUTH_LIMIT", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "REGISTER_LIMIT", "namespace_id": "1004", "simple": { "limit": 2, "period": 60 } }
+  ],
   "observability": { "enabled": false }
 }

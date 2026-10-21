@@ -1,3 +1,5 @@
+import { communityService } from './community-service.mjs';
+
 const ROOT = '/minerite-companion/api/addons';
 const LIMIT = 25 * 1024 * 1024;
 const TYPES = new Set(['module', 'hud', 'theme', 'layout']);
@@ -87,8 +89,10 @@ async function manifest(data, entries) {
   let value;
   try { value = JSON.parse(new TextDecoder().decode(raw)); } catch { throw new Rejection('Le fichier fabric.mod.json est invalide.'); }
   if (value.schemaVersion !== 1 || !/^[a-z][a-z0-9_-]{1,63}$/.test(value.id) || typeof value.version !== 'string' || value.version.length > 80) throw new Rejection('Identifiant ou version Fabric invalide.');
+  if (['minerite_companion','kiru_pickaxe_swing','fabric-api','fabricloader','minecraft','java'].includes(value.id)) throw new Rejection('Cet identifiant est réservé et ne peut pas être utilisé pour une extension.');
   if (!value.entrypoints?.['minerite-companion'] || !value.depends?.minerite_companion) throw new Rejection('Le JAR doit déclarer le point d’entrée minerite-companion et sa dépendance minerite_companion.');
-  return { modId: value.id, version: value.version };
+  if (!value.depends || typeof value.depends !== 'object' || Object.entries(value.depends).length > 64 || Object.values(value.depends).some(v => typeof v !== 'string' && !Array.isArray(v))) throw new Rejection('Dépendances Fabric invalides.');
+  return { modId: value.id, version: value.version, dependencies: value.depends };
 }
 
 function field(form, name, min, max) {
@@ -118,26 +122,48 @@ async function submit(request, env) {
   const body = await bytes(request.body, LIMIT);
   const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('Content-Type') } }).formData();
   if (form.get('website')) throw new Rejection('Demande refusée.', 400);
-  const name = field(form, 'name', 3, 70), author = field(form, 'author', 2, 60), description = field(form, 'description', 80, 3000);
+  const name = field(form, 'name', 3, 70), author = env.CREATOR?.display_name || field(form, 'author', 2, 60), description = field(form, 'description', 80, 3000);
   const category = field(form, 'category', 2, 10), contact = field(form, 'contact', 0, 160);
   const minecraft = [...new Set(form.getAll('minecraft'))];
   if (!TYPES.has(category) || !minecraft.length || minecraft.some(v => !['26.2', '26.3'].includes(v)) || form.get('consent') !== 'yes') throw new Rejection('Vérifiez la catégorie, les versions et l’autorisation de publication.');
   const source = await upload(form, 'source', '.zip', 16 * 1024 * 1024);
   const jar = await upload(form, 'jar', '.jar', 8 * 1024 * 1024);
-  const icon = await upload(form, 'icon', '.png', 512 * 1024, true);
+  let icon = await upload(form, 'icon', '.png', 512 * 1024, true);
   const sourceEntries = archive(source), jarEntries = archive(jar);
   if (![...sourceEntries.keys()].some(name => name.endsWith('.java'))) throw new Rejection('Le ZIP doit contenir les sources Java du projet.');
   if (icon && (icon.length < 24 || [...icon.subarray(0, 8)].join() !== '137,80,78,71,13,10,26,10' || new DataView(icon.buffer).getUint32(16) > 1024 || new DataView(icon.buffer).getUint32(20) > 1024)) throw new Rejection('L’icône doit être un PNG de 1 024 × 1 024 pixels maximum.');
   const identity = await manifest(jar, jarEntries);
+  const changelog = env.CREATOR ? field(form, 'changelog', 20, 3000) : '';
+  const installation = env.CREATOR ? field(form, 'installation', 0, 2000) : '';
+  if (typeof identity.dependencies.minecraft === 'string' && /^26\.[23]$/.test(identity.dependencies.minecraft) && minecraft.some(version => version !== identity.dependencies.minecraft)) throw new Rejection('Les versions testées ne correspondent pas à la dépendance Minecraft du JAR.');
+  const screenshots = [];
+  const images = form.getAll('screenshots');
+  if (images.length > 3) throw new Rejection('Ajoutez au maximum trois captures.');
+  for (const image of images) {
+    if (!image || typeof image.arrayBuffer !== 'function' || image.size < 12 || image.size > 1024 * 1024) throw new Rejection('Chaque capture doit être une image WebP de 1 Mio maximum.');
+    const data = new Uint8Array(await image.arrayBuffer());
+    if (new TextDecoder().decode(data.subarray(0, 4)) !== 'RIFF' || new TextDecoder().decode(data.subarray(8, 12)) !== 'WEBP') throw new Rejection('Format de capture invalide.');
+    screenshots.push(data);
+  }
+  const base = env.MEDIA_BASE ? await env.MEDIA_BASE(form, identity.modId) : null;
+  if (base) {
+    if (!icon && base.icon) { const object = await env.SUBMISSIONS.get(`files/${base.id}/icon.png`); if (object) icon = await bytes(object.body, 512 * 1024); }
+    if (!screenshots.length) for (let index = 0; index < (base.screenshots || []).length; index++) {
+      const object = await env.SUBMISSIONS.get(`files/${base.id}/screenshot-${index}.webp`);
+      if (object) screenshots.push(await bytes(object.body, 1024 * 1024));
+    }
+  }
   const id = crypto.randomUUID(), key = `files/${id}/`;
-  const record = { id, name, author, description, category, contact, minecraft, ...identity, status: 'pending', created: new Date().toISOString(), jarSize: jar.length, sourceSize: source.length, sha256: await digest(jar), sourceSha256: await digest(source), icon: Boolean(icon) };
+  const record = { id, name, author, description, category, contact, minecraft, ...identity, changelog, installation, screenshots: screenshots.map((_, i) => `screenshot-${i}.webp`), status: 'pending', created: new Date().toISOString(), jarSize: jar.length, sourceSize: source.length, sha256: await digest(jar), sourceSha256: await digest(source), icon: Boolean(icon) };
   try {
     await env.SUBMISSIONS.put(key + 'source.zip', source);
     await env.SUBMISSIONS.put(key + 'addon.jar', jar);
     if (icon) await env.SUBMISSIONS.put(key + 'icon.png', icon);
-    await env.SUBMISSIONS.put(`submissions/${id}.json`, JSON.stringify(record));
+    for (let index = 0; index < screenshots.length; index++) await env.SUBMISSIONS.put(key + `screenshot-${index}.webp`, screenshots[index]);
+    if (env.SAVE_SUBMISSION) await env.SAVE_SUBMISSION(record, form);
+    else await env.SUBMISSIONS.put(`submissions/${id}.json`, JSON.stringify(record));
   } catch (error) {
-    await Promise.allSettled(['source.zip', 'addon.jar', 'icon.png'].map(file => env.SUBMISSIONS.delete(key + file)));
+    await Promise.allSettled(['source.zip', 'addon.jar', 'icon.png', ...record.screenshots].map(file => env.SUBMISSIONS.delete(key + file)));
     throw error;
   }
   return json({ id, status: 'pending', message: 'Projet reçu. Il sera examiné avant publication.' }, 201);
@@ -162,12 +188,12 @@ async function record(env, id) {
 
 async function fileResponse(env, id, file, isAdmin = false) {
   const item = await record(env, id);
-  if (!isAdmin && (item.status !== 'approved' || file === 'source.zip')) throw new Rejection('Fichier introuvable.', 404);
-  if (!['addon.jar', 'source.zip', 'icon.png'].includes(file)) throw new Rejection('Fichier introuvable.', 404);
+  if (!isAdmin && (item.status !== 'approved' || item.projectWithdrawn || file === 'source.zip')) throw new Rejection('Fichier introuvable.', 404);
+  if (!['addon.jar', 'source.zip', 'icon.png', 'screenshot-0.webp', 'screenshot-1.webp', 'screenshot-2.webp'].includes(file)) throw new Rejection('Fichier introuvable.', 404);
   const object = await env.SUBMISSIONS.get(`files/${id}/${file}`);
   if (!object) throw new Rejection('Fichier introuvable.', 404);
-  const icon = file === 'icon.png';
-  return new Response(object.body, { headers: { 'Content-Type': icon ? 'image/png' : 'application/octet-stream', 'Content-Disposition': `${icon ? 'inline' : 'attachment'}; filename="${icon ? file : item.modId + '-' + item.version.replace(/[^a-zA-Z0-9._-]/g, '_') + (file === 'addon.jar' ? '.jar' : '-sources.zip')}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Length': String(object.size) } });
+  const icon = file === 'icon.png', image = icon || file.endsWith('.webp');
+  return new Response(object.body, { headers: { 'Content-Type': image ? icon ? 'image/png' : 'image/webp' : 'application/octet-stream', 'Content-Disposition': `${image ? 'inline' : 'attachment'}; filename="${image ? file : item.modId + '-' + item.version.replace(/[^a-zA-Z0-9._-]/g, '_') + (file === 'addon.jar' ? '.jar' : '-sources.zip')}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Length': String(object.size) } });
 }
 
 export async function handle(request, env) {
@@ -175,8 +201,12 @@ export async function handle(request, env) {
   try {
     const url = new URL(request.url), path = url.pathname.slice(ROOT.length);
     if (!url.pathname.startsWith(ROOT + '/')) return json({ error: 'Page introuvable.' }, 404);
+    if (env.COMMUNITY) {
+      const response = await communityService(request, env, { json, Rejection, bytes, digest, submit, publicRecord, fileResponse, authorize });
+      if (response) return response;
+    }
     if (path === '/submissions' && request.method === 'POST') return await submit(request, env);
-    if (path === '/health' && request.method === 'GET') return json({ available: Boolean(env.SUBMISSIONS && env.SUBMIT_LIMIT) });
+    if (path === '/health' && request.method === 'GET') return json({ available: Boolean(env.SUBMISSIONS && env.SUBMIT_LIMIT), accounts: Boolean(env.COMMUNITY) });
     if (path === '/catalogue' && request.method === 'GET') {
       const listed = await env.SUBMISSIONS.list({ prefix: 'approved/', limit: 40, cursor: url.searchParams.get('cursor') || undefined });
       const addons = [];

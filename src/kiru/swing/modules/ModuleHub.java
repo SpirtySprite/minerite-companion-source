@@ -27,6 +27,7 @@ public final class ModuleHub {
         kiru.swing.addons.AddonManager.tick();
         kiru.swing.ui.FirstLaunch.tick();
         kiru.swing.update.AutoUpdater.tick();
+        kiru.swing.addons.NativeAddonManager.tick();
         kiru.swing.craft.CraftingTracker.tick();
         BlockOverlay.tick();
 

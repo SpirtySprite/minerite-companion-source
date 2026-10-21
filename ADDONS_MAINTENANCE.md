@@ -78,3 +78,9 @@ Le test de compatibilité binaire beta.2 utilise ItemStack.EMPTY dans l’ancien
 Déployés le 21 octobre 2026 : navigation commune, catalogue communautaire et formulaire Java. Le Worker `minerite-companion-addons` utilise un espace KV privé distinct et la route `/minerite-companion/api/addons/*`. Aucune activation R2 ni nouvelle offre payante. Les commandes de revue et le contrat de stockage sont décrits dans `infra/addon-submissions/README.md`. Le secret local `.env.addon-admin` est ignoré par Git ; ne jamais le copier dans le site public.
 
 Validation : neuf tests du service ; contrôle navigateur de huit pages à 1440 et 390 pixels ; soumission, approbation, téléchargement et suppression dans le runtime Cloudflare local ; dépôt réel privé depuis le formulaire publié avec comparaison des octets du ZIP et du JAR, refus des téléchargements publics et de la liste administrative sans secret, puis suppression du dépôt de test. Le contrôle Gradle vérifie aussi les changements de ponctuation dans le client. Les JAR de la version stable ne sont pas remplacés par cette publication du site.
+
+## Catalogue Java et portail créateur
+
+La bêta 1.46.0-major-beta.4 ajoute le catalogue Java approuvé dans le jeu, avec validation des dépendances, téléchargement confirmé et installation après fermeture du processus. Le programme d’installation vérifie à nouveau l’approbation, conserve une sauvegarde et refuse les doublons ou les JAR modifiés. La mise à jour du Companion et les installations Java ne peuvent pas être préparées simultanément.
+
+Les comptes créateurs, pages de projet et décisions sont gérés dans D1 par le service décrit dans `infra/addon-submissions/README.md`. Le propriétaire accède au tableau privé par un lien à usage unique généré par `moderate.mjs login`, puis peut configurer son mot de passe. Chaque mise à jour conserve le propriétaire de l’identifiant Fabric et exige une nouvelle approbation.

@@ -1,38 +1,33 @@
-# Dépôts des extensions
+# Service communautaire privé
 
-Worker privé pour le stockage et la validation, route `/minerite-companion/api/addons/*`. Les pages statiques sont publiées séparément. Les sources et contacts ne sont jamais envoyés par le catalogue public. Les dépôts ne sont pas chargés ni exécutés par le service.
-
-Les fichiers sont stockés dans un espace KV distinct, sans activer R2 ni modifier les statistiques de téléchargement. Limites applicatives : sources ZIP 16 Mio, JAR 8 Mio, PNG facultatif 512 Kio et 1 024 pixels par côté, formulaire 25 Mio. Les archives sont contrôlées avant enregistrement : structure, chemins, chiffrement, nombre de fichiers et taille décompressée. Ces contrôles ne remplacent pas la revue humaine. Le JAR doit déclarer une extension Companion et le ZIP doit contenir ses sources Java.
-
-Les versions publiées de l’API et les limites de Cloudflare restent à surveiller. Le service suit les quotas du compte Workers/KV ; une limite ou une panne renvoie une erreur, jamais une confirmation d’envoi. KV est à cohérence éventuelle : prévoir jusqu’à environ une minute pour la visibilité d’une publication ou d’un retrait dans d’autres régions. Les sources restent privées pendant toute cette durée. Le téléchargement d’un JAR approuvé ne nécessite pas de compte GitHub.
+Les pages statiques sont publiées séparément du Worker `minerite-companion-addons`. La route `/minerite-companion/api/addons/*` utilise D1 pour les comptes, les droits, les versions et les décisions, et KV pour les archives et les images. R2 n’est pas requis.
 
 ## Déploiement
 
-`wrangler deploy -c infra/addon-submissions/wrangler.jsonc`
+Appliquer `schema.sql` avec `wrangler d1 execute minerite-companion-community --remote --file infra/addon-submissions/schema.sql -c infra/addon-submissions/wrangler.jsonc`, puis déployer avec `wrangler deploy -c infra/addon-submissions/wrangler.jsonc`.
 
-Définir le secret `ADMIN_TOKEN` avec au moins 32 caractères aléatoires. Ne jamais le mettre dans le site public ou dans Git. La route d’administration est refusée si ce secret est absent. Les requêtes POST publiques sont limitées à deux par minute et par adresse au niveau du point de présence Cloudflare ; elles exigent l’origine exacte du site et un formulaire multipart borné en mémoire.
+Les secrets privés `ADMIN_TOKEN` et `AUTH_PEPPER` doivent contenir au moins 32 caractères aléatoires. Le fichier local ignoré `.env.addon-admin` conserve `endpoint`, `token` et `authPepper`. Sauvegarder ces valeurs dans un gestionnaire privé. Ne jamais les publier. Modifier le pepper invalide les mots de passe existants.
 
-## Revue
+Les mots de passe utilisent HMAC-SHA256 avec pepper puis PBKDF2-SHA256, un sel aléatoire et 100 000 itérations. Les sessions de sept jours et les codes de récupération sont stockés sous forme d’empreintes. Les cookies sont HttpOnly, Secure en production et SameSite Strict. Les mutations du navigateur exigent l’origine exacte du site. Une récupération ou un changement de mot de passe ferme les anciennes sessions.
 
-Le fichier local ignoré `.env.addon-admin` contient un objet JSON avec `endpoint` et `token`. Ne pas l’ajouter à Git, le distribuer ou le montrer dans les journaux. Un exemplaire de récupération doit rester dans le gestionnaire de mots de passe du propriétaire ; le secret peut aussi être renouvelé depuis Cloudflare.
+## Accès propriétaire
 
-```sh
-node infra/addon-submissions/moderate.mjs list
-node infra/addon-submissions/moderate.mjs download <id>
-node infra/addon-submissions/moderate.mjs approve <id> --reviewed
-node infra/addon-submissions/moderate.mjs reject <id> Raison du refus
-```
+`node infra/addon-submissions/moderate.mjs login` produit un lien de connexion privé, utilisable une seule fois pendant dix minutes. Il ouvre le compte réservé KiruGoldzZz et la page `/moderation`. Définir ensuite un mot de passe depuis `/account` et conserver le code de récupération. L’inscription publique ne peut pas créer ce compte ni attribuer le rôle administrateur.
 
-La revue porte sur les deux archives exactes. Vérifier les empreintes, les sources, la correspondance entre JAR et sources, la licence, les dépendances et les accès fichiers/réseau/mixins. Ne jamais lancer un JAR inconnu dans l’instance personnelle pour le vérifier. Le formulaire n’est pas une vérification de propriété d’un pseudo ou d’un identifiant Fabric ; contrôler l’identité des auteurs avant d’accepter un nouveau projet ou une mise à jour.
+Les sources et les décisions sont protégées côté serveur. Le compte propriétaire voit un lien de modération dans son espace ; aucun lien d’administration n’est présent pour les visiteurs ou les créateurs ordinaires. Le squelette HTML de la page n’accorde aucun accès aux dossiers.
 
-L’approbation publie seulement les métadonnées publiques et l’accès au JAR. La source ZIP et le contact restent accessibles uniquement avec le secret. Le catalogue du site est distinct du catalogue Lua du jeu : approuver un JAR sur le site ne l’exécute pas et ne l’installe pas dans les clients. Les JAR Java nécessitent toujours un redémarrage. Le dépôt Lua n’est pas encore accepté par ce formulaire.
+## Dépôts et décisions
 
-L’API privée permet aussi `DELETE /admin/submissions/<id>` pour supprimer un dépôt et ses fichiers. Ne pas supprimer de projet réel sans demande du propriétaire ou décision de modération. Aucune action ou page d’administration n’est liée depuis le site public.
+Un compte créateur est nécessaire. Le pseudo public vient du compte connecté ; chaque identifiant Fabric appartient à son premier créateur. Les sources ZIP et le JAR sont envoyés séparément. Limites : formulaire 25 Mio, sources 16 Mio, JAR 8 Mio, PNG 512 Kio et 1 024 pixels par côté, trois captures WebP de 1 Mio chacune. Le navigateur adapte les captures PNG/JPEG/WebP avant envoi.
 
-## Vérification
+Le tableau privé permet de télécharger les sources et le JAR, vérifier les empreintes, examiner les dépendances, approuver ou refuser avec une raison, retirer une version et suspendre un projet entier. L’approbation exige une confirmation de revue. Les archives ne sont jamais exécutées par le service. Examiner le code et la correspondance avec le JAR, puis tester dans une instance isolée.
 
-`node --test infra/addon-submissions/worker.test.mjs`
+Les métadonnées de publication sont cohérentes dans D1. Les fichiers KV peuvent nécessiter jusqu’à environ une minute pour être disponibles dans une autre région. La décision D1 est vérifiée sur chaque téléchargement : un retrait bloque le téléchargement et la confirmation d’installation. Les ZIP et les coordonnées ne sont jamais publics. Une mise à jour refusée ne remplace pas la version approuvée. Une version publiée est immuable pour ses versions Minecraft ; des JAR distincts peuvent porter la même version pour 26.2 et 26.3.
 
-Les contrôles navigateur se font avec le Worker local et la même origine pour la page et `/api/addons/*`. Vérifier en particulier qu’un dépôt en attente ne peut pas être téléchargé publiquement, que le code source et le contact n’apparaissent jamais dans le catalogue, et qu’une erreur conserve les champs du formulaire.
+Les JAR approuvés sont consultables dans le catalogue Java du jeu. Après confirmation, le client vérifie les dépendances et les empreintes. Un programme Java distinct attend la fermeture de Minecraft, vérifie à nouveau l’approbation, sauvegarde l’ancien JAR et installe le nouveau. Java exige un redémarrage. Le retrait du catalogue ne décharge pas un JAR Fabric déjà lancé ; le contrôle global `addons` arrête seulement ses callbacks gérés par Companion. Le dépôt Lua reste distinct.
 
-Références : https://developers.cloudflare.com/kv/api/read-key-value-pairs/ et https://developers.cloudflare.com/kv/api/write-key-value-pairs/
+Le CLI conserve `list`, `download`, `approve --reviewed`, `reject` et `withdraw`. `DELETE /admin/submissions/<id>` sert uniquement au nettoyage autorisé d’un dossier déjà retiré ou non approuvé ; ne pas supprimer de projet réel sans décision explicite.
+
+## Vérifications
+
+`node --test infra/addon-submissions/worker.test.mjs` vérifie les archives et les limites. `community.integration.test.mjs` exige un Worker local avec D1 initialisé, KV et les secrets de test indiqués dans le fichier ; il vérifie les comptes, la récupération, la propriété, la revue, les mises à jour et les retraits. Les tests navigateur utilisent la même origine pour les pages et l’API.

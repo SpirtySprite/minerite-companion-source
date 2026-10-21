@@ -218,6 +218,7 @@ tasks.named('jar') {
 
 def checks = [
     'kiru.swing.addons.AddonChecks',
+    'kiru.swing.addons.NativeAddonChecks',
     'kiru.swing.SwingChecks',
     'kiru.swing.modules.ZoomChecks',
     'kiru.swing.hud.RuntimeLinkChecks',
@@ -281,7 +282,7 @@ tasks.register('writeReleaseNotes') {
             text += "\n## ${section.title}\n\n"
             section.items.each { item -> text += "- ${item}\n" }
         }
-        text += '\n[Journal des versions](https://spirtysprite.github.io/minerite-companion/) · Minecraft 26.2 · Fabric · Java 25\n'
+        text += '\n[Journal des versions](https://plugins.voidwake.fr/minerite-companion/) · Minecraft 26.2 et 26.3 · Fabric · Java 25\n'
         output.get().asFile.parentFile.mkdirs()
         output.get().asFile.setText(text, 'UTF-8')
     }

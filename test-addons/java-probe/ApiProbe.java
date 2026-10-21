@@ -47,6 +47,9 @@ public final class ApiProbe implements CompanionAddon {
             try{
                 int step=++phase[0];
                 if(step==30){var hub=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.modules.HubScreen").getConstructor().newInstance();module.enabled(true);module.openScreen(()->hub);}
+                if(step==35){var screen=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.addons.NativeAddonsScreen").getConstructor(net.minecraft.client.gui.screens.Screen.class,boolean.class).newInstance(null,false);module.openScreen(()->screen);}
+                if(step==37){var screen=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.addons.NativeAddonsScreen").getConstructor(net.minecraft.client.gui.screens.Screen.class,boolean.class).newInstance(null,true);module.openScreen(()->screen);}
+                if(step==39){check(client.gui.screen().getClass().getName().equals("kiru.swing.addons.NativeAddonsScreen"),"Native catalogue initialized and rendered");System.out.println("NATIVE_ADDON_SCREENS_RUNTIME_PASSED "+api.minecraftVersion());}
                 if(step==40)module.enabled(false);
                 if(step==4){
                     check(placement.equals(api.ui().hudLayout().get(CompanionApi.HudWidget.FPS)),"Layout overlay and copied input");
