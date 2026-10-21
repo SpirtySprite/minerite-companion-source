@@ -15,4 +15,4 @@ Source: https://github.com/gradle/gradle
 Server artwork and third-party item models retain their respective authorship.
 Asset provenance: ASSET_PROVENANCE.json.
 
-LuaJ 3.0.1 — Copyright (c) Luaj.org. MIT license: third-party/luaj/LICENSE. https://github.com/luaj/luaj
+LuaJ 3.0.1 · Copyright (c) Luaj.org. MIT license: third-party/luaj/LICENSE. https://github.com/luaj/luaj

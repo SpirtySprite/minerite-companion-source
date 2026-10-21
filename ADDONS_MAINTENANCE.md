@@ -1,4 +1,4 @@
-# Extensions Companion — API v1
+# Extensions Companion · API v1
 
 La documentation destinée aux auteurs est dans `docs/developers.html`. Le projet de départ se trouve dans `addon-examples/session-notebook`. Le catalogue public est un registre d’approbation, pas une plateforme où les auteurs peuvent publier directement.
 

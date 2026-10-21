@@ -1,7 +1,7 @@
 package kiru.swing.hud;
 
 public final class ServerCountersScreen extends SettingsScreen {
-    public ServerCountersScreen(){super("Compteurs du serveur","Solde, gemmes et prestige — valeurs envoyées par Minerite");}
+    public ServerCountersScreen(){super("Compteurs du serveur","Solde, gemmes et prestige · valeurs envoyées par Minerite");}
     @Override protected void describe(){
         group("Affichage");
         toggle("Remplacer les compteurs du serveur","Désactivez pour retrouver l’affichage d’origine",()->HudLayout.settings.serverCounters,()->{HudLayout.settings.serverCounters=!HudLayout.settings.serverCounters;HudLayout.save();});

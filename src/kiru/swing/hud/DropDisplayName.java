@@ -12,7 +12,7 @@ public record DropDisplayName(String name, String rarity, int color) {
         }
         if (key.isEmpty()) { key = RarityRules.match(model); }
         if (key.isEmpty()) { key = RarityRules.match(name); }
-        name = name.replaceAll("[\\p{Co}]", "").strip().replaceAll("[\\s·•⋅»›>|:—–-]+$", "").strip();
+        name = name.replaceAll("[\\p{Co}]", "").strip().replaceAll("[\\s·•⋅»›>|:\\p{Pd}]+$", "").strip();
         if (name.isEmpty()) { name = "Unknown item"; }
         String label = switch (key) {
             case "commun", "common" -> "Common"; case "peu_commun", "uncommon" -> "Uncommon";

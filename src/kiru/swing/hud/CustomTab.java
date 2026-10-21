@@ -40,7 +40,7 @@ public final class CustomTab {
         UiTheme.rounded(g,x,y,width,23,UiTheme.alpha(hovered?0xFF353535:0xFF222222,(float)s.tabOpacity));
         if(e.player()!=null)PlayerFaceExtractor.extractRenderState(g,e.player().getSkin(),x+5,y+4,15);
         else {UiTheme.rounded(g,x+5,y+4,15,15,0xFF393939);UiTheme.title(g,mc.font,"?",x+10,y+8,.7f,UiTheme.MUTED);}
-        String ping=e.player()==null?"Hors ligne":s.tabPing?(e.player().getLatency()<0?"—":e.player().getLatency()+" ms"):"";
+        String ping=e.player()==null?"Hors ligne":s.tabPing?(e.player().getLatency()<0?"·":e.player().getLatency()+" ms"):"";
         int reserve=Math.max(22,(int)(mc.font.width(ping)*.55)+8),nameWidth=width-34-reserve;
         g.enableScissor(x+27,y+1,x+28+nameWidth,y+22);
         try{styled(g,e.display(),x+28,y+8,nameWidth,.8f);}finally{g.disableScissor();}

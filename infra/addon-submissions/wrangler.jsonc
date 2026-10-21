@@ -1,0 +1,12 @@
+{
+  "name": "minerite-companion-addons",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-21",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "plugins.voidwake.fr/minerite-companion/api/addons/*", "zone_name": "voidwake.fr" }],
+  "vars": { "SITE_ORIGIN": "https://plugins.voidwake.fr" },
+  "kv_namespaces": [{ "binding": "ADDON_UPLOADS", "id": "49cee26a977f44c1a2ef4a0dd3649771" }],
+  "ratelimits": [{ "name": "SUBMIT_LIMIT", "namespace_id": "1002", "simple": { "limit": 2, "period": 60 } }],
+  "observability": { "enabled": false }
+}

@@ -25,7 +25,7 @@ public final class ServerCounters {
             HudLayout.Widget widget=switch(counter){case MONEY->HudLayout.Widget.BALANCE;case GEMS->HudLayout.Widget.GEMS;case PRESTIGE->HudLayout.Widget.PRESTIGE;};
             if(!preview&&(!HudLayout.panel(widget).visible||!values.containsKey(counter)))continue;
             String label=switch(counter){case MONEY->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";};
-            String value=values.getOrDefault(counter,preview?switch(counter){case MONEY->"2,036,867";default->"0";}:"—");
+            String value=values.getOrDefault(counter,preview?switch(counter){case MONEY->"2,036,867";default->"0";}:"·");
             int width=148,height=38;
             int[] automatic=ServerCounterRules.position(g.guiWidth(),cellWidth,cellHeight,counter.ordinal());
             var box=HudLayout.place(widget,g,width,height,automatic[0],(preview?82:8)+automatic[1]);
