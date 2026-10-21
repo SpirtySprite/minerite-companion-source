@@ -97,6 +97,7 @@ async function manifest(data, entries) {
 
 function field(form, name, min, max) {
   const value = form.get(name);
+  if (value === null && min === 0) return '';
   if (typeof value !== 'string' || value.trim().length < min || value.trim().length > max || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value)) throw new Rejection(`Champ « ${name} » invalide.`);
   return value.trim();
 }

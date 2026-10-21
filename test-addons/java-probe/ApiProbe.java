@@ -35,6 +35,7 @@ public final class ApiProbe implements CompanionAddon {
         check(!api.snapshot(CompanionApi.Data.PLAYER).getAsJsonObject().has("probe"),"Snapshot isolation");
         int[] enabled={0},disabled={0},timer={0},events={0},removed={0},phase={0};
         net.minecraft.client.gui.screens.Screen[] owned={null};
+        Object[] nativeEntry={null};
         module.onEnable(()->enabled[0]++);
         module.onDisable(()->{check(!module.active(),"Cleanup must run inactive");disabled[0]++;});
         module.every(1,()->timer[0]++);
@@ -44,8 +45,21 @@ public final class ApiProbe implements CompanionAddon {
         faulty.every(1,()->{throw new IllegalStateException("Expected API probe failure");});
         ClientTickEvents.END_CLIENT_TICK.register(client->{
             if(phase[0]<0)return;
+            if(phase[0]==0&&(client.gui.overlay()!=null||!(client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen)))return;
             try{
                 int step=++phase[0];
+                if(Boolean.getBoolean("companion.nativeCatalogueSmoke")&&step>=45&&step<95&&nativeEntry[0]==null){
+                    var manager=Class.forName("kiru.swing.addons.NativeAddonManager");
+                    for(var entry:(java.util.List<?>)manager.getMethod("available").invoke(null))if(entry.getClass().getMethod("id").invoke(entry).equals("companion_java_example")){nativeEntry[0]=entry;manager.getMethod("queue",entry.getClass()).invoke(null,entry);break;}
+                }
+                if(Boolean.getBoolean("companion.nativeCatalogueSmoke")&&step==95){
+                    check(nativeEntry[0]!=null,"Live approved Java catalogue entry");
+                    var manager=Class.forName("kiru.swing.addons.NativeAddonManager");var job=manager.getMethod("job",String.class).invoke(null,"companion_java_example");
+                    check(job!=null&&job.getClass().getField("state").get(job).toString().equals("READY"),"Live approved JAR downloaded and staged: "+(job==null?"missing":job.getClass().getField("message").get(job)));
+                    manager.getMethod("cancel",String.class).invoke(null,"companion_java_example");
+                    check(job.getClass().getField("state").get(job).toString().equals("CANCELLED"),"Prepared native installation cancelled");
+                    System.out.println("NATIVE_ADDON_LIVE_CATALOGUE_DOWNLOAD_CANCEL_PASSED "+api.minecraftVersion());
+                }
                 if(step==30){var hub=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.modules.HubScreen").getConstructor().newInstance();module.enabled(true);module.openScreen(()->hub);}
                 if(step==35){var screen=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.addons.NativeAddonsScreen").getConstructor(net.minecraft.client.gui.screens.Screen.class,boolean.class).newInstance(null,false);module.openScreen(()->screen);}
                 if(step==37){var screen=(net.minecraft.client.gui.screens.Screen)Class.forName("kiru.swing.addons.NativeAddonsScreen").getConstructor(net.minecraft.client.gui.screens.Screen.class,boolean.class).newInstance(null,true);module.openScreen(()->screen);}

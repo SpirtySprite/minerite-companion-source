@@ -51,7 +51,7 @@ Le package public `fr.minerite.companion.api` est distribué séparément : `jav
 
 Les points d’entrée Fabric `minerite-companion` sont chargés à CLIENT_STARTED. L’identité est liée au conteneur Fabric. Les modules gérés bénéficient des réglages, événements, HUD, raccourcis et arrêts administratifs globaux `addons`. Un échec de callback arrête le module concerné. Java n’est pas isolé : les callbacks Fabric indépendants, mixins et threads de l’extension restent sa responsabilité. Une révocation Lua par empreinte ne bloque pas un JAR Fabric arbitraire.
 
-Cette préversion installe les JAR Java manuellement dans `mods/`, avec redémarrage. Elle ne prétend pas les télécharger depuis le catalogue Lua. Avant une distribution native en jeu, prévoir une approbation du JAR exact, la validation des dépendances, l’installation après fermeture et la suppression de l’ancien JAR sans créer de doublon Fabric.
+Le catalogue Java est distinct du catalogue Lua. Les installations Java confirmées sont préparées dans un dossier hors de `mods/`, puis un programme autonome attend la fermeture de Minecraft avant de remplacer le JAR. Une installation manuelle reste possible ; un redémarrage est toujours nécessaire.
 
 Test d’intégration natif : `gradlew -PjavaApiSmoke runClient`, puis la même commande avec `-Pminecraft_version=26.3`. Une extension indépendante compilée contre le SDK vérifie activation, arrêt, reprise, abonnements, persistance scalaire, validation, copie des instantanés et isolement d’une erreur. Elle ferme uniquement son client de développement à la fin. Le journal contient `JAVA_API_RUNTIME_PROBE_PASSED`. Ne jamais publier l’extension de test.
 

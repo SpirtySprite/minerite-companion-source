@@ -117,3 +117,10 @@ test('a stale storage listing cannot break the moderation queue after deletion',
   const response = await handle(new Request(root + '/admin/submissions', { headers: auth }), env);
   assert.equal(response.status, 200); assert.deepEqual((await response.json()).submissions, []);
 });
+
+test('optional text fields may be omitted without blocking a valid submission', async () => {
+  const env = environment(), form = request();
+  const payload = await form.formData(); payload.delete('contact');
+  const response = await handle(new Request(root + '/submissions', { method: 'POST', headers: { Origin: 'https://plugins.voidwake.fr' }, body: payload }), env);
+  assert.equal(response.status, 201, await response.text());
+});
