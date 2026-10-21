@@ -1,6 +1,6 @@
 # Extension Java pour Minerite Companion
 
-Projet de départ pour l’API Java v1 en préparation avec Companion 1.46.0-major-beta.1. Il ne fonctionne pas avec la version stable 1.45.0. Le code source privé du Companion n’est pas nécessaire.
+Projet de départ pour l’API Java v1 en préparation avec Companion 1.46.0-major-beta.2. Il ne fonctionne pas avec la version stable 1.45.0. Le code source privé du Companion n’est pas nécessaire.
 
 1. Installez un JDK 25.
 2. Téléchargez le SDK Java correspondant à votre version de Minecraft depuis https://plugins.voidwake.fr/minerite-companion/java-api et placez le JAR dans `libs/`.
@@ -29,3 +29,12 @@ Vous pouvez utiliser les API Minecraft et Fabric, des ressources, des modèles e
 Cette préversion permet l’installation manuelle des extensions Java dans `mods/`. Le catalogue à installation immédiate concerne les extensions Lua ; la distribution de JAR approuvés dans le catalogue nécessite un parcours avec redémarrage.
 
 Guide et référence : https://plugins.voidwake.fr/minerite-companion/java-api
+
+
+## Propriété des modules et personnalisation visuelle
+
+L’API expose uniquement les contrôles de vos propres modules. Un identifiant local identique à celui d’un module intégré reste dans votre espace de noms ; il ne le remplace pas. Les données reçues par `snapshot` sont copiées. Modifier, remplacer, activer ou désactiver les modules intégrés ou ceux d’une autre extension n’est pas un point d’extension pris en charge.
+
+Les thèmes et dispositions HUD restent autorisés. `module.hudLayout(Map<HudWidget,HudPlacement>)` applique des positions normalisées et une échelle aux panneaux existants, sans changer leur visibilité, leurs données ou leur comportement. L’API copie votre carte, conserve les réglages personnels et retire les remplacements à la désactivation. `api.ui().hudLayout()` retourne une copie non modifiable des positions effectives. Les panneaux automatiques sont absents. Le dernier module actif enregistré gagne en cas de conflit. L’éditeur HUD continue à modifier la disposition personnelle, sans les remplacements temporaires. Le projet propose un réglage de démonstration désactivé par défaut.
+
+L’API publique se trouve dans `fr.minerite.companion.api`. N’utilisez pas les classes privées `kiru.swing.*`, la réflexion ou des mixins pour modifier le comportement des modules existants. Un JAR Java n’est pas isolé : cette règle est vérifiée lors de la revue d’une extension proposée, elle ne constitue pas une protection technique contre du code natif arbitraire.

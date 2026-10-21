@@ -2,6 +2,7 @@ package fr.minerite.companion.api;
 
 import com.google.gson.JsonElement;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.BooleanSupplier;
@@ -28,14 +29,21 @@ public interface CompanionApi {
     enum Data { PLAYER, WORLD, TARGET, HELD, INVENTORY, SESSION, COUNTERS }
     enum Event { TICK, JOIN, LEAVE, CHAT, ACTIONBAR, INVENTORY_CHANGED, HELD_ITEM_CHANGED, BLOCK_MINED, SESSION_CHANGED, COUNTERS_CHANGED }
     enum SettingType { BOOLEAN, NUMBER, TEXT }
+    enum HudWidget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE }
 
     record Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault) {}
     record HudFrame(GuiGraphicsExtractor graphics, int width, int height) {}
     record Appearance(String theme, String layout, String cardStyle, String accent) {}
     record Colors(int text, int muted, int accent, int border) {}
+    record HudPlacement(double x, double y, double scale) {
+        public HudPlacement {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(scale) || x < 0 || x > 1 || y < 0 || y > 1 || scale < .4 || scale > 2.5) throw new IllegalArgumentException("HUD coordinates must be between 0 and 1; scale between 0.4 and 2.5");
+        }
+    }
 
     interface Ui {
         Colors colors();
+        Map<HudWidget, HudPlacement> hudLayout();
         void text(GuiGraphicsExtractor graphics, String text, int x, int y, int width, float scale, int color, boolean bold);
         void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color);
         Screen settingsScreen(Screen parent, String title, String subtitle, Consumer<SettingsPage> content);
@@ -85,6 +93,7 @@ public interface CompanionApi {
         void action(String name, String description, Runnable callback);
         void openScreen(Supplier<? extends Screen> screen);
         void appearance(Appearance appearance);
+        void hudLayout(Map<HudWidget, HudPlacement> layout);
         void notify(String message);
         boolean command(String command);
     }

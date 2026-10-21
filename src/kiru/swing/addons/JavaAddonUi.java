@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 final class JavaAddonUi implements CompanionApi.Ui {
     static final JavaAddonUi INSTANCE = new JavaAddonUi();
     public CompanionApi.Colors colors(){return new CompanionApi.Colors(kiru.swing.hud.UiTheme.TEXT,kiru.swing.hud.UiTheme.MUTED,kiru.swing.hud.UiTheme.ACCENT,kiru.swing.hud.UiTheme.LINE);}
+    public java.util.Map<CompanionApi.HudWidget,CompanionApi.HudPlacement> hudLayout(){return JavaAddons.hudLayout();}
     public void text(GuiGraphicsExtractor graphics,String text,int x,int y,int width,float scale,int color,boolean bold){kiru.swing.hud.UiTheme.label(graphics,text,x,y,width,scale,color,bold);}
     public void panel(GuiGraphicsExtractor graphics,int x,int y,int width,int height,int color){kiru.swing.hud.UiTheme.roundedRaw(graphics,x,y,width,height,color);}
     public Screen settingsScreen(Screen parent,String title,String subtitle,Consumer<CompanionApi.SettingsPage> content){return new Page(parent,title,subtitle,content);}

@@ -16,6 +16,10 @@ public final class ExampleAddon implements CompanionAddon {
         var x = module.number("position-x", "Position horizontale", "Coordonnées de l’interface", 240, 0, 1920);
         var y = module.number("position-y", "Position verticale", "Coordonnées de l’interface", 100, 0, 1080);
         var note = module.text("note", "Note", "Texte enregistré avec ce module", "Ma session de minage");
+        var layoutPreset = module.toggle("layout-preset", "Disposition de démonstration", "Déplace le panneau FPS tant que ce module est actif ; vos réglages restent conservés", false);
+        Runnable applyLayout = () -> module.hudLayout(layoutPreset.get() ? java.util.Map.of(CompanionApi.HudWidget.FPS, new CompanionApi.HudPlacement(.02,.05,1)) : java.util.Map.of());
+        module.onEnable(applyLayout);
+        module.onSettingChanged(setting -> { if (setting.id().equals(layoutPreset.id())) applyLayout.run(); });
         module.hud(frame -> {
             if (!visible.get()) return;
             var session = api.snapshot(CompanionApi.Data.SESSION).getAsJsonObject();

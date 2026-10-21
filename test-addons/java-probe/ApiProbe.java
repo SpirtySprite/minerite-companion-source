@@ -10,7 +10,16 @@ public final class ApiProbe implements CompanionAddon {
     @Override public void initialize(CompanionApi api){
         check(api.apiVersion()==1,"API version");
         check(api.addonId().equals("companion_api_probe"),"Fabric-owned identity");
+        var localSession=api.register(new CompanionApi.Definition("session","Local session","Own namespace",ItemStack.EMPTY,false));
+        check(localSession.id().equals("java:companion_api_probe:session"),"Built-in names stay in the add-on namespace");
+        try{api.register(new CompanionApi.Definition("java:another:session","Invalid","Foreign namespace",ItemStack.EMPTY,false));throw new AssertionError("Foreign module identifier accepted");}catch(IllegalArgumentException expected){}
+        var originalHud=api.ui().hudLayout();
+        var placement=new CompanionApi.HudPlacement(.8,.2,1.25);
+        try{new CompanionApi.HudPlacement(Double.NaN,0,1);throw new AssertionError("Invalid HUD coordinates accepted");}catch(IllegalArgumentException expected){}
+        try{originalHud.put(CompanionApi.HudWidget.FPS,placement);throw new AssertionError("Mutable HUD snapshot");}catch(UnsupportedOperationException expected){}
         var module=api.register(new CompanionApi.Definition("probe-module","API probe","Lifecycle test",ItemStack.EMPTY,true));
+        var layout=new java.util.EnumMap<CompanionApi.HudWidget,CompanionApi.HudPlacement>(CompanionApi.HudWidget.class);
+        layout.put(CompanionApi.HudWidget.FPS,placement);module.hudLayout(layout);layout.clear();
         module.enabled(true);
         var setting=module.toggle("enabled","Setting named enabled","Separate preference namespace",false);
         setting.set(true);check(setting.get(),"Setting round trip");
@@ -33,11 +42,13 @@ public final class ApiProbe implements CompanionAddon {
             try{
                 int step=++phase[0];
                 if(step==4){
+                    check(placement.equals(api.ui().hudLayout().get(CompanionApi.HudWidget.FPS)),"Layout overlay and copied input");
                     check(module.active()&&enabled[0]==1,"Activation");check(timer[0]>0&&events[0]>0,"Managed callbacks");
                     check(removed[0]==0,"Unsubscribe");check(!faulty.active()&&faulty.status().contains("Erreur"),"Fault isolation");
                     module.enabled(false);check(disabled[0]==1&&!module.active(),"Immediate disable");timer[0]=events[0]=0;
+                    check(api.ui().hudLayout().equals(originalHud),"Original layout restored without saving over it");
                 }
-                if(step==8){check(timer[0]==0&&events[0]==0,"Disabled callbacks stopped");module.enabled(true);check(enabled[0]==2&&module.active(),"Reactivation");}
+                if(step==8){check(timer[0]==0&&events[0]==0,"Disabled callbacks stopped");module.enabled(true);check(enabled[0]==2&&module.active(),"Reactivation");check(placement.equals(api.ui().hudLayout().get(CompanionApi.HudWidget.FPS)),"Layout resumes");}
                 if(step==12){
                     check(timer[0]>0&&events[0]>0,"Callbacks resume");module.enabled(false);
                 }

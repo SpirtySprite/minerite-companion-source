@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 public final class JavaAddons {
     private static final List<Context> contexts = new ArrayList<>();
+    private static List<NativeModule> registered = List.of();
     private static final Set<Integer> keys = new HashSet<>();
     private static boolean started, stopping, dirty, appearanceDirty;
     private static long ticks, nextCommand;
@@ -50,7 +51,7 @@ public final class JavaAddons {
         changed();
     }
     public static List<Context> installed() { return List.copyOf(contexts); }
-    public static List<NativeModule> modules() { return contexts.stream().flatMap(context -> context.modules.stream()).toList(); }
+    public static List<NativeModule> modules() { return registered; }
     public static NativeModule module(String id) { return modules().stream().filter(module -> module.id().equals(id)).findFirst().orElse(null); }
     private static void clientThread() {
         if (!Minecraft.getInstance().isSameThread()) throw new IllegalStateException("Use CompanionApi.execute from background threads");
@@ -110,6 +111,26 @@ public final class JavaAddons {
         }
         return result;
     }
+    public static Map<CompanionApi.HudWidget, CompanionApi.HudPlacement> hudLayout() {
+        clientThread();
+        var result = new EnumMap<CompanionApi.HudWidget, CompanionApi.HudPlacement>(CompanionApi.HudWidget.class);
+        for (var widget : kiru.swing.hud.HudLayout.Widget.values()) {
+            var panel = kiru.swing.hud.HudLayout.panel(widget);
+            if (panel.positioned) result.put(CompanionApi.HudWidget.valueOf(widget.name()), new CompanionApi.HudPlacement(panel.x,panel.y,panel.scale));
+        }
+        for (var module : modules()) if (module.active()) result.putAll(module.hudLayout);
+        return Map.copyOf(result);
+    }
+    public static kiru.swing.hud.PanelLayout hudPanel(kiru.swing.hud.HudLayout.Widget widget, kiru.swing.hud.PanelLayout base) {
+        CompanionApi.HudPlacement placement = null;
+        var key = CompanionApi.HudWidget.valueOf(widget.name());
+        for (var module : modules()) if (module.active() && module.hudLayout.containsKey(key)) placement = module.hudLayout.get(key);
+        if (placement == null) return base;
+        var result = new kiru.swing.hud.PanelLayout();
+        result.visible=base.visible;result.background=base.background;result.border=base.border;result.rounded=base.rounded;result.opacity=base.opacity;result.style=base.style;
+        result.positioned=true;result.x=placement.x();result.y=placement.y();result.scale=placement.scale();
+        return result;
+    }
     public static final class Context implements CompanionApi {
         public final String id, name, version;
         public String error = "";
@@ -130,7 +151,7 @@ public final class JavaAddons {
             if (!AddonManifest.identifier(definition.id()) || definition.name() == null || definition.name().isBlank() || definition.name().length() > 100 || definition.description() == null || definition.description().length() > 512) throw new IllegalArgumentException("Invalid module definition");
             if (modules.size() >= 64 || modules.stream().anyMatch(module -> module.definition.id().equals(definition.id()))) throw new IllegalArgumentException("Duplicate module or module limit reached");
             var module = new NativeModule(this, new Definition(definition.id(), definition.name(), definition.description(), definition.icon() == null ? net.minecraft.world.item.ItemStack.EMPTY : definition.icon().copy(), definition.enabledByDefault()));
-            modules.add(module); changed(); return module;
+            modules.add(module); registered=contexts.stream().flatMap(context -> context.modules.stream()).toList(); changed(); return module;
         }
         public void execute(Runnable callback) {
             Objects.requireNonNull(callback);
@@ -156,6 +177,7 @@ public final class JavaAddons {
         private final List<Runnable> enable = new ArrayList<>(), disable = new ArrayList<>();
         private final List<Consumer<CompanionApi.Setting<?>>> settingChanged = new ArrayList<>();
         private CompanionApi.Appearance appearance;
+        private Map<CompanionApi.HudWidget, CompanionApi.HudPlacement> hudLayout = Map.of();
         private Screen ownedScreen;
         private long nextNotification;
         private NativeModule(Context owner, CompanionApi.Definition definition) {
@@ -232,6 +254,11 @@ public final class JavaAddons {
                 if(value.accent()!=null&&!value.accent().matches("#?[0-9a-fA-F]{6}"))throw new IllegalArgumentException("Use a six-digit RGB accent");
             }
             appearance=value; if(!owner.registering)kiru.swing.ui.InterfaceTheme.apply();
+        }
+        public void hudLayout(Map<CompanionApi.HudWidget, CompanionApi.HudPlacement> layout) {
+            clientThread();
+            hudLayout=Map.copyOf(Objects.requireNonNull(layout));
+            changed();
         }
         public void notify(String message) {
             clientThread(); var mc=Minecraft.getInstance(); long now=System.currentTimeMillis();

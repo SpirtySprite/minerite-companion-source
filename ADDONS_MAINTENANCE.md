@@ -54,3 +54,10 @@ Les points d’entrée Fabric `minerite-companion` sont chargés à CLIENT_START
 Cette préversion installe les JAR Java manuellement dans `mods/`, avec redémarrage. Elle ne prétend pas les télécharger depuis le catalogue Lua. Avant une distribution native en jeu, prévoir une approbation du JAR exact, la validation des dépendances, l’installation après fermeture et la suppression de l’ancien JAR sans créer de doublon Fabric.
 
 Test d’intégration natif : `gradlew -PjavaApiSmoke runClient`, puis la même commande avec `-Pminecraft_version=26.3`. Une extension indépendante compilée contre le SDK vérifie activation, arrêt, reprise, abonnements, persistance scalaire, validation, copie des instantanés et isolement d’une erreur. Elle ferme uniquement son client de développement à la fin. Le journal contient `JAVA_API_RUNTIME_PROBE_PASSED`. Ne jamais publier l’extension de test.
+
+
+## Contrat Java : ajout de comportements et personnalisation visuelle
+
+L’API ne retourne aucun contrôleur des modules intégrés ou d’une autre extension. L’identité d’un module est toujours qualifiée par son conteneur Fabric. Une extension peut utiliser Minecraft/Fabric pour créer de nouveaux comportements ; les instantanés Companion sont copiés. Toute soumission modifiant la logique de modules existants, accédant aux classes privées `kiru.swing.*` ou ciblant ces classes par mixin/réflexion doit être refusée. Le client Java natif ne peut pas garantir techniquement ce contrat pour un JAR arbitraire installé manuellement.
+
+Les thèmes et dispositions HUD sont des exceptions visuelles prises en charge. `Module.hudLayout` possède ses remplacements de position et d’échelle ; le rendu les combine uniquement pour les modules actifs. Les fichiers de disposition personnels, les options de visibilité et la logique des modules restent inchangés. En cas de conflit, le dernier module actif enregistré gagne. L’éditeur affiche et modifie les réglages personnels sans les remplacements d’extension.
