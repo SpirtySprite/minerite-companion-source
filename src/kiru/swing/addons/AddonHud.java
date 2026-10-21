@@ -11,6 +11,7 @@ public final class AddonHud {
     public static void draw(GuiGraphicsExtractor g) {
         var mc = Minecraft.getInstance();
         if (!AddonManager.allowed() || mc.player == null || mc.gui.hud.isHidden() || mc.gui.screen() != null) return;
+        JavaAddons.render(g);
         for (var item : AddonManager.installed()) if (item.runtime != null) item.runtime.render((kind, args) -> draw(g, kind, args), g.guiWidth(), g.guiHeight());
     }
     private static int coordinate(Varargs args, int index) { return Math.clamp(args.checkint(index), -8192, 8192); }

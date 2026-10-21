@@ -27,6 +27,17 @@ fs.mkdirSync(path.join(site,'assets/kiru'),{recursive:true});
 for(const target of ['docs/patch-notes.json','assets/kiru/patch-notes.json'])fs.copyFileSync('assets/kiru/patch-notes.json',path.join(site,target));
 fs.copyFileSync('FEATURES.md',path.join(site,'FEATURES.md'));
 const version=JSON.parse(fs.readFileSync('fabric.mod.json')).version;
+fs.mkdirSync(path.join(site,'docs/sdk'),{recursive:true});
+for(const minecraft of ['26.2','26.3']){
+ const folder=path.join(minecraft==='26.2'?'build':'build/26.3','java-sdk');
+ for(const suffix of ['.jar','-sources.jar']){
+  const filename=`minerite-companion-java-api-${version}+${minecraft}${suffix}`;
+  const file=path.join(folder,filename);if(!fs.existsSync(file))throw Error('Missing Java SDK: '+filename);
+  fs.copyFileSync(file,path.join(site,'docs/sdk',filename));
+ }
+}
+const javaStarter=`minerite-companion-java-starter-${version}.zip`;
+fs.copyFileSync(path.join('build/java-sdk',javaStarter),path.join(site,'docs/sdk',javaStarter));
 if(process.env.PUBLISH_RELEASE==='true'){
  fs.mkdirSync(path.join(site,'docs/downloads'),{recursive:true});
  for(const minecraft of ['26.2','26.3']){

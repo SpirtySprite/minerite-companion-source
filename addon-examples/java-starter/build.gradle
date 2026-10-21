@@ -1,0 +1,30 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.2'
+}
+
+version = '1.0.0'
+group = 'example.companion'
+base.archivesName = 'companion-java-example'
+
+if (!(minecraft_version in ['26.2', '26.3'])) throw new GradleException('Use Minecraft 26.2 or 26.3')
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation 'net.fabricmc:fabric-loader:0.19.5'
+    implementation "net.fabricmc.fabric-api:fabric-api:${minecraft_version == '26.3' ? '0.164.0+26.3' : '0.161.0+26.2'}"
+    compileOnly files("libs/minerite-companion-java-api-${companion_api_version}+${minecraft_version}.jar")
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 25 }
+
+tasks.named('processResources') {
+    inputs.property('minecraft', minecraft_version)
+    inputs.property('version', project.version)
+    inputs.property('companionApi', companion_api_version)
+    filesMatching('fabric.mod.json') {
+        expand(minecraft: minecraft_version, version: project.version, companionApi: companion_api_version)
+    }
+}

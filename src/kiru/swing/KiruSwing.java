@@ -21,6 +21,7 @@ public final class KiruSwing implements ClientModInitializer {
         kiru.swing.update.AutoUpdater.initialize();
         kiru.swing.modules.RemoteModules.initialize();
         kiru.swing.addons.AddonManager.initialize();
+        kiru.swing.addons.JavaAddons.initialize();
         var file = FabricLoader.getInstance().getConfigDir().resolve("kiru-pickaxe-swing.json");
         var gson = new GsonBuilder().setPrettyPrinting().create();
         try {

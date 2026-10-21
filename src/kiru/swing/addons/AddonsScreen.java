@@ -8,7 +8,7 @@ public final class AddonsScreen extends SettingsScreen {
     private final Screen parent;
     private String search = "", filter = "Toutes";
     private long revision = AddonManager.revision;
-    public AddonsScreen(Screen parent) { super("Extensions", "Catalogue approuvé · installation et activation sans redémarrage"); this.parent = parent; }
+    public AddonsScreen(Screen parent) { super("Extensions", "Lua à chaud · Java au démarrage"); this.parent = parent; }
     public static void details(Screen parent, String id) { var item = AddonManager.find(id); if(item!=null)net.minecraft.client.Minecraft.getInstance().gui.setScreen(new Details(parent,item)); }
     @Override protected String backLabel() { return "Retour"; }
     @Override protected String defaultStatus() { return AddonManager.status; }
@@ -29,8 +29,11 @@ public final class AddonsScreen extends SettingsScreen {
         group("Installées");
         for (var item : AddonManager.installed()) action(item.pack.manifest().name(), item.pack.manifest().description(), () -> item.runtime != null && item.runtime.running() ? "Active" : item.enabled ? "Erreur / bloquée" : "Désactivée", () -> minecraft.gui.setScreen(new Details(this, item)));
         if (AddonManager.installed().isEmpty()) info("Aucune extension installée", "Les extensions s’ajoutent depuis le catalogue", () -> "");
+        group("Java");
+        for(var item:JavaAddons.installed()) action(item.name,item.version+" · installé dans mods/",()->item.error.isEmpty()?"Java · redémarrage requis":item.error,()->JavaAddonScreen.open(this,item.id));
+        info("Extensions Java natives", "Installation manuelle dans mods/ pour cette préversion ; redémarrage requis", () -> "API Java v1");
         group("Développer");
-        info("API Companion", "Lua · modules, événements, HUD, écrans, réglages et stockage", () -> "Version " + AddonManifest.API);
+        info("API Companion", "Lua et Java · modules, événements, HUD, écrans et réglages", () -> "Version " + AddonManifest.API);
         action("Documentation et exemple", "Guide complet, référence et projet de départ", () -> "Site web", () -> net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(AddonCatalogue.BASE + "developers"), true));
         if (kiru.swing.update.AutoUpdater.settings().developerMode) action("Recharger les projets locaux", "config/minerite-companion/addons/development/<id>/ · code local non approuvé", () -> "Recharger", AddonManager::development);
         else info("Tester une extension locale", "Activez le mode développeur dans les réglages du Companion", () -> "Mode développeur");

@@ -121,6 +121,69 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('compileJava') { dependsOn versionSources }
+
+def javaApiJar = tasks.register('javaApiJar', Jar) {
+    dependsOn classes
+    archiveFileName = "minerite-companion-java-api-${project.version}+${minecraft_version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('java-sdk')
+    from(sourceSets.main.output.classesDirs) { include 'fr/minerite/companion/api/**' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('javaApiSourcesJar', Jar) {
+    dependsOn versionSources
+    archiveFileName = "minerite-companion-java-api-${project.version}+${minecraft_version}-sources.jar"
+    destinationDirectory = layout.buildDirectory.dir('java-sdk')
+    from(layout.buildDirectory.dir('generated/sources/minecraft')) { include 'fr/minerite/companion/api/**' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('verifyJavaStarter', JavaCompile) {
+    dependsOn javaApiJar
+    source = fileTree('addon-examples/java-starter/src/main/java') { include '**/*.java' }
+    classpath = files(javaApiJar.flatMap { it.archiveFile }) + configurations.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('java-starter-check')
+    doFirst {
+        def unexpected = zipTree(javaApiJar.get().archiveFile).matching { include '**/*.class'; exclude 'fr/minerite/companion/api/**' }.files
+        if (!unexpected.isEmpty()) throw new GradleException('Private implementation leaked into the Java SDK')
+    }
+}
+
+tasks.register('packageJavaStarter', Zip) {
+    from('addon-examples/java-starter')
+    from('.') { include 'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties' }
+    archiveFileName = "minerite-companion-java-starter-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('java-sdk')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('check') { dependsOn 'verifyJavaStarter' }
+tasks.named('assemble') { dependsOn javaApiJar, 'javaApiSourcesJar', 'packageJavaStarter' }
+
+def compileJavaProbe = tasks.register('compileJavaProbe', JavaCompile) {
+    dependsOn javaApiJar
+    source = fileTree('test-addons/java-probe') { include '*.java' }
+    classpath = files(javaApiJar.flatMap { it.archiveFile }) + configurations.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('java-probe-classes')
+}
+def javaProbeJar = tasks.register('javaProbeJar', Jar) {
+    dependsOn compileJavaProbe
+    from(compileJavaProbe.flatMap { it.destinationDirectory })
+    from('test-addons/java-probe') { include 'fabric.mod.json' }
+    archiveFileName = 'companion-api-probe.jar'
+    destinationDirectory = layout.buildDirectory.dir('java-probe')
+}
+if (providers.gradleProperty('javaApiSmoke').isPresent()) {
+    def cleanupJavaProbe = tasks.register('cleanupJavaProbe', Delete) { delete 'run/mods/companion-api-probe.jar' }
+    tasks.named('runClient') {
+        dependsOn javaProbeJar
+        finalizedBy cleanupJavaProbe
+        doFirst { copy { from(javaProbeJar.flatMap { it.archiveFile }); into 'run/mods' } }
+    }
+}
 tasks.named('sourcesJar') { dependsOn versionSources }
 tasks.named('compileTestJava') { dependsOn versionTests }
 

@@ -43,3 +43,14 @@ Installation à chaud, modules Lua, réglages, minuteries, événements, touches
 ## Migration du format des versions
 
 Les clients publiés avant cette branche considèrent tout suffixe après un tiret comme une préversion. Ils ne proposeront donc pas automatiquement une future version nommée `-minor-stable` ou `-major-stable` lorsque le mode développeur est désactivé. La prochaine publication stable devra prévoir une installation manuelle initiale ou une version de transition utilisant l’ancien format. La présente branche corrige la classification et le classement des nouveaux noms ; elle ne modifie pas les anciens JAR déjà distribués.
+
+
+## API Java native v1
+
+Le package public `fr.minerite.companion.api` est distribué séparément : `javaApiJar`, `javaApiSourcesJar` et `packageJavaStarter`. Ces archives ne contiennent pas le code privé de Companion. Le projet de départ compile avec ce SDK et les dépendances Minecraft/Fabric uniquement ; `verifyJavaStarter` le vérifie dans chaque compilation. Le script de publication copie uniquement ces SDK et le projet public dans `docs/sdk/`, jamais le JAR complet de sources.
+
+Les points d’entrée Fabric `minerite-companion` sont chargés à CLIENT_STARTED. L’identité est liée au conteneur Fabric. Les modules gérés bénéficient des réglages, événements, HUD, raccourcis et arrêts administratifs globaux `addons`. Un échec de callback arrête le module concerné. Java n’est pas isolé : les callbacks Fabric indépendants, mixins et threads de l’extension restent sa responsabilité. Une révocation Lua par empreinte ne bloque pas un JAR Fabric arbitraire.
+
+Cette préversion installe les JAR Java manuellement dans `mods/`, avec redémarrage. Elle ne prétend pas les télécharger depuis le catalogue Lua. Avant une distribution native en jeu, prévoir une approbation du JAR exact, la validation des dépendances, l’installation après fermeture et la suppression de l’ancien JAR sans créer de doublon Fabric.
+
+Test d’intégration natif : `gradlew -PjavaApiSmoke runClient`, puis la même commande avec `-Pminecraft_version=26.3`. Une extension indépendante compilée contre le SDK vérifie activation, arrêt, reprise, abonnements, persistance scalaire, validation, copie des instantanés et isolement d’une erreur. Elle ferme uniquement son client de développement à la fin. Le journal contient `JAVA_API_RUNTIME_PROBE_PASSED`. Ne jamais publier l’extension de test.

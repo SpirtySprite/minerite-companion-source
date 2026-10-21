@@ -188,7 +188,7 @@ public final class AddonManager {
         }
     }
     public static void tick() {
-        if (!initialized) return; tick++; AddonSnapshots.clear(); enforce();
+        if (!initialized) return; tick++; AddonSnapshots.clear(); enforce(); JavaAddons.tick();
         for (var item : installed.values()) if (item.runtime != null) { item.runtime.tick(); if (!item.runtime.error.isEmpty()) item.message = item.runtime.error; }
         pressedKeys.clear();
         var mc = Minecraft.getInstance();
@@ -202,17 +202,17 @@ public final class AddonManager {
         if (System.currentTimeMillis() >= nextRefresh && !busy) refresh();
     }
     private static String change(String kind, String event, String previous) {
-        if (installed.values().stream().noneMatch(item -> item.runtime != null && item.runtime.interested(event))) return previous;
+        if (!JavaAddons.interested(event) && installed.values().stream().noneMatch(item -> item.runtime != null && item.runtime.interested(event))) return previous;
         var value = AddonSnapshots.read(kind); String current = value.toString(); if (!current.equals(previous)) event(event, value); return current;
     }
-    public static void event(String name, JsonElement payload) { if (!allowed()) return; for (var item : installed.values()) if (item.runtime != null) item.runtime.dispatch(name, payload); }
+    public static void event(String name, JsonElement payload) { JavaAddons.event(name, payload); if (!allowed()) return; for (var item : installed.values()) if (item.runtime != null) item.runtime.dispatch(name, payload); }
     public static void message(String name, String text) { if (text.length() <= 4096) event(name, new JsonPrimitive(text)); }
-    public static void keyPressed(int key) { var mc=Minecraft.getInstance();if(mc.player!=null&&mc.gui.screen()==null&&pressedKeys.size()<64)pressedKeys.add(key); }
+    public static void keyPressed(int key) { JavaAddons.keyPressed(key); var mc=Minecraft.getInstance();if(mc.player!=null&&mc.gui.screen()==null&&pressedKeys.size()<64)pressedKeys.add(key); }
     public static void blockMined(net.minecraft.core.BlockPos position) {
         var payload=new JsonObject();payload.addProperty("x",position.getX());payload.addProperty("y",position.getY());payload.addProperty("z",position.getZ());event("block_mined",payload);
     }
     public static void save() { writer.submit(preferences.toString()); dirty = false; }
-    public static void shutdown() { for (var item : installed.values()) if (item.runtime != null) item.runtime.stop(); save(); writer.flush(); }
+    public static void shutdown() { JavaAddons.shutdown(); for (var item : installed.values()) if (item.runtime != null) item.runtime.stop(); save(); writer.flush(); }
     public static kiru.swing.ui.UiOptions appearance(kiru.swing.ui.UiOptions base) {
         kiru.swing.ui.UiOptions result = base;
         for (var item : installed.values()) if (item.runtime != null && item.runtime.running()) for (var module : item.runtime.modules.values()) if (module.active() && !module.appearance.isEmpty()) {
@@ -225,7 +225,7 @@ public final class AddonManager {
                 if (fields.containsKey("accent")) result.accent = kiru.swing.ui.UiOptions.hex(fields.get("accent"), result.accent);
             } catch (IllegalArgumentException invalid) { item.message = "Préréglage d’apparence invalide"; }
         }
-        return result;
+        return JavaAddons.appearance(result);
     }
     private static final class Host implements AddonRuntime.Host {
         private final Installed item;

@@ -6,8 +6,8 @@
       "github": false,
       "date": "2026-10-21",
       "channel": "beta",
-      "title": "Extensions à chaud — API développeur v1",
-      "summary": "Première version de test du système d’extensions Lua : nouveaux modules, catalogue approuvé et installation sans redémarrage. Cette bêta prépare la prochaine mise à jour majeure.",
+      "title": "Extensions Lua et Java — API développeur v1",
+      "summary": "Préversion du système d’extensions : Lua rechargeable à chaud, modules Java natifs avec redémarrage, SDK public et catalogue Lua approuvé.",
       "sections": [
         {
           "title": "Extensions et catalogue",
@@ -27,10 +27,19 @@
           ]
         },
         {
+          "title": "API Java native",
+          "items": [
+            "SDK public séparé des sources privées, projet Gradle autonome et guide en français pour Minecraft 26.2 et 26.3.",
+            "Modules intégrés au hub, réglages persistants, événements, minuteries, raccourcis, HUD natif et écrans Minecraft ou Companion.",
+            "Accès aux API Minecraft et Fabric, aux ressources et aux mixins ; installation manuelle dans mods/ avec redémarrage dans cette préversion.",
+            "Arrêt des callbacks gérés lors de la désactivation et isolement des erreurs par module ; le code Fabric indépendant reste sous la responsabilité de l’extension."
+          ]
+        },
+        {
           "title": "Cadre de cette bêta",
           "items": [
             "Le moteur Lua restreint les bibliothèques accessibles et interrompt les callbacks dépassant leur budget ; une revue des sources reste nécessaire avant publication.",
-            "Les extensions utilisant des mixins ou des bibliothèques Java ne sont pas prises en charge.",
+            "Les archives Lua ne chargent pas de code Java. Les extensions Java utilisent un JAR Fabric séparé, sans bac à sable et avec redémarrage.",
             "Nouvelle convention de version : numéro, type minor/major et canal stable/beta.N."
           ]
         }

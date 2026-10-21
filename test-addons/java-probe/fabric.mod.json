@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "companion_api_probe",
+  "version": "1.0.0",
+  "name": "Companion API test probe",
+  "environment": "client",
+  "entrypoints": {"minerite-companion": ["test.companion.ApiProbe"]},
+  "depends": {"kiru_pickaxe_swing": "*"}
+}
