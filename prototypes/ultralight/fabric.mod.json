@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"minerite_ui_lab","version":"0.1.0","name":"Minerite UI Lab","description":"Prototype local du menu principal Ultralight.","environment":"client","entrypoints":{"minerite-companion":["fr.minerite.uilab.UiLabAddon"]},"depends":{"minerite_companion":">=1.46.0-major-beta.4","java":">=25"}}

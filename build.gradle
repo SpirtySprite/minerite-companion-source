@@ -300,3 +300,6 @@ tasks.register('preparePatchNotesSite', Copy) {
 tasks.named('build') {
     dependsOn 'writeReleaseNotes', 'preparePatchNotesSite'
 }
+if (providers.gradleProperty('ultralightPrototype').isPresent()) {
+    apply from: 'prototypes/ultralight/prototype.gradle'
+}

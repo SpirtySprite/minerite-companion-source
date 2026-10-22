@@ -1,0 +1,25 @@
+def compileUiLab = tasks.register('compileUiLab', JavaCompile) {
+    dependsOn 'classes'
+    source = fileTree('prototypes/ultralight/src') { include '**/*.java' }
+    classpath = sourceSets.main.output + configurations.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('ultralight-prototype/classes')
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+def uiLabJar = tasks.register('uiLabJar', Jar) {
+    dependsOn compileUiLab
+    archiveFileName = 'minerite-ui-lab.jar'
+    destinationDirectory = layout.buildDirectory.dir('ultralight-prototype')
+    from(compileUiLab)
+    from('prototypes/ultralight') { include 'fabric.mod.json' }
+}
+if (providers.gradleProperty('ultralightPrototype').isPresent()) {
+    def cleanUiLab = tasks.register('cleanupUiLab', Delete) { delete 'run/mods/minerite-ui-lab.jar' }
+    tasks.named('runClient') {
+        dependsOn uiLabJar
+        finalizedBy cleanUiLab
+        jvmArgs '--enable-native-access=ALL-UNNAMED', "-Dcompanion.uilab.root=${rootDir}", "-Dcompanion.uilab.sdk=${rootDir}/build/ultralight-prototype/sdk", "-Dcompanion.uilab.smoke=${providers.gradleProperty('uiLabSmoke').isPresent()}"
+        args '--width','1600','--height','900'
+        doFirst { copy { from(uiLabJar.flatMap { it.archiveFile }); into 'run/mods' } }
+    }
+}
