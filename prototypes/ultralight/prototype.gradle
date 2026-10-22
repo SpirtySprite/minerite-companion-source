@@ -19,6 +19,7 @@ if (providers.gradleProperty('ultralightPrototype').isPresent()) {
         dependsOn uiLabJar
         finalizedBy cleanUiLab
         jvmArgs '--enable-native-access=ALL-UNNAMED', "-Dcompanion.uilab.root=${rootDir}", "-Dcompanion.uilab.sdk=${rootDir}/build/ultralight-prototype/sdk", "-Dcompanion.uilab.smoke=${providers.gradleProperty('uiLabSmoke').isPresent()}"
+        if(providers.gradleProperty('webUi').isPresent())jvmArgs "-Dcompanion.web.sdk=${rootDir}/build/ultralight-prototype/sdk", "-Dcompanion.web.smoke=${providers.gradleProperty('uiLabSmoke').isPresent()}"
         args '--width','1600','--height','900'
         doFirst { copy { from(uiLabJar.flatMap { it.archiveFile }); into 'run/mods' } }
     }

@@ -88,6 +88,22 @@ public abstract class SettingsScreen extends Screen {
             addRenderableWidget(new StatsScreen.FlatButton(m.x()+m.width()-70,m.y()+m.height()-31,24,"<",()->{lastScrollPage=-1;page=Math.max(0,page-1);rebuildWidgets();}));
             addRenderableWidget(new StatsScreen.FlatButton(m.x()+m.width()-40,m.y()+m.height()-31,24,">",()->{lastScrollPage=-1;page=Math.min((selected.rows().size()-1)/m.rows(),page+1);rebuildWidgets();}));
         }
+        kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);
+    }
+    private com.google.gson.JsonObject webModel(){
+        var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);var navigation=new com.google.gson.JsonArray();
+        for(int i=0;i<groups.size();i++)navigation.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",groups.get(i).title(),"selected",group==i));model.add("navigation",navigation);
+        var rows=new com.google.gson.JsonArray();var selected=groups.get(group);model.addProperty("section",selected.title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));
+        for(int i=0;i<selected.rows().size();i++){var row=selected.rows().get(i);String type=row.state()!=null?"toggle":row.number()!=null?"slider":row.edit()!=null?"field":row.action()!=null?"action":"info";var item=kiru.swing.web.WebUi.object("id","row:"+group+":"+i,"label",row.label(),"help",row.help(),"type",type,"disabled",false);
+            if(row.state()!=null)item.addProperty("checked",row.state().getAsBoolean());if(row.text()!=null)item.addProperty("value",row.edit()!=null?row.text().get():kiru.swing.i18n.FrenchUI.text(row.text().get()));if(row.number()!=null){item.addProperty("value",row.number().getAsDouble());item.addProperty("min",row.min());item.addProperty("max",row.max());item.addProperty("suffix",row.suffix());item.addProperty("step",row.precise()?.01:Math.min(1,(row.max()-row.min())/100));Double def=sliderDefaults.get(row.label());if(def!=null)item.addProperty("default",def);}rows.add(item);
+        }model.add("rows",rows);model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",backLabel()))));return model;
+    }
+    private void webAction(String id,String value){
+        if(id.equals("back")){onClose();return;}if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
+        var parts=id.split(":");if(parts.length!=3||!parts[0].equals("row"))return;int category=Integer.parseInt(parts[1]),index=Integer.parseInt(parts[2]);if(category!=group||index<0||index>=groups.get(group).rows().size())return;var row=groups.get(group).rows().get(index);
+        if(row.number()!=null){double number=Double.parseDouble(value);if(Double.isFinite(number))row.change().accept(Math.clamp(number,row.min(),row.max()));}
+        else if(row.edit()!=null)row.edit().accept(value.substring(0,Math.min(256,value.length())));
+        else if(row.action()!=null){row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         var m=menu;UiTheme.screen(g,m.x(),m.y(),m.width(),m.height());

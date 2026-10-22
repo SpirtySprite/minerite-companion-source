@@ -47,11 +47,13 @@ public abstract class FrontScreenMixin extends Screen {
         if(options!=null)addRenderableWidget(new FrontIconButton(width-l.edge()-l.dockSize()*2-6,l.edge(),l.dockSize(),"settings",options));
         if(exit!=null){if(pause&&width>=600)addRenderableWidget(new FrontButton(width-l.edge()-115,height-l.edge()-l.dockSize(),115,l.dockSize(),exit,false));
             else addRenderableWidget(new FrontIconButton(width-l.edge()-l.dockSize(),l.edge(),l.dockSize(),"nav_close",exit));}
+        kiru.swing.web.FrontWeb.attach(this,pause,main,more,options,exit);
     }
     @Inject(method="extractBackground",at=@At("HEAD"),cancellable=true)
     private void minerite$background(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){if(minerite$styled)ci.cancel();}
     @Inject(method="extractRenderState",at=@At("HEAD"),cancellable=true)
     private void minerite$render(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){
+        if(kiru.swing.web.WebUi.active(this))return;
         if(!minerite$styled)return;
         boolean pause=(Object)this instanceof PauseScreen;var l=minerite$layout;
         FrontTheme.background(g,pause);

@@ -26,6 +26,7 @@ public final class UiLabAddon implements CompanionAddon {
     private Path root;
     private Menu menu;
     @Override public void initialize(CompanionApi api) {
+        if(System.getProperty("companion.web.sdk")!=null){WebSmoke.initialize(api);return;}
         this.api=api;root=Path.of(System.getProperty("companion.uilab.root"));
         var module=api.register(CompanionApi.Definition.item("preview","Interface expérimentale","Prototype local Ultralight, F10 pour ouvrir le menu","minecraft:painting",true));
         module.action("Ouvrir le prototype","Menu principal en HTML, CSS et JavaScript",()->api.client().gui.setScreen(new Menu()));

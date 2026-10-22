@@ -66,6 +66,15 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
         if(l.listWidth()>=420)local("Vue Minecraft",l.listX()+62,l.footerY(),100,24,this::vanilla);
         ServerData retained=null;for(int i=0;i<getServers().size();i++)if(getServers().get(i).ip.equals(address))retained=getServers().get(i);
         choose(retained);
+        kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);
+    }
+    private com.google.gson.JsonObject webModel(){
+        var model=kiru.swing.web.WebUi.page("servers","Vos serveurs","Le prochain départ est ici");var cards=new com.google.gson.JsonArray();var list=getServers();
+        for(int i=0;i<list.size();i++){var data=list.get(i);ping(data);var item=kiru.swing.web.WebUi.object("id",Integer.toString(i),"label",data.name,"help",data.ip,"motd",data.motd==null?"":data.motd.getString(),"status",data.state()==ServerData.State.SUCCESSFUL?data.ping+" ms":status(data),"checked",FrontSettings.get().favourite(data.ip),"selected",data==selected,"online",data.state()==ServerData.State.SUCCESSFUL,"players",data.players==null?"":data.players.online()+" / "+data.players.max());byte[] icon=data.getIconBytes();if(icon!=null&&icon.length<262144)item.addProperty("image","data:image/png;base64,"+Base64.getEncoder().encodeToString(icon));cards.add(item);}model.add("cards",cards);
+        var footer=new com.google.gson.JsonArray();for(String[] pair:new String[][]{{"selectServer.add","Ajouter un serveur"},{"selectServer.direct","Connexion directe"},{"selectServer.refresh","Actualiser"},{"selectServer.edit","Modifier"},{"selectServer.delete","Supprimer"},{"back","Retour"}})footer.add(kiru.swing.web.WebUi.object("id",pair[0],"label",pair[1],"disabled",(pair[0].equals("selectServer.edit")||pair[0].equals("selectServer.delete"))&&selected==null));model.add("footer",footer);return model;
+    }
+    private void webAction(String id,String value){
+        if(id.equals("back")){onClose();return;}if(id.startsWith("join:")||id.startsWith("favorite:")||id.startsWith("select:")){int index=Integer.parseInt(id.substring(id.indexOf(':')+1));var list=getServers();if(index<0||index>=list.size())return;var data=list.get(index);if(id.startsWith("favorite:"))FrontSettings.get().toggle(data.ip);else{choose(data);if(id.startsWith("join:"))join(data);}return;}var button=nativeButtons.get(id);if(button!=null&&button.active)button.onPress(new net.minecraft.client.input.MouseButtonEvent(0,0,new net.minecraft.client.input.MouseButtonInfo(0,0)));
     }
     private void vanilla(){vanillaNext=true;minecraft.gui.setScreen(new JoinMultiplayerScreen(parent));}
     @Override public void resize(int width,int height){this.width=width;this.height=height;rebuildWidgets();}

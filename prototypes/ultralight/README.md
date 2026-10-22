@@ -39,3 +39,24 @@ La page embarquée n’accède à aucun site distant. Sa politique de contenu in
 Les lancements Minecraft 26.2 et 26.3 vérifient les vrais changements d’écran, le clavier, les clics souris, les retours et la restauration des textures. Le contrôle natif séparé vérifie aussi le redimensionnement et les fontes.
 
 Mesures de la seule mise à jour du pont UI, dans une fenêtre 1 600 × 900 sur cette machine : médiane 0,28 ms et 95e percentile 8,66 ms pour 26.2 ; médiane 0,27 ms et 95e percentile 9,59 ms pour 26.3. Les échantillons incluent les retours et les survols, mais ne représentent ni le temps total d’une image Minecraft ni un comparatif GPU. Le chargement initial des fontes et le premier rendu sont exclus de cette mesure. Le rendu logiciel doit rester expérimental avant d’étendre cette interface à tous les menus ou au HUD permanent.
+
+
+## Migration partagée de l’interface
+
+Le moteur commun se trouve dans `src/kiru/swing/web`. Il utilise une seule vue native, un document local embarqué et une texture réutilisée. Les modèles de données et les actions restent fournis par les écrans existants. Les textes injectés dans la page sont échappés ; les événements ne transportent que des identifiants et des valeurs. Aucun site distant n’est chargé.
+
+```
+gradlew.bat -PultralightPrototype -PwebUi runClient
+gradlew.bat -PultralightPrototype -PwebUi -PuiLabSmoke runClient
+gradlew.bat -Pminecraft_version=26.3 -PultralightPrototype -PwebUi -PuiLabSmoke runClient
+```
+
+L’activation reste explicite avec `companion.web.sdk`. Le SDK Windows x64 est celui téléchargé dans `build/ultralight-prototype/sdk` pour le prototype précédent. Les builds ordinaires conservent les menus natifs ; aucun SDK propriétaire n’est ajouté à leurs archives. Aucun nouveau stable ou bêta n’est publié par cette migration.
+
+Les adaptateurs couvrent l’accueil, la pause, les serveurs, le hub, les écrans héritant de SettingsScreen, le wiki, le calculateur, les thèmes, les dispositions, la configuration initiale, le nuancier, les notes de version et la mise à jour. Les extensions utilisant SettingsScreen bénéficient du même rendu. Les commandes et les actions des modules restent celles des écrans natifs, avec les contrôles de désactivation administrative.
+
+Le hub utilise des symboles vectoriels distincts et colorés hors monde. En jeu, il conserve les objets natifs ; le wiki conserve son dessinateur d’icônes, ses badges de prestige et les modèles du pack. Les glyphes du pack ne sont pas remplacés par une police Web.
+
+La migration n’est pas terminée : les inventaires, le navigateur de recettes latéral, les menus serveur dont l’AH, l’éditeur de HUD, le HUD permanent, l’atelier avec aperçu 3D et quelques écrans spécialisés utilisent encore leur rendu antérieur. Leur migration doit garder les interactions de slots, les infobulles et les modèles Minecraft.
+
+Le scénario Minecraft vérifie les vrais clics et la saisie via les méthodes d’entrée des écrans, le filtrage, les toggles, les sliders, les retours, les catégories du wiki, les galeries, le calculateur, la configuration initiale et le nuancier. Les captures `web-*.png` et les journaux `web-smoke-*.log` sont produits dans `build/ultralight-prototype`. Le menu de pause est raccordé, mais nécessite encore une vérification en monde. Les mesures du prototype initial ne constituent pas une mesure de cette nouvelle interface complète. Le rendu reste logiciel.

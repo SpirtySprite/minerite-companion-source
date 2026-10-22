@@ -13,6 +13,7 @@ public final class MineriteCompanion implements ClientModInitializer {
     private static Settings settings = new Settings();
 
     @Override public void onInitializeClient() {
+        kiru.swing.web.WebUi.initialize();
         kiru.swing.stats.MiningStats.initialize();
         kiru.swing.alerts.OreAlerts.initialize();
         kiru.swing.hud.HudLayout.initialize();

@@ -4,6 +4,8 @@
   "package": "kiru.swing.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "WebInterfaceMixin",
+    "WebScreenStateMixin",
     "ShutdownResourceReloadMixin",
     "FrontScreenMixin",
     "FrontTitleClickMixin",

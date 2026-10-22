@@ -1,0 +1,136 @@
+package kiru.swing.web;
+
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.*;
+
+public final class UltralightView implements AutoCloseable {
+    private static final ValueLayout.OfInt INT = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private final Arena arena = Arena.ofConfined();
+    private final Linker linker = Linker.nativeLinker();
+    private final List<SymbolLookup> libraries = new ArrayList<>();
+    private final Map<String,MethodHandle> functions = new HashMap<>();
+    private MemorySegment renderer = MemorySegment.NULL, view = MemorySegment.NULL;
+    private int width, height;
+    private double scale;
+    private final Thread owner = Thread.currentThread();
+    private int[] pixels;
+    private boolean closed;
+    public long paints, renderNanos;
+
+    public UltralightView(Path sdk, int width, int height, double scale, String html) {
+        this.width=width;this.height=height;this.scale=scale;
+        try {
+            for(String name:List.of("UltralightCore","WebCore","Ultralight","AppCore")) {
+                Path file=sdk.resolve("bin/"+name+".dll").toAbsolutePath();
+                System.load(file.toString());libraries.add(SymbolLookup.libraryLookup(file,arena));
+            }
+            withString(sdk.getParent().resolve("renderer.log").toAbsolutePath().toString(),s->invoke("ulEnableDefaultLogger",null,s));
+            invoke("ulEnablePlatformFontLoader",null);
+            withString(sdk.toAbsolutePath().toString().replace('\\','/')+"/",s->invoke("ulEnablePlatformFileSystem",null,s));
+            var config=pointer("ulCreateConfig");
+            try {
+                withString("resources/",s->invoke("ulConfigSetResourcePathPrefix",null,config,s));
+                renderer=pointer("ulCreateRenderer",config);
+            } finally {invoke("ulDestroyConfig",null,config);}
+            if(renderer.address()==0)throw new IllegalStateException("Ultralight renderer unavailable");
+            var settings=pointer("ulCreateViewConfig");
+            try {
+                invoke("ulViewConfigSetIsAccelerated",null,settings,false);
+                invoke("ulViewConfigSetIsTransparent",null,settings,true);
+                invoke("ulViewConfigSetInitialDeviceScale",null,settings,scale);
+                view=pointer("ulCreateView",renderer,width,height,settings,MemorySegment.NULL);
+            } finally {invoke("ulDestroyViewConfig",null,settings);}
+            if(view.address()==0)throw new IllegalStateException("Ultralight view unavailable");
+            withString(html,s->invoke("ulViewLoadHTML",null,view,s));
+        } catch(RuntimeException|Error failure) {close();throw failure;}
+    }
+    private Object invoke(String name,MemoryLayout result,Object...args) {
+        if(closed||Thread.currentThread()!=owner)throw new IllegalStateException("Native view thread or lifecycle violation");
+        try {
+            var handle=functions.computeIfAbsent(name,key->{
+                var layouts=Arrays.stream(args).map(value->(MemoryLayout)(value instanceof MemorySegment?ValueLayout.ADDRESS:value instanceof Integer?ValueLayout.JAVA_INT:value instanceof Long?ValueLayout.JAVA_LONG:value instanceof Double?ValueLayout.JAVA_DOUBLE:ValueLayout.JAVA_BOOLEAN)).toArray(MemoryLayout[]::new);
+                var symbol=libraries.stream().map(lib->lib.find(key)).flatMap(Optional::stream).findFirst().orElseThrow(()->new IllegalStateException("Missing native symbol "+key));
+                return linker.downcallHandle(symbol,result==null?FunctionDescriptor.ofVoid(layouts):FunctionDescriptor.of(result,layouts));
+            });
+            return handle.invokeWithArguments(args);
+        } catch(RuntimeException|Error failure){throw failure;}catch(Throwable failure){throw new IllegalStateException("Native call failed: "+name,failure);}
+    }
+    private MemorySegment pointer(String name,Object...args){return (MemorySegment)invoke(name,ValueLayout.ADDRESS,args);}
+    private int integer(String name,Object...args){return (int)invoke(name,ValueLayout.JAVA_INT,args);}
+    private void withString(String text,java.util.function.Consumer<MemorySegment> action) {
+        try(var temporary=Arena.ofConfined()) {
+            byte[] bytes=text.getBytes(StandardCharsets.UTF_8);
+            var string=pointer("ulCreateStringUTF8",temporary.allocateFrom(text), (long)bytes.length);
+            try{action.accept(string);}finally{invoke("ulDestroyString",null,string);}
+        }
+    }
+    public String evaluate(String script) {
+        String[] result={""};withString(script,s->{
+            try(var temporary=Arena.ofConfined()) {
+                var exception=temporary.allocate(ValueLayout.ADDRESS);exception.set(ValueLayout.ADDRESS,0,MemorySegment.NULL);
+                var value=pointer("ulViewEvaluateScript",view,s,exception);
+                var error=exception.get(ValueLayout.ADDRESS,0);
+                String message=error.address()==0?"":string(error);
+                if(!message.isEmpty())throw new IllegalStateException("Web script failed: "+message);
+                result[0]=string(value);
+            }
+        });return result[0];
+    }
+    private String string(MemorySegment value) {
+        if(value.address()==0)return "";long size=(long)invoke("ulStringGetLength",ValueLayout.JAVA_LONG,value);
+        if(size>65536)throw new IllegalStateException("Web response too large");
+        return new String(pointer("ulStringGetData",value).reinterpret(size).toArray(ValueLayout.JAVA_BYTE),StandardCharsets.UTF_8);
+    }
+    public int[] render() {
+        long start=System.nanoTime();invoke("ulUpdate",null,renderer);invoke("ulRefreshDisplay",null,renderer,0);invoke("ulRender",null,renderer);
+        var surface=pointer("ulViewGetSurface",view);if(surface.address()==0)throw new IllegalStateException("Software surface unavailable");
+        var rectLayout=MemoryLayout.structLayout(ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT);
+        boolean dirty;
+        try(var temporary=Arena.ofConfined()) {
+            var symbol=libraries.stream().map(lib->lib.find("ulSurfaceGetDirtyBounds")).flatMap(Optional::stream).findFirst().orElseThrow();
+            var rect=(MemorySegment)linker.downcallHandle(symbol,FunctionDescriptor.of(rectLayout,ValueLayout.ADDRESS)).invokeWithArguments(temporary,surface);
+            dirty=rect.get(INT,8)>rect.get(INT,0)&&rect.get(INT,12)>rect.get(INT,4);
+        } catch(Throwable failure){throw new IllegalStateException("Surface bounds unavailable",failure);}
+        if(!dirty)return null;
+        int stride=integer("ulSurfaceGetRowBytes",surface);
+        if(stride<width*4||integer("ulSurfaceGetWidth",surface)!=width||integer("ulSurfaceGetHeight",surface)!=height)throw new IllegalStateException("Unexpected surface dimensions");
+        var data=pointer("ulSurfaceLockPixels",surface).reinterpret((long)stride*height);
+        if(pixels==null)pixels=new int[width*height];
+        try {
+            for(int y=0;y<height;y++)for(int x=0;x<width;x++) {
+                int color=data.get(INT,(long)y*stride+x*4L),alpha=color>>>24;
+                if(alpha>0&&alpha<255)color=(alpha<<24)|(Math.min(255,((color>>>16)&255)*255/alpha)<<16)|(Math.min(255,((color>>>8)&255)*255/alpha)<<8)|Math.min(255,(color&255)*255/alpha);
+                pixels[y*width+x]=color;
+            }
+        } finally {invoke("ulSurfaceUnlockPixels",null,surface);}
+        invoke("ulSurfaceClearDirtyBounds",null,surface);paints++;renderNanos+=System.nanoTime()-start;return pixels;
+    }
+    public void mouse(int type,double x,double y,int button) {
+        var event=pointer("ulCreateMouseEvent",type,(int)Math.round(x),(int)Math.round(y),button);
+        try{invoke("ulViewFireMouseEvent",null,view,event);}finally{invoke("ulDestroyMouseEvent",null,event);}
+    }
+    public void key(int type,int key,int modifiers) {
+        withString("",empty->{var event=pointer("ulCreateKeyEvent",type,modifiers,key,key,empty,empty,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});
+        if(type==2&&key==13)character("\n");
+    }
+    public void scroll(int x,int y){var event=pointer("ulCreateScrollEvent",0,x,y);try{invoke("ulViewFireScrollEvent",null,view,event);}finally{invoke("ulDestroyScrollEvent",null,event);}}
+    public void character(String text) {
+        withString(text,value->{var event=pointer("ulCreateKeyEvent",3,0,0,0,value,value,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});
+    }
+    public int width(){return width;}public int height(){return height;}public double scale(){return scale;}
+    public int[] pixels(){if(closed||Thread.currentThread()!=owner)throw new IllegalStateException("Native view unavailable");return pixels;}
+    public void resize(int width,int height,double scale) {
+        if(width<1||height<1||width>8192||height>8192||(long)width*height>16777216)throw new IllegalArgumentException("Surface dimensions");
+        if(this.width==width&&this.height==height&&this.scale==scale)return;
+        invoke("ulViewSetDeviceScale",null,view,scale);invoke("ulViewResize",null,view,width,height);
+        this.width=width;this.height=height;this.scale=scale;pixels=null;
+    }
+    @Override public void close() {
+        if(closed)return;
+        try{if(view.address()!=0)invoke("ulDestroyView",null,view);}finally{try{if(renderer.address()!=0)invoke("ulDestroyRenderer",null,renderer);}finally{closed=true;arena.close();}}
+    }
+}

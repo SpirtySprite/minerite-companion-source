@@ -162,6 +162,18 @@ public final class HubScreen extends Screen {
         if(compactDetail&&!l.split()){search.visible=false;search.active=false;}
         buildResults();
         if (l.split() || compactDetail) { buildDetails(); }
+        kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->modules.stream().filter(m->m.id().equals(id)).findFirst().map(m->m.icon().get()).orElse(ItemStack.EMPTY));
+    }
+    private com.google.gson.JsonObject webModel(){
+        var model=kiru.swing.web.WebUi.page("modules","Vos modules","Un espace de jeu à votre image");var nav=new com.google.gson.JsonArray();for(int i=0;i<CATEGORIES.length;i++)nav.add(kiru.swing.web.WebUi.object("id","category:"+i,"label",CATEGORIES[i],"selected",category==i));model.add("navigation",nav);model.addProperty("query",query);
+        var cards=new com.google.gson.JsonArray();for(var module:filtered())cards.add(kiru.swing.web.WebUi.object("id",module.id(),"label",module.name(),"help",module.description(),"category",module.category(),"checked",module.enabled().getAsBoolean(),"disabled",!RemoteModules.allowed(module.id()),"reason",RemoteModules.allowed(module.id())?"":RemoteModules.reason(module.id()),"selected",selected.equals(module.id()),"icon",module.id(),"showIcon",kiru.swing.ui.UiOptions.current.icons&&kiru.swing.ui.UiOptions.current.module(module.id()).icon,"showDescription",kiru.swing.ui.UiOptions.current.descriptions&&kiru.swing.ui.UiOptions.current.module(module.id()).description,"style",kiru.swing.ui.UiOptions.current.cardStyle(module.id()).name(),"customAccent",kiru.swing.ui.UiOptions.current.module(module.id()).accent));model.add("cards",cards);
+        var footer=new com.google.gson.JsonArray();for(String[] item:new String[][]{{"shortcuts","Raccourcis"},{"settings","Réglages"},{"wiki","Wiki"},{"addons","Extensions"},{"hud","Modifier le HUD"},{"back","Fermer"}})footer.add(kiru.swing.web.WebUi.object("id",item[0],"label",item[1]));model.add("footer",footer);return model;
+    }
+    private void webAction(String id,String value){
+        if(id.equals("search")){query=value.substring(0,Math.min(80,value.length()));return;}
+        if(id.startsWith("category:")){int next=Integer.parseInt(id.substring(9));if(next>=0&&next<CATEGORIES.length){category=next;page=0;}return;}
+        if(id.startsWith("toggle:")||id.startsWith("open:")||id.startsWith("customize:")){String target=id.substring(id.indexOf(':')+1);modules.stream().filter(m->m.id().equals(target)).findFirst().ifPresent(m->{if(!RemoteModules.allowed(m.id()))return;selected=m.id();if(id.startsWith("toggle:"))m.toggle().run();else if(id.startsWith("customize:"))minecraft.gui.setScreen(new kiru.swing.ui.ModuleOptionsScreen(m.id(),this));else m.editor().run();});return;}
+        switch(id){case "shortcuts"->minecraft.gui.setScreen(new KeybindScreen());case "settings"->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this));case "wiki"->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this));case "addons"->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this));case "hud"->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor());case "back"->onClose();default->{}}
     }
     private void refreshResults(){scroll.snap(0);scrollPage=0;scrollWidgets.clear();for(var widget:resultWidgets)removeWidget(widget);resultWidgets.clear();buildResults();}
     private <T extends net.minecraft.client.gui.components.AbstractWidget> T result(T widget){resultWidgets.add(widget);return addRenderableWidget(widget);}
