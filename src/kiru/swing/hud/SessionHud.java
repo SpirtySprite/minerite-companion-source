@@ -26,9 +26,20 @@ public final class SessionHud {
         int pages = Math.max(1, (drops.size() + rows - 1) / rows);
         int page = preview ? 0 : (int) ((System.nanoTime() / 6_000_000_000L) % pages);
         int rawWidth = 236;
-        int rawHeight = 100 + rows * 20 + (pages > 1 ? 12 : 0);
+        int rawHeight = kiru.swing.web.WebHud.collecting()?140+rows*23+(pages>1?20:0):100+rows*20+(pages>1?12:0);
         var dimensions = HudLayout.settings.session.bounds(g.guiWidth(), g.guiHeight(), rawWidth, rawHeight, 0, 0);
         var box = HudLayout.place(HudLayout.Widget.SESSION, g, rawWidth, rawHeight, 10, Math.max(48, g.guiHeight() - dimensions.height() - 45));
+        if(kiru.swing.web.WebHud.collecting()){
+            var html=new StringBuilder(kiru.swing.web.WebHud.header("Session de minage",StatsScreen.duration(sample?754000:session==null?0:session.elapsedMillis)));
+            String money=sample?"18.94k":session==null||session.payoutCount==0?"0":HudNumbers.compact(session.earnings);
+            html.append("<div class='hero'>").append(kiru.swing.web.WebHud.text(money)).append("<small>$</small></div>");
+            if(HudLayout.settings.showHourlyIncome){String rate=sample?"90.43k":session==null||session.payoutCount==0||session.elapsedMillis<1000?"0":HudNumbers.compact(session.earnings.multiply(java.math.BigDecimal.valueOf(3_600_000)).divide(java.math.BigDecimal.valueOf(session.elapsedMillis),2,java.math.RoundingMode.HALF_UP));html.append("<div class='rate'><strong>").append(kiru.swing.web.WebHud.text(rate)).append("$</strong> par heure</div>");}
+            html.append("<div class='divider'></div><div class='subhead'><span>OBJETS OBTENUS</span><span>").append(sample?2035:session==null?0:session.totalDrops()).append(" au total</span></div>");
+            for(int index=page*rows;index<Math.min(drops.size(),(page+1)*rows);index++){var drop=drops.get(index);html.append(kiru.swing.web.WebHud.row(kiru.swing.web.WebHud.icon(MiningStats.icon(drop)),kiru.swing.web.WebHud.rich(DropTitleRenderer.title(drop)),HudNumbers.compact(java.math.BigDecimal.valueOf(drop.count)),-1));}
+            if(drops.isEmpty())html.append("<p class='note'>Votre prochaine trouvaille apparaîtra ici.</p>");
+            if(pages>1)html.append("<div class='foot'><span>Suite des objets</span><span>").append(page+1).append(" / ").append(pages).append("</span></div>");
+            kiru.swing.web.WebHud.panel(HudLayout.Widget.SESSION,box,rawWidth,Math.max(rawHeight,112+rows*23+(pages>1?20:0)),html.toString());return;
+        }
         g.pose().pushMatrix();
         try {
             g.pose().translate((float) box.x(), (float) box.y()); g.pose().scale(box.scale(), box.scale());

@@ -140,6 +140,10 @@ public final class OreAlerts {
         int center = (graphics.guiWidth() - rawWidth) / 2;
         int y = Math.max(36, graphics.guiHeight() / 3 - 12);
         var box = kiru.swing.hud.HudLayout.place(kiru.swing.hud.HudLayout.Widget.ALERTS, graphics, rawWidth, 55, center, y);
+        if(kiru.swing.web.WebHud.collecting()){
+            String icon=ore==null?"":kiru.swing.web.WebHud.icon(BlockCatalog.icon(ore));
+            kiru.swing.web.WebHud.panel(kiru.swing.hud.HudLayout.Widget.ALERTS,box,Math.min(rawWidth,600),55,"<div class='alert'>"+icon+"<div><div class='eyebrow'>MINERAI DÉCOUVERT</div><div>"+kiru.swing.web.WebHud.text(subtitle)+"</div></div></div>");return;
+        }
         graphics.pose().pushMatrix();
         try {
             graphics.pose().translate((float) box.x(), (float) box.y() + (preview ? 0 : (1 - alpha) * 5));

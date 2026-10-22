@@ -10,6 +10,8 @@ public final class FrameTransferSmoke {
             long before=view.copiedPixels;view.evaluate("document.getElementById('box').style.background='rgba(30,200,90,.5)'");UltralightView.Upload changed=null;for(int i=0;i<20;i++){changed=view.renderUpload(false);if(changed!=null)break;Thread.sleep(16);}if(changed==null)throw new AssertionError("No dirty upload");
             if(view.copiedPixels-before>=640L*360)throw new AssertionError("Small update copied whole frame");System.out.println("FRAME_TRANSFER_PASSED exact straight-alpha RGBA; changed_pixels="+(view.copiedPixels-before)+" full_pixels="+reference.length);
         }
+        for(int i=0;i<3;i++){try(var first=new UltralightView(Path.of(args[0]),80,60,1,"<b>First</b>");var second=new UltralightView(Path.of(args[0]),80,60,1,"<b>Second</b>")){first.renderUpload(true);second.renderUpload(true);first.close();second.renderUpload(true);}}
+        System.out.println("SHARED_RENDERER_LIFECYCLE_PASSED independent views, either close order, repeated creation");
     }
     private FrameTransferSmoke(){}
 }

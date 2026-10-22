@@ -85,6 +85,7 @@ public final class PickaxeLibrary {
         return entries.stream().anyMatch(entry -> entry.id().equals(settings.model)) ? Identifier.parse(settings.model) : null;
     }
     public static ItemStack icon(Entry entry) {
+        if(net.minecraft.client.Minecraft.getInstance().level==null)return ItemStack.EMPTY;
         var stack = new ItemStack(Items.NETHERITE_PICKAXE);
         stack.set(DataComponents.ITEM_MODEL, Identifier.parse(entry.id()));
         return stack;

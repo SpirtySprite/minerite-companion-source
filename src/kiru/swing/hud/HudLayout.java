@@ -96,6 +96,10 @@ public final class HudLayout {
         var mc=Minecraft.getInstance();
         editing=preview;if(lastLevel!=mc.level){lastLevel=mc.level;motion.clear();sizes.clear();}
         if(!preview&&kiru.swing.modules.RemoteModules.allowed("tab")&&PlayUiSettings.get().tab&&mc.gui.screen()==null&&mc.options.keyPlayerList.isDown())return;
+        if(kiru.swing.web.WebHud.draw(graphics,preview,()->drawNative(graphics,preview)))return;
+        drawNative(graphics,preview);
+    }
+    private static void drawNative(GuiGraphicsExtractor graphics,boolean preview){
         if(kiru.swing.modules.RemoteModules.allowed("objectives"))kiru.swing.ObjectivesPanel.draw(graphics, preview);
         if(kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.draw(graphics, preview);
         if(kiru.swing.modules.RemoteModules.allowed("counters"))ServerCounters.draw(graphics, preview);

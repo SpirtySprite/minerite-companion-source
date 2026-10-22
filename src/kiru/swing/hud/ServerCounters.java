@@ -26,9 +26,10 @@ public final class ServerCounters {
             if(!preview&&(!HudLayout.panel(widget).visible||!values.containsKey(counter)))continue;
             String label=switch(counter){case MONEY->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";};
             String value=values.getOrDefault(counter,preview?switch(counter){case MONEY->"2,036,867";default->"0";}:"·");
-            int width=148,height=38;
+            int width=148,height=kiru.swing.web.WebHud.collecting()?46:38;
             int[] automatic=ServerCounterRules.position(g.guiWidth(),cellWidth,cellHeight,counter.ordinal());
             var box=HudLayout.place(widget,g,width,height,automatic[0],(preview?82:8)+automatic[1]);
+            if(kiru.swing.web.WebHud.collecting()){String icon=switch(counter){case MONEY->"balance";case GEMS->"gems";case PRESTIGE->"prestige";};kiru.swing.web.WebHud.panel(widget,box,width,height,"<div class='counter'>"+kiru.swing.web.WebHud.serverIcon(icon)+"<div><div class='label'>"+kiru.swing.web.WebHud.text(label)+"</div><div class='value'>"+kiru.swing.web.WebHud.text(value)+"</div></div></div>");continue;}
             g.pose().pushMatrix();try{
                 g.pose().translate(box.x(),box.y());g.pose().scale(box.scale(),box.scale());HudLayout.background(g,widget,width,height);
                 UiTheme.rounded(g,7,8,22,22,0xFF252525);

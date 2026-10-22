@@ -1,6 +1,42 @@
 {
   "schema": 1,
   "releases": [
+{
+  "version": "1.46.1-major-beta.3",
+  "github": false,
+  "date": "2026-10-22",
+  "channel": "beta",
+  "title": "Un HUD plus net, des réglages plus simples",
+  "summary": "Nouveau rendu du HUD, navigation sans rechargement et correction de l’atelier de pioches.",
+  "sections": [
+    {
+      "title": "HUD haute résolution",
+      "items": [
+        "Panneaux compacts pour les sessions de minage, objectifs, compteurs du serveur, coordonnées, FPS, inventaire et fabrication.",
+        "Textes lissés, surfaces discrètes, barres affinées et conservation des objets et glyphes du serveur.",
+        "Positions, échelle, opacité et styles existants conservés. Option HUD haute résolution dans Confort visuel.",
+        "Atlas mis en cache, transfert des seules zones modifiées et placement automatique qui évite les panneaux déjà présents."
+      ]
+    },
+    {
+      "title": "Navigation et configuration",
+      "items": [
+        "Les contrôles restent montés après un clic ; les changements de valeur ne relancent plus l’ouverture de la page.",
+        "Recherche dans toutes les sections des réglages et rubriques repliables, avec les premières options directement accessibles.",
+        "Saisie exacte pour les curseurs de précision et conservation de la recherche pendant les modifications.",
+        "Suppression du délai de 60 Hz imposé par défaut aux animations et au défilement du moteur d’interface."
+      ]
+    },
+    {
+      "title": "Correctifs",
+      "items": [
+        "L’atelier de pioches peut être ouvert depuis le menu principal sans créer d’objet avant le chargement des composants Minecraft.",
+        "Un seul moteur partagé entre les vues du HUD et des menus, avec fermeture correcte des ressources natives.",
+        "Mesure du contenu pour éviter de couper les panneaux du HUD."
+      ]
+    }
+  ]
+},
     {
       "version": "1.46.1-major-beta.2",
       "github": false,

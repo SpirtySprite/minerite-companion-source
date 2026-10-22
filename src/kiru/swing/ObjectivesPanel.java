@@ -35,7 +35,7 @@ public final class ObjectivesPanel {
         int goals = lines.size() - 1;
         int completed = (int) lines.stream().skip(1).filter(line -> kiru.swing.hud.GoalProgress.complete(line.getString())).count();
         int rawWidth = Math.clamp(lines.stream().mapToInt(font::width).max().orElse(0) + 24, 226, 300);
-        int rawHeight = 63 + goals * 24;
+        int rawHeight = (kiru.swing.web.WebHud.collecting()?87+goals*30:63+goals*24);
         var dimensions = kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.OBJECTIVES).bounds(graphics.guiWidth(), graphics.guiHeight(), rawWidth, rawHeight, 0, 0);
         int width = dimensions.width();
         int height = dimensions.height();
@@ -62,6 +62,13 @@ public final class ObjectivesPanel {
             }
         }
         var box = kiru.swing.hud.HudLayout.place(kiru.swing.hud.HudLayout.Widget.OBJECTIVES, graphics, rawWidth, rawHeight, x, y);
+        if(kiru.swing.web.WebHud.collecting()){
+            var html=new StringBuilder(kiru.swing.web.WebHud.header("Évolution de la pioche",completed+" / "+goals));
+            html.append("<div class='note'>").append(kiru.swing.web.WebHud.rich(lines.getFirst())).append("</div>");
+            for(var line:lines.subList(1,lines.size())){double fraction=kiru.swing.hud.GoalProgress.fraction(line.getString());html.append("<div class='goal ").append(kiru.swing.hud.GoalProgress.complete(line.getString())?"done":"").append("'><div class='goal-label'>").append(kiru.swing.web.WebHud.rich(line)).append("</div>");if(fraction>=0)html.append("<div class='track'><b style='width:").append(Math.clamp(fraction*100,0,100)).append("%'></b></div>");html.append("</div>");}
+            html.append("<div class='foot'><span>Objectifs terminés</span><span>").append(completed).append(" / ").append(goals).append("</span></div>");
+            kiru.swing.web.WebHud.panel(kiru.swing.hud.HudLayout.Widget.OBJECTIVES,box,rawWidth,rawHeight,html.toString());return;
+        }
         graphics.pose().pushMatrix();
         try {
             graphics.pose().translate((float) box.x(), (float) box.y());

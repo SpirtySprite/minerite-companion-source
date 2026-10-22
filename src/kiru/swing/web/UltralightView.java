@@ -13,6 +13,10 @@ public final class UltralightView implements AutoCloseable {
     private final Linker linker = Linker.nativeLinker();
     private final List<SymbolLookup> libraries = new ArrayList<>();
     private final Map<String,MethodHandle> functions = new HashMap<>();
+    private static MemorySegment sharedRenderer=MemorySegment.NULL;
+    private static int rendererUsers;
+    private static Thread rendererThread;
+    private boolean retained;
     private MemorySegment renderer = MemorySegment.NULL, view = MemorySegment.NULL;
     private int width, height;
     private double scale;
@@ -34,15 +38,21 @@ public final class UltralightView implements AutoCloseable {
                 Path file=sdk.resolve("bin/"+name+".dll").toAbsolutePath();
                 System.load(file.toString());libraries.add(SymbolLookup.libraryLookup(file,arena));
             }
+            if(sharedRenderer.address()==0){
             withString(sdk.getParent().resolve("renderer.log").toAbsolutePath().toString(),s->invoke("ulEnableDefaultLogger",null,s));
             invoke("ulEnablePlatformFontLoader",null);
             withString(sdk.toAbsolutePath().toString().replace('\\','/')+"/",s->invoke("ulEnablePlatformFileSystem",null,s));
             var config=pointer("ulCreateConfig");
             try {
                 withString("resources/",s->invoke("ulConfigSetResourcePathPrefix",null,config,s));
+                invoke("ulConfigSetAnimationTimerDelay",null,config,1.0/240.0);
+                invoke("ulConfigSetScrollTimerDelay",null,config,1.0/240.0);
                 renderer=pointer("ulCreateRenderer",config);
             } finally {invoke("ulDestroyConfig",null,config);}
             if(renderer.address()==0)throw new IllegalStateException("Ultralight renderer unavailable");
+            sharedRenderer=renderer;rendererThread=Thread.currentThread();
+            }else{if(rendererThread!=Thread.currentThread())throw new IllegalStateException("Renderer belongs to another thread");renderer=sharedRenderer;}
+            rendererUsers++;retained=true;
             var settings=pointer("ulCreateViewConfig");
             try {
                 invoke("ulViewConfigSetIsAccelerated",null,settings,false);
@@ -174,6 +184,6 @@ public final class UltralightView implements AutoCloseable {
     }
     @Override public void close() {
         if(closed)return;
-        try{if(view.address()!=0)invoke("ulDestroyView",null,view);}finally{try{if(renderer.address()!=0)invoke("ulDestroyRenderer",null,renderer);}finally{closed=true;arena.close();}}
+        try{if(view.address()!=0)invoke("ulDestroyView",null,view);}finally{try{if(retained&&--rendererUsers==0){try{invoke("ulDestroyRenderer",null,renderer);}finally{sharedRenderer=MemorySegment.NULL;rendererThread=null;}}}finally{closed=true;arena.close();}}
     }
 }

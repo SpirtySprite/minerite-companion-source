@@ -20,6 +20,7 @@ public final class WebUi {
     private static UltralightView view;
     private static DynamicTexture texture;
     private static Panel owner;
+    private static Screen ownerScreen;
     private static int heldButton=-1;
     private static boolean failed,restore;
     private static String document;
@@ -49,12 +50,12 @@ public final class WebUi {
         boolean resized=view.width()!=w||view.height()!=h;
         view.resize(w,h,scale);
         if(texture==null||resized){if(texture!=null)client.getTextureManager().release(TEXTURE);texture=new DynamicTexture(()->"Companion web interface",new NativeImage(w,h,true));client.getTextureManager().register(TEXTURE,texture);restore=true;}
-        var next=panel(screen);if(owner!=next){owner=next;heldButton=-1;screen.setDragging(false);previous="";anchors=new JsonArray();view.evaluate("window.resetPage&&window.resetPage()");lastSync=0;}
+        var next=panel(screen);if(ownerScreen!=screen){ownerScreen=screen;heldButton=-1;screen.setDragging(false);previous="";anchors=new JsonArray();view.evaluate("window.resetPage&&window.resetPage()");lastSync=0;}owner=next;
     }
     public static void initialize(){
         WebRuntime.initialize();
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{var screen=client.gui.screen();if(!active(screen))return;try{prepare(screen);String pending=view.evaluate("window.takeEvents?window.takeEvents():'[]'");var events=JsonParser.parseString(pending).getAsJsonArray();if(events.size()>128)throw new IllegalStateException("Too many UI events");var panel=owner;for(var element:events){if(client.gui.screen()!=screen||panel(screen)!=panel)break;var event=element.getAsJsonObject();String id=event.get("id").getAsString(),value=event.get("value").getAsString();if(id.length()<=128&&value.length()<=1024)panel.action.accept(id,value);}if(client.gui.screen()==screen)sync(screen);}catch(Exception|LinkageError failure){fail(failure);}});
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->close());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{var screen=client.gui.screen();if(!active(screen))return;try{prepare(screen);String pending=view.evaluate("window.takeEvents?window.takeEvents():'[]'");var events=JsonParser.parseString(pending).getAsJsonArray();if(events.size()>128)throw new IllegalStateException("Too many UI events");var panel=owner;for(var element:events){if(client.gui.screen()!=screen||panel(screen)!=panel)break;var event=element.getAsJsonObject();String id=event.get("id").getAsString(),value=event.get("value").getAsString();if(id.length()<=128&&value.length()<=1024){panel.action.accept(id,value);lastSync=0;}}if(client.gui.screen()==screen)sync(screen);}catch(Exception|LinkageError failure){fail(failure);}});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{WebHud.close();close();});
     }
     private static void sync(Screen screen){if(System.nanoTime()-lastSync<100_000_000L)return;lastSync=System.nanoTime();String json=panel(screen).model.get().toString();if(!json.equals(previous)&&view.evaluate("typeof window.updatePage").equals("function")){view.evaluate("window.updatePage("+json+")");previous=json;}}
     public static boolean render(Screen screen,GuiGraphicsExtractor g){
@@ -74,7 +75,7 @@ public final class WebUi {
         }catch(Exception|LinkageError failure){fail(failure);return false;}
     }
     private static void fail(Throwable failure){failed=true;System.getLogger("MineriteCompanion").log(System.Logger.Level.ERROR,"Web interface unavailable, using native menus",failure);close();}
-    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
+    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;ownerScreen=null;heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
     private static void screenReset(){var screen=Minecraft.getInstance().gui.screen();if(screen!=null)screen.setDragging(false);}
     public static void removed(Screen screen){if(panel(screen)==owner){owner=null;previous="";anchors=new JsonArray();}}
     public static boolean mouse(Screen screen,int type,double x,double y,int button){

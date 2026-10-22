@@ -31,7 +31,7 @@ public final class CompanionSettingsScreen extends SettingsScreen {
         toggle("Icônes des modules","Conserver les modèles et textures des objets dans le hub",()->s().icons,()->{s().icons=!s().icons;InterfaceTheme.save();});
         toggle("Descriptions des modules","Afficher l’aide sous le nom de chaque module",()->s().descriptions,()->{s().descriptions=!s().descriptions;InterfaceTheme.save();});
         group("Confort visuel");
-        toggle("Interface haute r�solution","Nouveaux menus sur Windows 64 bits ; les autres plateformes gardent le rendu habituel",()->s().webUi,()->{s().webUi=!s().webUi;InterfaceTheme.save();});
+        toggle("Interface haute r�solution","Nouveaux menus sur Windows 64 bits ; les autres plateformes gardent le rendu habituel",()->s().webUi,()->{s().webUi=!s().webUi;InterfaceTheme.save();});
         sliderDefault("Opacité des fenêtres",100);slider("Opacité des fenêtres","Les éléments et les textes restent visibles",()->s().opacity*100,15,100,"%",v->{s().opacity=v/100;InterfaceTheme.save();});
         sliderDefault("Assombrissement du jeu",65);slider("Assombrissement du jeu","Fond derrière les fenêtres du Companion",()->s().dim*100,0,100,"%",v->{s().dim=v/100;InterfaceTheme.save();});
         toggle("Animations de l’interface","Activer ou désactiver tous les effets de mouvement des menus",()->s().animations,()->{s().animations=!s().animations;InterfaceTheme.save();});
@@ -41,6 +41,7 @@ public final class CompanionSettingsScreen extends SettingsScreen {
         sliderDefault("Durée du défilement",180);slider("Durée du défilement","Vitesse de stabilisation après un mouvement de molette",()->s().scrollMillis,60,350," ms",v->{s().scrollMillis=(int)Math.round(v);InterfaceTheme.save();});
         toggle("Redimensionnement du HUD","Ajuster progressivement les panneaux lorsque leur contenu change",()->s().hudResize,()->{s().hudResize=!s().hudResize;InterfaceTheme.save();});
         toggle("Infobulles soignées","Marges, icône de l’objet, apparition douce et placement adapté",()->s().styledTooltips,()->{s().styledTooltips=!s().styledTooltips;InterfaceTheme.save();});
+        toggle("HUD haute résolution","Texte net et panneaux compacts ; les objets et glyphes du serveur restent conservés",()->s().webHud,()->{s().webHud=!s().webHud;InterfaceTheme.save();});
         toggle("Surfaces adoucies","Ombres légères et contours discrets dans les menus",()->s().softSurfaces,()->{s().softSurfaces=!s().softSurfaces;InterfaceTheme.save();});
         toggle("Transitions des menus","Ouverture, fermeture et navigation entre les écrans",()->s().menuAnimations,()->{s().menuAnimations=!s().menuAnimations;InterfaceTheme.save();});
         action("Effet de transition","Fondu discret, glissement doux ou léger zoom",()->switch(s().motion){case FADE->"Fondu";case GLIDE->"Glissement";case ZOOM->"Zoom";},()->{s().motion=UiOptions.Motion.values()[(s().motion.ordinal()+1)%3];InterfaceTheme.save();});

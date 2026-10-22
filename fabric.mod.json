@@ -4,7 +4,7 @@
   "provides": [
     "kiru_pickaxe_swing"
   ],
-  "version": "1.46.1-major-beta.2",
+  "version": "1.46.1-major-beta.3",
   "name": "Minerite Companion",
   "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisÃ©es et atelier de pioches.",
   "environment": "client",

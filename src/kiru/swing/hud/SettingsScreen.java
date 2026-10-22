@@ -90,17 +90,22 @@ public abstract class SettingsScreen extends Screen {
         }
         kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);
     }
+    private com.google.gson.JsonObject webRow(Row row,int category,int index){
+        String type=row.state()!=null?"toggle":row.number()!=null?"slider":row.edit()!=null?"field":row.action()!=null?"action":"info";
+        var item=kiru.swing.web.WebUi.object("id","row:"+category+":"+index,"label",row.label(),"help",row.help(),"type",type,"disabled",false);
+        if(row.state()!=null)item.addProperty("checked",row.state().getAsBoolean());
+        if(row.text()!=null)item.addProperty("value",row.edit()!=null?row.text().get():kiru.swing.i18n.FrenchUI.text(row.text().get()));
+        if(row.number()!=null){item.addProperty("value",row.number().getAsDouble());item.addProperty("min",row.min());item.addProperty("max",row.max());item.addProperty("suffix",row.suffix());item.addProperty("precise",row.precise());item.addProperty("step",row.precise()?.01:Math.min(1,(row.max()-row.min())/100));Double def=sliderDefaults.get(row.label());if(def!=null)item.addProperty("default",def);}
+        return item;
+    }
     private com.google.gson.JsonObject webModel(){
-        var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);var navigation=new com.google.gson.JsonArray();
-        for(int i=0;i<groups.size();i++)navigation.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",groups.get(i).title(),"selected",group==i));model.add("navigation",navigation);
-        var rows=new com.google.gson.JsonArray();var selected=groups.get(group);model.addProperty("section",selected.title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));
-        for(int i=0;i<selected.rows().size();i++){var row=selected.rows().get(i);String type=row.state()!=null?"toggle":row.number()!=null?"slider":row.edit()!=null?"field":row.action()!=null?"action":"info";var item=kiru.swing.web.WebUi.object("id","row:"+group+":"+i,"label",row.label(),"help",row.help(),"type",type,"disabled",false);
-            if(row.state()!=null)item.addProperty("checked",row.state().getAsBoolean());if(row.text()!=null)item.addProperty("value",row.edit()!=null?row.text().get():kiru.swing.i18n.FrenchUI.text(row.text().get()));if(row.number()!=null){item.addProperty("value",row.number().getAsDouble());item.addProperty("min",row.min());item.addProperty("max",row.max());item.addProperty("suffix",row.suffix());item.addProperty("step",row.precise()?.01:Math.min(1,(row.max()-row.min())/100));Double def=sliderDefaults.get(row.label());if(def!=null)item.addProperty("default",def);}rows.add(item);
-        }model.add("rows",rows);model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",backLabel()))));return model;
+        var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);var navigation=new com.google.gson.JsonArray();var sections=new com.google.gson.JsonArray();
+        for(int i=0;i<groups.size();i++){var category=groups.get(i);navigation.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",category.title(),"selected",group==i));var rows=new com.google.gson.JsonArray();for(int j=0;j<category.rows().size();j++)rows.add(webRow(category.rows().get(j),i,j));var section=kiru.swing.web.WebUi.object("id","group:"+i,"title",category.title(),"rows",rows,"selected",group==i);sections.add(section);if(group==i)model.add("rows",rows);}
+        model.add("navigation",navigation);model.add("sections",sections);model.addProperty("section",groups.get(group).title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",backLabel()))));return model;
     }
     private void webAction(String id,String value){
         if(id.equals("back")){onClose();return;}if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
-        var parts=id.split(":");if(parts.length!=3||!parts[0].equals("row"))return;int category=Integer.parseInt(parts[1]),index=Integer.parseInt(parts[2]);if(category!=group||index<0||index>=groups.get(group).rows().size())return;var row=groups.get(group).rows().get(index);
+        var parts=id.split(":");if(parts.length!=3||!parts[0].equals("row"))return;int category=Integer.parseInt(parts[1]),index=Integer.parseInt(parts[2]);if(category<0||category>=groups.size()||index<0||index>=groups.get(category).rows().size())return;var row=groups.get(category).rows().get(index);
         if(row.number()!=null){double number=Double.parseDouble(value);if(Double.isFinite(number))row.change().accept(Math.clamp(number,row.min(),row.max()));}
         else if(row.edit()!=null)row.edit().accept(value.substring(0,Math.min(256,value.length())));
         else if(row.action()!=null){row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}
