@@ -46,7 +46,7 @@ public final class WebHud {
     public static String serverIcon(String name){int index=nativeDraws.size();nativeDraws.add(new Native(g->ServerIcons.draw(g,name,0,0,16)));return "<i class='item' data-native='"+index+"'></i>";}
     public static String header(String title,String right){return "<header><span class='eyebrow'>"+text(title)+"</span><span class='muted'>"+text(right)+"</span></header>";}
     public static String row(String icon,String title,String amount,double progress){return "<div class='row'>"+icon+"<div class='row-copy'><div class='row-label'>"+title+"</div>"+(progress>=0?"<div class='track'><b style='width:"+Math.clamp(progress*100,0,100)+"%'></b></div>":"")+"</div><strong class='count'>"+text(amount)+"</strong></div>";}
-    public static void panel(HudLayout.Widget widget,PanelLayout.Bounds box,int width,int height,String html){var fit=fitted.get(widget);int actual=fit!=null&&fit.width()==width&&fit.estimated()==height?fit.actual():height;panels.add(new Panel(widget,width,actual,box.x(),box.y(),html,0,0));}
+    public static void panel(HudLayout.Widget widget,PanelLayout.Bounds box,int width,int height,String html){var fit=fitted.get(widget);if(fit!=null&&(fit.width()!=width||fit.estimated()!=height)){fitted.remove(widget);fit=null;}int actual=fit!=null&&fit.width()==width&&fit.estimated()==height?fit.actual():height;panels.add(new Panel(widget,width,actual,box.x(),box.y(),html,0,0));}
     public static boolean draw(GuiGraphicsExtractor g,boolean preview,Runnable collect){
         var mc=Minecraft.getInstance();if(failed||!WebUi.enabled()||!kiru.swing.ui.UiOptions.current.webHud)return false;
         if(mc.player==null)return false;
