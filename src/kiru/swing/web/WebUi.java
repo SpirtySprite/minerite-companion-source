@@ -20,9 +20,15 @@ public final class WebUi {
     private static UltralightView view;
     private static DynamicTexture texture;
     private static Panel owner;
+    private static int heldButton=-1;
     private static boolean failed,restore;
     private static String document;
-    private static long lastPaint,lastSync;
+    private static long lastSync;
+    private static boolean measuring;
+    private static long uploadedPixels;
+    private static final List<Double> frameSamples=new ArrayList<>();
+    public static void measure(){frameSamples.clear();uploadedPixels=0;measuring=true;}
+    public static String measured(){var sorted=frameSamples.stream().sorted().toList();measuring=false;return sorted.isEmpty()?"no frames":"frames="+sorted.size()+" p50_ms="+sorted.get(sorted.size()/2)+" p95_ms="+sorted.get(Math.min(sorted.size()-1,(int)(sorted.size()*.95)))+" transferred_pixels="+uploadedPixels;}
     private static String previous="";
     private static JsonArray anchors=new JsonArray();
     public interface IconPainter {void draw(GuiGraphicsExtractor g,String id,int x,int y,int size);}
@@ -39,11 +45,11 @@ public final class WebUi {
     private static String data(String name)throws Exception {try(var in=WebUi.class.getResourceAsStream(name)){if(in==null)throw new IllegalStateException(name);return Base64.getEncoder().encodeToString(in.readAllBytes());}}
     private static void prepare(Screen screen)throws Exception {
         var client=Minecraft.getInstance();int w=Math.max(1,client.getWindow().getWidth()),h=Math.max(1,client.getWindow().getHeight());double scale=Math.clamp(w/1280.0,1,2);
-        if(view==null){if(document==null)document=resource("/assets/kiru/web/interface.html").replace("{{FONT}}",data("/assets/kiru/font/ui.ttf")).replace("{{LOGO}}",data("/assets/kiru/textures/ui/minerite.png"));view=new UltralightView(Path.of(System.getProperty("companion.web.sdk")),w,h,scale,document);}
+        if(view==null){if(document==null)document=resource("/assets/kiru/web/interface.html").replace("{{CSS}}",resource("/assets/kiru/web/interface.css")).replace("{{SCRIPT}}",resource("/assets/kiru/web/interface.js")).replace("{{FONT}}",data("/assets/kiru/font/ui.ttf")).replace("{{LOGO}}",data("/assets/kiru/textures/ui/minerite.png"));view=new UltralightView(Path.of(System.getProperty("companion.web.sdk")),w,h,scale,document);}
         boolean resized=view.width()!=w||view.height()!=h;
         view.resize(w,h,scale);
         if(texture==null||resized){if(texture!=null)client.getTextureManager().release(TEXTURE);texture=new DynamicTexture(()->"Companion web interface",new NativeImage(w,h,true));client.getTextureManager().register(TEXTURE,texture);restore=true;}
-        var next=panel(screen);if(owner!=next){owner=next;previous="";anchors=new JsonArray();view.evaluate("window.resetPage&&window.resetPage()");lastSync=0;}
+        var next=panel(screen);if(owner!=next){owner=next;heldButton=-1;screen.setDragging(false);previous="";anchors=new JsonArray();view.evaluate("window.resetPage&&window.resetPage()");lastSync=0;}
     }
     public static void initialize(){
         WebRuntime.initialize();
@@ -56,7 +62,11 @@ public final class WebUi {
         try{
             prepare(screen);sync(screen);
             if(Minecraft.getInstance().level==null)Minecraft.getInstance().gameRenderer.panorama().extractRenderState(g,screen.width,screen.height);else g.fill(0,0,screen.width,screen.height,0x8506080C);
-            if(System.nanoTime()-lastPaint>=16_666_667L){lastPaint=System.nanoTime();int[] pixels=view.render();if(pixels==null&&restore)pixels=view.pixels();if(pixels!=null){var destination=java.lang.foreign.MemorySegment.ofAddress(texture.getPixels().getPointer()).reinterpret((long)pixels.length*4);for(int i=0;i<pixels.length;i++){int color=pixels[i];destination.set(java.lang.foreign.ValueLayout.JAVA_INT,(long)i*4,(color&0xFF00FF00)|((color&255)<<16)|((color>>>16)&255));}texture.upload();restore=false;String boxes=view.evaluate("window.iconBoxes?window.iconBoxes():'[]'");anchors=JsonParser.parseString(boxes).getAsJsonArray();}}
+            long paintStart=System.nanoTime();var upload=view.renderUpload(restore);
+            if(upload!=null){com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(),upload.bytes(),0,0,upload.x(),upload.y(),upload.width(),upload.height());restore=false;String boxes=view.evaluate("window.iconBoxes?window.iconBoxes():'[]'");anchors=JsonParser.parseString(boxes).getAsJsonArray();}
+            if(measuring&&Boolean.getBoolean("companion.web.interactions")&&System.nanoTime()-paintStart>20_000_000L)System.out.println("UI_SLOW_FRAME update="+view.lastUpdateNanos/1e6+" raster="+view.lastRasterNanos/1e6+" transfer="+view.lastTransferNanos/1e6+" total="+(System.nanoTime()-paintStart)/1e6+" damage="+(upload==null?"none":upload.width()+"x"+upload.height()));
+            if(measuring){frameSamples.add((System.nanoTime()-paintStart)/1_000_000.0);uploadedPixels+=upload==null?0:(long)upload.width()*upload.height();}
+
             g.blit(texture.getTextureView(),texture.getSampler(),0,0,screen.width,screen.height,0,1,0,1);
             float sx=(float)(screen.width*view.scale()/view.width()),sy=(float)(screen.height*view.scale()/view.height());
             for(var anchor:anchors){var box=anchor.getAsJsonObject();String id=box.get("id").getAsString();float x=box.get("x").getAsFloat()*sx,y=box.get("y").getAsFloat()*sy,size=box.get("size").getAsFloat()*Math.min(sx,sy);if(owner.painter!=null){owner.painter.draw(g,id,Math.round(x),Math.round(y),Math.round(size));continue;}if(Minecraft.getInstance().level==null)continue;var stack=owner.icon.apply(id);if(stack==null||stack.isEmpty())continue;g.pose().pushMatrix();try{g.pose().translate(x,y);g.pose().scale(size/16,size/16);g.item(stack,0,0);}finally{g.pose().popMatrix();}}
@@ -64,10 +74,19 @@ public final class WebUi {
         }catch(Exception|LinkageError failure){fail(failure);return false;}
     }
     private static void fail(Throwable failure){failed=true;System.getLogger("MineriteCompanion").log(System.Logger.Level.ERROR,"Web interface unavailable, using native menus",failure);close();}
-    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;previous="";anchors=new JsonArray();}
+    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
+    private static void screenReset(){var screen=Minecraft.getInstance().gui.screen();if(screen!=null)screen.setDragging(false);}
     public static void removed(Screen screen){if(panel(screen)==owner){owner=null;previous="";anchors=new JsonArray();}}
-    public static boolean mouse(Screen screen,int type,double x,double y,int button){if(!active(screen)||view==null||owner!=panel(screen))return false;view.mouse(type,x*view.width()/screen.width/view.scale(),y*view.height()/screen.height/view.scale(),button==0?1:button==1?3:button==2?2:0);return true;}
-    public static boolean wheel(Screen screen,double dx,double dy){if(!active(screen)||view==null||owner!=panel(screen))return false;view.scroll((int)Math.clamp(-dx*48,-960,960),(int)Math.clamp(-dy*48,-960,960));return true;}
+    public static boolean mouse(Screen screen,int type,double x,double y,int button){
+        if(!active(screen)||view==null||owner!=panel(screen))return false;
+        if(type==1){heldButton=button;screen.setDragging(button==0);}int effective=type==0?heldButton:button;
+        view.mouse(type,x*view.width()/screen.width/view.scale(),y*view.height()/screen.height/view.scale(),effective==0?1:effective==1?3:effective==2?2:0);
+        if(type==2){heldButton=-1;screen.setDragging(false);}return true;
+    }
+    public static boolean wheel(Screen screen,double x,double y,double dx,double dy){
+        if(!active(screen)||view==null||owner!=panel(screen))return false;
+        mouse(screen,0,x,y,-1);view.scroll((int)Math.clamp(dx*48,-960,960),(int)Math.clamp(dy*48,-960,960));return true;
+    }
     public static boolean key(Screen screen,KeyEvent event,boolean down){if(!active(screen)||view==null||owner!=panel(screen))return false;if(down&&event.key()==256){if(!view.evaluate("window.escapePage?window.escapePage():false").equals("true"))screen.onClose();return true;}if(down&&(event.modifiers()&2)!=0){if(event.key()==86){String text=Minecraft.getInstance().keyboardHandler.getClipboard();if(text.length()>16384)text=text.substring(0,16384);view.evaluate("window.pasteText("+new Gson().toJson(text)+")");return true;}if(event.key()==67||event.key()==88){String text=view.evaluate("window.selectedText("+(event.key()==88)+")");if(!text.isEmpty())Minecraft.getInstance().keyboardHandler.setClipboard(text);return true;}}int key=switch(event.key()){case 258->9;case 257,335->13;case 259->8;case 261->46;case 262->39;case 263->37;case 264->40;case 265->38;case 268->36;case 269->35;default->event.key();};int mods=event.modifiers();view.key(down?2:1,key,((mods&1)!=0?8:0)|((mods&2)!=0?2:0)|((mods&4)!=0?1:0)|((mods&8)!=0?4:0));return true;}
     public static boolean character(Screen screen,CharacterEvent event){if(!active(screen)||view==null||owner!=panel(screen))return false;if(event.codepoint()!=10&&event.codepoint()!=13)view.character(event.codepointAsString());return true;}
     private WebUi(){}

@@ -2,6 +2,33 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.2",
+      "github": false,
+      "date": "2026-10-22",
+      "channel": "beta",
+      "title": "Des menus plus réactifs",
+      "summary": "Corrections du défilement, des contrôles maintenus et du rendu, avec un hub de modules plus compact.",
+      "sections": [
+        {
+          "title": "Navigation et contrôles",
+          "items": [
+            "Défilement corrigé dans le sens de la molette et sous le pointeur.",
+            "Les curseurs gardent la souris pendant le glissement, même quand leur valeur change l’apparence de la fenêtre.",
+            "Le nuancier actualise la teinte et la saturation sans remplacer le contrôle utilisé.",
+            "Les mises à jour des menus préservent les champs, le focus et la position des listes."
+          ]
+        },
+        {
+          "title": "Rendu et présentation",
+          "items": [
+            "Le rendu transfère uniquement les zones modifiées au lieu de recopier toute la fenêtre.",
+            "Hub plus compact avec filtres Tous, Actifs et Favoris, état des modules et accès aux réglages.",
+            "Conservation des catégories, des dispositions et des réglages d’apparence existants."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.1",
       "github": false,
       "date": "2026-10-22",

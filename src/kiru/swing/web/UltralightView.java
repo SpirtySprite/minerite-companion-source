@@ -20,6 +20,11 @@ public final class UltralightView implements AutoCloseable {
     private int[] pixels;
     private boolean closed;
     public long paints, renderNanos;
+    public long copiedPixels,lastUpdateNanos,lastRasterNanos,lastTransferNanos;
+    private java.nio.ByteBuffer uploadBuffer;
+    private int[] transferRow;
+    private MethodHandle dirtyBounds;
+    public record Upload(int x,int y,int width,int height,java.nio.ByteBuffer bytes){}
 
     public UltralightView(Path sdk, int width, int height, double scale, String html) {
         this.width=width;this.height=height;this.scale=scale;
@@ -129,6 +134,27 @@ public final class UltralightView implements AutoCloseable {
     public void mouse(int type,double x,double y,int button) {
         var event=pointer("ulCreateMouseEvent",type,(int)Math.round(x),(int)Math.round(y),button);
         try{invoke("ulViewFireMouseEvent",null,view,event);}finally{invoke("ulDestroyMouseEvent",null,event);}
+    }
+    public Upload renderUpload(boolean force){
+        long start=System.nanoTime();invoke("ulUpdate",null,renderer);invoke("ulRefreshDisplay",null,renderer,0);long rasterStart=System.nanoTime();lastUpdateNanos=rasterStart-start;invoke("ulRender",null,renderer);lastRasterNanos=System.nanoTime()-rasterStart;lastTransferNanos=0;long transferStart=System.nanoTime();
+        var surface=pointer("ulViewGetSurface",view);if(surface.address()==0)throw new IllegalStateException("Software surface unavailable");
+        int left,top,right,bottom;
+        try(var temporary=Arena.ofConfined()){
+            if(dirtyBounds==null){var layout=MemoryLayout.structLayout(ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT);var symbol=libraries.stream().map(lib->lib.find("ulSurfaceGetDirtyBounds")).flatMap(Optional::stream).findFirst().orElseThrow();dirtyBounds=linker.downcallHandle(symbol,FunctionDescriptor.of(layout,ValueLayout.ADDRESS));}
+            var bounds=(MemorySegment)dirtyBounds.invokeWithArguments(temporary,surface);left=Math.clamp(bounds.get(INT,0),0,width);top=Math.clamp(bounds.get(INT,4),0,height);right=Math.clamp(bounds.get(INT,8),left,width);bottom=Math.clamp(bounds.get(INT,12),top,height);
+        }catch(Throwable failure){throw new IllegalStateException("Surface bounds unavailable",failure);}
+        if(force){left=0;top=0;right=width;bottom=height;}if(right==left||bottom==top)return null;
+        int stride=integer("ulSurfaceGetRowBytes",surface);if(stride<width*4||integer("ulSurfaceGetWidth",surface)!=width||integer("ulSurfaceGetHeight",surface)!=height)throw new IllegalStateException("Unexpected surface dimensions");
+        int span=right-left,rows=bottom-top,length=Math.multiplyExact(Math.multiplyExact(span,rows),4);
+        if(uploadBuffer==null||uploadBuffer.capacity()<length)uploadBuffer=java.nio.ByteBuffer.allocateDirect(length).order(ByteOrder.LITTLE_ENDIAN);
+        uploadBuffer.clear().limit(length);var destination=MemorySegment.ofBuffer(uploadBuffer);if(transferRow==null||transferRow.length<span)transferRow=new int[span];
+        var pointer=pointer("ulSurfaceLockPixels",surface);if(pointer.address()==0)throw new IllegalStateException("Surface lock unavailable");var source=pointer.reinterpret((long)stride*height);
+        try{for(int y=0;y<rows;y++){
+            MemorySegment.copy(source,INT,(long)(top+y)*stride+left*4L,transferRow,0,span);
+            for(int x=0;x<span;x++){int color=transferRow[x],alpha=color>>>24,red=color>>>16&255,green=color>>>8&255,blue=color&255;if(alpha>0&&alpha<255){red=Math.min(255,red*255/alpha);green=Math.min(255,green*255/alpha);blue=Math.min(255,blue*255/alpha);}transferRow[x]=alpha==0?0:alpha<<24|blue<<16|green<<8|red;}
+            MemorySegment.copy(transferRow,0,destination,INT,(long)y*span*4,span);
+        }}finally{invoke("ulSurfaceUnlockPixels",null,surface);}
+        invoke("ulSurfaceClearDirtyBounds",null,surface);lastTransferNanos=System.nanoTime()-transferStart;copiedPixels+=(long)span*rows;paints++;renderNanos+=System.nanoTime()-start;return new Upload(left,top,span,rows,uploadBuffer);
     }
     public void key(int type,int key,int modifiers) {
         withString("",empty->{var event=pointer("ulCreateKeyEvent",type,modifiers,key,key,empty,empty,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});

@@ -1,0 +1,15 @@
+package fr.minerite.uilab;
+import java.nio.file.Path;
+import kiru.swing.web.UltralightView;
+public final class FrameTransferSmoke {
+    public static void main(String[] args)throws Exception{
+        try(var view=new UltralightView(Path.of(args[0]),640,360,1,"<body style='margin:0;background:rgba(40,50,70,.7)'><div id='box' style='position:absolute;left:40px;top:40px;width:30px;height:30px;background:rgba(200,80,30,.6)'></div></body>")){
+            int[] reference=null;for(int i=0;i<40;i++){var next=view.render();if(next!=null)reference=next;if(reference!=null&&view.evaluate("document.readyState").equals("complete"))break;Thread.sleep(16);}
+            if(reference==null)throw new AssertionError("No reference frame");var upload=view.renderUpload(true);if(upload==null||upload.width()!=640||upload.height()!=360)throw new AssertionError("Initial upload");
+            for(int i=0;i<reference.length;i++){int color=reference[i],expected=(color&0xFF00FF00)|((color&255)<<16)|((color>>>16)&255);if(color>>>24==0)expected=0;if(upload.bytes().getInt(i*4)!=expected)throw new AssertionError("Pixel mismatch "+i);}
+            long before=view.copiedPixels;view.evaluate("document.getElementById('box').style.background='rgba(30,200,90,.5)'");UltralightView.Upload changed=null;for(int i=0;i<20;i++){changed=view.renderUpload(false);if(changed!=null)break;Thread.sleep(16);}if(changed==null)throw new AssertionError("No dirty upload");
+            if(view.copiedPixels-before>=640L*360)throw new AssertionError("Small update copied whole frame");System.out.println("FRAME_TRANSFER_PASSED exact straight-alpha RGBA; changed_pixels="+(view.copiedPixels-before)+" full_pixels="+reference.length);
+        }
+    }
+    private FrameTransferSmoke(){}
+}

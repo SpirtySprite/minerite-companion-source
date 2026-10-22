@@ -22,7 +22,7 @@ public abstract class WebInterfaceMixin {
     @Inject(method="mouseDragged",at=@At("HEAD"),cancellable=true,require=0)
     private void minerite$webDrag(MouseButtonEvent event,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(WebUi.mouse(minerite$webScreen(),0,event.x(),event.y(),event.button()))ci.setReturnValue(true);}
     @Inject(method="mouseScrolled",at=@At("HEAD"),cancellable=true,require=0)
-    private void minerite$webWheel(double x,double y,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(WebUi.wheel(minerite$webScreen(),dx,dy))ci.setReturnValue(true);}
+    private void minerite$webWheel(double x,double y,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(WebUi.wheel(minerite$webScreen(),x,y,dx,dy))ci.setReturnValue(true);}
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true,require=0)
     private void minerite$webKey(KeyEvent event,CallbackInfoReturnable<Boolean> ci){if(WebUi.key(minerite$webScreen(),event,true))ci.setReturnValue(true);}
     @Inject(method="removed",at=@At("HEAD"),require=0)
