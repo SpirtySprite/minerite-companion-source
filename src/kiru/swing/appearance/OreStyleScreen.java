@@ -26,13 +26,17 @@ public final class OreStyleScreen extends SettingsScreen {
  @Override protected String backLabel(){return "Back to blocks";}
  @Override protected String defaultStatus(){return "Draft / apply from the block list";}
  private java.awt.image.BufferedImage source;
- private boolean sourceRead;
+ private boolean sourceRead;private String previewKey="",previewImage="";
  private java.awt.image.BufferedImage originalPixels(){
   if(!sourceRead){sourceRead=true;if(row.texture()!=null)try(var input=minecraft.getResourceManager().getResource(row.texture()).orElseThrow().open()){source=javax.imageio.ImageIO.read(input);}catch(Exception ignored){}}
   return source;
  }
+ @Override protected com.google.gson.JsonObject webPreview(){
+  var style=currentGroup()==1?entry().icon:entry().block;String key=new com.google.gson.Gson().toJson(style);if(!key.equals(previewKey)){previewKey=key;java.awt.image.BufferedImage image=style.mode==OreStyle.Mode.SOLID||style.mode==OreStyle.Mode.BORDERED?OreTexturePixels.flat(style):style.mode==OreStyle.Mode.TINTED&&originalPixels()!=null?OreTexturePixels.tint(originalPixels(),style):originalPixels();previewImage="";if(image!=null)try(var bytes=new java.io.ByteArrayOutputStream()){javax.imageio.ImageIO.write(image,"png",bytes);previewImage=java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());}catch(Exception ignored){}}
+  return kiru.swing.web.WebUi.object("type","ore","title",currentGroup()==1?"Aperçu de l’objet":"Aperçu du minerai","image",previewImage);
+ }
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-  super.extractRenderState(g,mx,my,dt);if(menu.rail()==0||menu.height()<350)return;
+  super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()==0||menu.height()<350)return;
   int x=menu.x()+20,y=menu.y()+194;
   UiTheme.menuTitle(g,font,currentGroup()==1?"ICON PREVIEW":"BLOCK PREVIEW",x,y,.7f,UiTheme.MUTED);
   var style=currentGroup()==1?entry().icon:entry().block;

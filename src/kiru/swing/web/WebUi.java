@@ -45,7 +45,7 @@ public final class WebUi {
     private static String resource(String name)throws Exception {try(var in=WebUi.class.getResourceAsStream(name)){if(in==null)throw new IllegalStateException("Missing web UI resource: "+name);return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}}
     private static String data(String name)throws Exception {try(var in=WebUi.class.getResourceAsStream(name)){if(in==null)throw new IllegalStateException(name);return Base64.getEncoder().encodeToString(in.readAllBytes());}}
     private static void prepare(Screen screen)throws Exception {
-        var client=Minecraft.getInstance();int w=Math.max(1,client.getWindow().getWidth()),h=Math.max(1,client.getWindow().getHeight());double scale=Math.clamp(w/1280.0,1,2);
+        var client=Minecraft.getInstance();int w=Math.max(1,client.getWindow().getWidth()),h=Math.max(1,client.getWindow().getHeight());double scale=kiru.swing.ui.UiScaling.menu(w,screen.width,kiru.swing.ui.UiOptions.current);if(view!=null&&heldButton>=0)scale=view.scale();
         if(view==null){if(document==null)document=resource("/assets/kiru/web/interface.html").replace("{{CSS}}",resource("/assets/kiru/web/interface.css")).replace("{{SCRIPT}}",resource("/assets/kiru/web/interface.js")).replace("{{FONT}}",data("/assets/kiru/font/ui.ttf")).replace("{{LOGO}}",data("/assets/kiru/textures/ui/minerite.png"));view=new UltralightView(Path.of(System.getProperty("companion.web.sdk")),w,h,scale,document);}
         boolean resized=view.width()!=w||view.height()!=h;
         view.resize(w,h,scale);

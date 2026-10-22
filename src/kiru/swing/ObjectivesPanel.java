@@ -35,6 +35,7 @@ public final class ObjectivesPanel {
         int goals = lines.size() - 1;
         int completed = (int) lines.stream().skip(1).filter(line -> kiru.swing.hud.GoalProgress.complete(line.getString())).count();
         int rawWidth = Math.clamp(lines.stream().mapToInt(font::width).max().orElse(0) + 24, 226, 300);
+        if(kiru.swing.web.WebHud.collecting())rawWidth=280;
         int rawHeight = (kiru.swing.web.WebHud.collecting()?87+goals*30:63+goals*24);
         var dimensions = kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.OBJECTIVES).bounds(graphics.guiWidth(), graphics.guiHeight(), rawWidth, rawHeight, 0, 0);
         int width = dimensions.width();

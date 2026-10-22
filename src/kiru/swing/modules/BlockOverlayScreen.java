@@ -51,13 +51,14 @@ public final class BlockOverlayScreen extends SettingsScreen {
         if(preset==4)next.colourMode=BlockOverlaySettings.ColourMode.RAINBOW;
         ModuleSettings.data.blockOverlay=next;save();message="Preset applied";
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){super.extractRenderState(g,mx,my,dt);if(menu.rail()==0||menu.height()<390)return;
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()==0||menu.height()<390)return;
         int x=menu.x()+20,y=menu.y()+218;UiTheme.menuTitle(g,font,"LIVE COLOUR",x,y,.7f,UiTheme.MUTED);double time=System.nanoTime()/1e9;
         int[][] top={{50,0},{91,22},{50,44},{9,22}},left={{9,22},{50,44},{50,90},{9,68}},right={{50,44},{91,22},{91,68},{50,90}};
         if(s().style!=BlockOverlaySettings.Style.BORDER){polygon(g,x,y+17,top,BlockOverlayColours.colour(s(),true,time,0,1,0));polygon(g,x,y+17,left,BlockOverlayColours.colour(s(),true,time,0,.5,.5));polygon(g,x,y+17,right,BlockOverlayColours.colour(s(),true,time,1,.5,.5));}
         if(s().style!=BlockOverlaySettings.Style.FILLED){int[][] edges={{50,0,91,22},{91,22,91,68},{91,68,50,90},{50,90,9,68},{9,68,9,22},{9,22,50,0},{9,22,50,44},{91,22,50,44},{50,44,50,90}};for(var edge:edges){int length=Math.max(Math.abs(edge[2]-edge[0]),Math.abs(edge[3]-edge[1]));for(int i=0;i<=length;i++){int px=edge[0]+(edge[2]-edge[0])*i/length,py=edge[1]+(edge[3]-edge[1])*i/length;int thick=Math.max(1,(int)Math.round(s().lineWidth/2));g.fill(x+px,y+17+py,x+px+thick,y+17+py+thick,BlockOverlayColours.colour(s(),false,time,px/100.0,py/100.0,0));}}}
         UiTheme.menuTitle(g,font,s().enabled?"Targeted block only":"Module is off",x,y+118,.7f,UiTheme.MUTED);
     }
+    @Override protected com.google.gson.JsonObject webPreview(){return kiru.swing.web.WebUi.object("type","block","title","Aperçu du bloc ciblé","border",s().borderHex,"fill",s().matchFill?s().borderHex:s().fillHex,"borderOpacity",s().borderOpacity,"fillOpacity",s().fillOpacity,"width",s().lineWidth,"mode",s().style.name(),"animation",s().colourMode.name(),"cycle",s().rainbowSeconds);}
     private static void polygon(GuiGraphicsExtractor g,int x,int y,int[][] points,int colour){
         for(int row=0;row<=90;row++){double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;for(int i=0;i<points.length;i++){var a=points[i];var b=points[(i+1)%points.length];if((a[1]<=row&&b[1]>row)||(b[1]<=row&&a[1]>row)){double px=a[0]+(row-a[1])*(b[0]-a[0])/(double)(b[1]-a[1]);min=Math.min(min,px);max=Math.max(max,px);}}if(min<max)g.fill(x+(int)min,y+row,x+(int)Math.ceil(max),y+row+1,colour);}
     }

@@ -37,6 +37,7 @@ public final class UtilityHud {
     private static void text(GuiGraphicsExtractor g,HudLayout.Widget widget,String[] lines,int x,int y){
         var font=Minecraft.getInstance().font;int width=24;
         for(var line:lines)width=Math.max(width,font.width(line)+20);
+        if(kiru.swing.web.WebHud.collecting())width=widget==HudLayout.Widget.FPS?78:260;
         int height=14+lines.length*13;var box=HudLayout.place(widget,g,width,height,x,y);
         if(kiru.swing.web.WebHud.collecting()){var html=new StringBuilder();for(var line:lines)html.append("<div class='coordinate'>").append(kiru.swing.web.WebHud.text(line)).append("</div>");kiru.swing.web.WebHud.panel(widget,box,width,height+7,html.toString());return;}
         g.pose().pushMatrix();try{g.pose().translate(box.x(),box.y());g.pose().scale(box.scale(),box.scale());HudLayout.background(g,widget,width,height);

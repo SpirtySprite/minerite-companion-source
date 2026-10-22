@@ -41,6 +41,19 @@ public final class UiChecks {
         for(int mode=0;mode<6;mode++){var aligned=kiru.swing.hud.HudAlignment.align(moving,400,240,mode);require(aligned.x()>=0&&aligned.y()>=0&&aligned.x()+aligned.w()<=400&&aligned.y()+aligned.h()<=240,"HUD alignment moved outside the viewport");}
 
         var options=new Gson().fromJson("{}",UiOptions.class);options.sanitize();
+        require(options.menuScale==1&&options.hudScale==1&&options.menuScaling==UiOptions.ScaleMode.ADAPTIVE&&options.hudScaling==UiOptions.ScaleMode.MINECRAFT,"Old config lost scale defaults");
+        options.menuScale=Double.NaN;options.hudScale=99;options.menuScaling=null;options.hudScaling=null;options.sanitize();
+        require(options.menuScale==1&&options.hudScale==1.5&&options.menuScaling==UiOptions.ScaleMode.ADAPTIVE&&options.hudScaling==UiOptions.ScaleMode.MINECRAFT,"Invalid scale options were not sanitized");
+        options.hudScale=.8;options.hudScaling=UiOptions.ScaleMode.FIXED;
+        require(Math.abs(UiScaling.hud(1600,800,options)*2-UiScaling.hud(1600,400,options)*4)<.00001,"Fixed HUD size changed with Minecraft scale");
+        options.menuScale=.8;options.menuScaling=UiOptions.ScaleMode.FIXED;
+        require(UiScaling.menu(1600,800,options)==.8&&UiScaling.menu(1600,400,options)==.8,"Fixed menu size changed with Minecraft scale");
+        options.menuScaling=UiOptions.ScaleMode.MINECRAFT;
+        require(UiScaling.menu(2560,1280,options)==1.6&&UiScaling.menu(2560,640,options)==3.2,"Minecraft menu scale was not followed");
+        var scaledPanel=new kiru.swing.hud.PanelLayout();scaledPanel.positioned=true;scaledPanel.x=.5;scaledPanel.y=.5;
+        var smaller=scaledPanel.bounds(800,450,200,100,10,10,.8);
+        require(smaller.width()==160&&smaller.height()==80&&smaller.x()==320&&smaller.y()==185,"Global panel scale lost size or normalized position");
+        options=new Gson().fromJson("{}",UiOptions.class);options.sanitize();
         require(options.cardStyle==SurfaceStyle.SOLID&&options.module("session").style==SurfaceStyle.INHERIT,"Old configs lost surface defaults");
         require(SurfaceStyle.choices().size()==7&&SurfaceStyle.TEXT.minimal()&&!SurfaceStyle.GLASS.minimal(),"Surface choices lost independent text mode");
         options.cardStyle=SurfaceStyle.GLASS;

@@ -21,8 +21,9 @@ public final class CrosshairScreen extends SettingsScreen {
         sliderDefault("Opacit\u00e9",100);slider("Opacit\u00e9","Transparence du viseur",()->style.opacity*100,0,100,"%",v->{style.opacity=v/100;save();});
         toggle("Point central","Ajouter un point au centre de la forme",()->style.dot,()->{style.dot=!style.dot;save();});
     }
+    @Override protected com.google.gson.JsonObject webPreview(){var style=currentGroup()==2?s().block:currentGroup()==3?s().entity:s().normal;return kiru.swing.web.WebUi.object("type","crosshair","title","Aperçu du viseur","color",style.color,"shape",style.shape.name(),"gap",style.gap,"length",style.length,"width",style.thickness,"outline",style.outline,"opacity",style.opacity,"dot",style.dot);}
     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int mx,int my,float dt){
-        super.extractRenderState(g,mx,my,dt);if(menu.rail()<100||menu.height()<330)return;
+        super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()<100||menu.height()<330)return;
         int x=menu.x()+menu.rail()/2,y=menu.y()+menu.height()-114;
         UiTheme.rounded(g,x-38,y-38,76,76,0xFF272E36);UiTheme.rule(g,x-30,y,60);
         var style=currentGroup()==2?s().block:currentGroup()==3?s().entity:s().normal;

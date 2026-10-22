@@ -15,7 +15,10 @@ public final class PanelLayout {
     }
 
     public Bounds bounds(int screenWidth, int screenHeight, int rawWidth, int rawHeight, int automaticX, int automaticY) {
-        double requested = Math.clamp(Double.isFinite(scale) ? scale : 1, .4, 2.5);
+        return bounds(screenWidth,screenHeight,rawWidth,rawHeight,automaticX,automaticY,1);
+    }
+    public Bounds bounds(int screenWidth,int screenHeight,int rawWidth,int rawHeight,int automaticX,int automaticY,double multiplier){
+        double requested=Math.clamp(Double.isFinite(scale)?scale:1,.4,2.5)*Math.clamp(Double.isFinite(multiplier)?multiplier:1,.1,4);
         float effective = (float) Math.min(requested, Math.min(Math.max(1, screenWidth - 8) / (double) Math.max(1, rawWidth),
                 Math.max(1, screenHeight - 8) / (double) Math.max(1, rawHeight)));
         int width = Math.max(1, Math.min(screenWidth, (int) Math.ceil(rawWidth * effective)));

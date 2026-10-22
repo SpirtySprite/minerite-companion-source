@@ -8,14 +8,14 @@ public final class UiInteractionSmoke {
     private static int ticks;
     private static boolean finished;
     private static Screen hub;
-    private static double oldOpacity,afterDown,dragX,dragY,dragWidth,startValue;
+    private static double oldMenuScale,oldOpacity,afterDown,dragX,dragY,dragWidth,startValue;
     private static String slider;
     private static String metrics;
     private static String js(String text)throws Exception{var field=WebUi.class.getDeclaredField("view");field.setAccessible(true);return ((kiru.swing.web.UltralightView)field.get(null)).evaluate(text);}
     private static double[] point(Screen screen,String selector,double fraction)throws Exception{String key=new com.google.gson.Gson().toJson(selector);String[] p=js("(function(){var e=document.querySelector("+key+");e.scrollIntoView({block:'center',behavior:'instant'});var r=e.getBoundingClientRect();return (r.left+r.width*"+fraction+")/innerWidth+','+(r.top+r.height/2)/innerHeight+','+r.width/innerWidth})()").split(",");return new double[]{Double.parseDouble(p[0])*screen.width,Double.parseDouble(p[1])*screen.height,Double.parseDouble(p[2])*screen.width};}
     private static MouseButtonEvent event(double x,double y){return new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));}
     private static void click(Screen screen,String selector)throws Exception{var p=point(screen,selector,.5);screen.mouseMoved(p[0],p[1]);screen.mouseClicked(event(p[0],p[1]),false);screen.mouseReleased(event(p[0],p[1]));}
-    public static void initialize(CompanionApi api){oldOpacity=kiru.swing.ui.UiOptions.current.opacity;net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{if(finished||client.gui.overlay()!=null||ticks==0&&!(client.gui.screen() instanceof TitleScreen))return;try{
+    public static void initialize(CompanionApi api){oldMenuScale=kiru.swing.ui.UiOptions.current.menuScale;kiru.swing.ui.UiOptions.current.menuScale=.8;oldOpacity=kiru.swing.ui.UiOptions.current.opacity;net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{if(finished||client.gui.overlay()!=null||ticks==0&&!(client.gui.screen() instanceof TitleScreen))return;try{
         ticks++;if(!WebUi.enabled())throw new AssertionError("Web interface disabled");
         if(ticks==20){client.gui.setScreen(new kiru.swing.modules.HubScreen());hub=client.gui.screen();}
         if(ticks==30){js("document.querySelector('.scroll').scrollTop=0");var p=point(hub,".scroll",.6);hub.mouseMoved(p[0],p[1]);hub.mouseScrolled(p[0],p[1],0,-3);}
@@ -35,7 +35,7 @@ public final class UiInteractionSmoke {
         if(ticks==182){if(Double.parseDouble(js("current.hue"))<.7)throw new AssertionError("Hue drag not applied");var p=point(client.gui.screen(),"[data-sv]",.2);dragX=p[0]-.2*p[2];dragY=p[1];dragWidth=p[2];client.gui.screen().mouseClicked(event(p[0],p[1]),false);}
         if(ticks>182&&ticks<=202){double x=dragX+dragWidth*(.2+.6*(ticks-182)/20.0);client.gui.screen().mouseMoved(x,dragY);client.gui.screen().mouseDragged(event(x,dragY),dragWidth*.03,0);}
         if(ticks==203)client.gui.screen().mouseReleased(event(dragX+dragWidth*1.2,dragY));
-        if(ticks==210){if(Double.parseDouble(js("current.saturation"))<.7)throw new AssertionError("Saturation drag not applied");if(client.gui.screen().isDragging())throw new AssertionError("Colour drag remained captured outside control");System.out.println("UI_INTERACTIONS_PASSED "+api.minecraftVersion()+" wheel directions, held appearance slider, stable DOM, capture release, persistence, held hue and saturation, release outside control; idle "+metrics);finished=true;client.stop();}
-    }catch(Throwable failure){finished=true;kiru.swing.ui.UiOptions.current.opacity=oldOpacity;kiru.swing.ui.InterfaceTheme.save();failure.printStackTrace();System.out.println("UI_INTERACTIONS_FAILED");client.stop();}});}
+        if(ticks==210){if(Double.parseDouble(js("current.saturation"))<.7)throw new AssertionError("Saturation drag not applied");if(client.gui.screen().isDragging())throw new AssertionError("Colour drag remained captured outside control");kiru.swing.ui.UiOptions.current.menuScale=oldMenuScale;kiru.swing.ui.InterfaceTheme.save();System.out.println("UI_INTERACTIONS_PASSED "+api.minecraftVersion()+" wheel directions, held appearance slider, stable DOM, capture release, persistence, held hue and saturation, release outside control; idle "+metrics);finished=true;client.stop();}
+    }catch(Throwable failure){finished=true;kiru.swing.ui.UiOptions.current.menuScale=oldMenuScale;kiru.swing.ui.UiOptions.current.opacity=oldOpacity;kiru.swing.ui.InterfaceTheme.save();failure.printStackTrace();System.out.println("UI_INTERACTIONS_FAILED");client.stop();}});}
     private UiInteractionSmoke(){}
 }

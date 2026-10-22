@@ -7,6 +7,9 @@ import java.util.Map;
 public final class UiOptions {
     public enum Theme { OBSIDIAN, GRAPHITE, MIDNIGHT, PAPER, SLATE, AMETHYST, MOCHA, FOREST, ROSE, ABYSS }
     public enum Layout { STANDARD, COMPACT, FOCUS, LIST, GALLERY, INSPECTOR, RAIL, WIDE }
+    public enum ScaleMode { ADAPTIVE, FIXED, MINECRAFT; public String label(){return switch(this){case ADAPTIVE->"Automatique";case FIXED->"Pixels fixes";case MINECRAFT->"Échelle Minecraft";};} }
+    public double menuScale=1,hudScale=1;
+    public ScaleMode menuScaling=ScaleMode.ADAPTIVE,hudScaling=ScaleMode.MINECRAFT;
     public enum Motion { FADE, GLIDE, ZOOM }
     public static UiOptions current=new UiOptions();
     public Theme theme=Theme.OBSIDIAN;
@@ -33,6 +36,8 @@ public final class UiOptions {
     public ModuleView module(String id){return modules.computeIfAbsent(id,key->new ModuleView());}
     public SurfaceStyle cardStyle(String id){var style=module(id).style;return style==null||style==SurfaceStyle.INHERIT?cardStyle:style;}
     public void sanitize(){
+        menuScale=Math.clamp(Double.isFinite(menuScale)?menuScale:1,.6,1.5);hudScale=Math.clamp(Double.isFinite(hudScale)?hudScale:1,.5,1.5);
+        if(menuScaling==null)menuScaling=ScaleMode.ADAPTIVE;if(hudScaling==null)hudScaling=ScaleMode.MINECRAFT;
         if(motion==null)motion=Motion.GLIDE;
         scrollMillis=Math.clamp(scrollMillis,60,350);
         openMillis=Math.clamp(openMillis,60,400);closeMillis=Math.clamp(closeMillis,60,300);switchMillis=Math.clamp(switchMillis,60,350);controlMillis=Math.clamp(controlMillis,60,250);

@@ -2,6 +2,33 @@
   "schema": 1,
   "releases": [
 {
+  "version": "1.46.1-major-beta.4",
+  "github": false,
+  "date": "2026-10-22",
+  "channel": "beta",
+  "title": "Une interface à votre taille",
+  "summary": "Échelles indépendantes, aperçus intégrés et panneaux HUD stabilisés.",
+  "sections": [
+    {
+      "title": "Taille et disposition",
+      "items": [
+        "Taille des menus et taille globale du HUD réglables séparément dans Confort visuel.",
+        "Trois adaptations : automatique selon la résolution, pixels fixes ou échelle Minecraft. Les tailles individuelles du HUD sont conservées.",
+        "Huit aperçus de disposition distincts et mise en page correspondante dans le hub, avec un inspecteur de module dédié."
+      ]
+    },
+    {
+      "title": "Correctifs visuels",
+      "items": [
+        "Les aperçus du bloc ciblé, du réticule, des raretés et des minerais disposent de leur propre espace dans les réglages.",
+        "La mesure du HUD ne déclenche plus une seconde animation de taille pendant le placement.",
+        "Largeur stable des coordonnées, des FPS et des objectifs pendant les changements de valeur ; mise à jour des textes sans remplacer les panneaux.",
+        "Les outils de redimensionnement du HUD prennent en compte sa nouvelle échelle globale."
+      ]
+    }
+  ]
+},
+{
   "version": "1.46.1-major-beta.3",
   "github": false,
   "date": "2026-10-22",

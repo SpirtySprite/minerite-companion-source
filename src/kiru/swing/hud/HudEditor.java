@@ -100,7 +100,7 @@ public final class HudEditor extends Screen {
             grabX = event.x() - box.x(); grabY = event.y() - box.y();
             resizing = event.x() >= box.x() + box.width() - 12 && event.y() >= box.y() + box.height() - 12;
             dragging = !resizing;
-            resizeStartX = event.x(); resizeStartScale = box.scale(); resizeWidth = box.width();
+            resizeStartX = event.x(); resizeStartScale = panel().scale; resizeWidth = box.width();
             panel().move(box.x(), box.y(), width, height, box.width(), box.height());
             rebuildWidgets();
             return true;
@@ -121,8 +121,8 @@ public final class HudEditor extends Screen {
         if (resizing && dragBox != null) {
             double scale = Math.clamp(resizeStartScale * (1 + (event.x() - resizeStartX) / Math.max(1, resizeWidth)), .4, maximumScale(dragBox));
             panel().scale = scale;
-            int newWidth = (int) Math.ceil(dragBox.width() * scale / dragBox.scale());
-            int newHeight = (int) Math.ceil(dragBox.height() * scale / dragBox.scale());
+            int newWidth = (int) Math.ceil(dragBox.width() * scale * globalScale() / dragBox.scale());
+            int newHeight = (int) Math.ceil(dragBox.height() * scale * globalScale() / dragBox.scale());
             panel().move(dragBox.x(), dragBox.y(), width, height, Math.min(width, newWidth), Math.min(height, newHeight));
             return true;
         }
@@ -145,15 +145,16 @@ public final class HudEditor extends Screen {
         var current = HudLayout.bounds.get(selected);
         panel().scale = Math.clamp(scale, .4, current == null ? 2.5 : maximumScale(current));
         if (current != null) {
-            double ratio = panel().scale / current.scale();
+            double ratio = panel().scale * globalScale() / current.scale();
             panel().move(current.x(), current.y(), width, height, Math.min(width, (int) Math.ceil(current.width() * ratio)), Math.min(height, (int) Math.ceil(current.height() * ratio)));
         }
         HudLayout.save();
         rebuildWidgets();
     }
 
+    private double globalScale(){return kiru.swing.ui.UiScaling.hud(minecraft.getWindow().getWidth(),width,kiru.swing.ui.UiOptions.current);}
     private double maximumScale(PanelLayout.Bounds box) {
-        return Math.max(.4, Math.min(2.5, Math.min((width - 8.0) * box.scale() / box.width(), (height - 8.0) * box.scale() / box.height())));
+        return Math.max(.4, Math.min(2.5, Math.min((width - 8.0) * box.scale() / box.width() / globalScale(), (height - 8.0) * box.scale() / box.height() / globalScale())));
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {

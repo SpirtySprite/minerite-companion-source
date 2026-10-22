@@ -36,6 +36,7 @@ public abstract class SettingsScreen extends Screen {
     private record Group(String title, List<Row> rows) {Group{title=kiru.swing.i18n.FrenchUI.text(title);}}
     protected SettingsScreen(String title, String subtitle) { super(kiru.swing.i18n.FrenchUI.component(title)); this.subtitle = subtitle; }
     protected abstract void describe();
+    protected com.google.gson.JsonObject webPreview(){return null;}
     protected void initialGroup(int index) { group = index; }
     protected int currentGroup() { return group; }
     protected String backLabel() { return "Modules"; }
@@ -101,7 +102,7 @@ public abstract class SettingsScreen extends Screen {
     private com.google.gson.JsonObject webModel(){
         var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);var navigation=new com.google.gson.JsonArray();var sections=new com.google.gson.JsonArray();
         for(int i=0;i<groups.size();i++){var category=groups.get(i);navigation.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",category.title(),"selected",group==i));var rows=new com.google.gson.JsonArray();for(int j=0;j<category.rows().size();j++)rows.add(webRow(category.rows().get(j),i,j));var section=kiru.swing.web.WebUi.object("id","group:"+i,"title",category.title(),"rows",rows,"selected",group==i);sections.add(section);if(group==i)model.add("rows",rows);}
-        model.add("navigation",navigation);model.add("sections",sections);model.addProperty("section",groups.get(group).title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",backLabel()))));return model;
+        model.add("navigation",navigation);model.add("sections",sections);var preview=webPreview();if(preview!=null)model.add("preview",preview);model.addProperty("section",groups.get(group).title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",backLabel()))));return model;
     }
     private void webAction(String id,String value){
         if(id.equals("back")){onClose();return;}if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
