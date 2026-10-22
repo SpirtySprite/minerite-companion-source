@@ -1,10 +1,12 @@
 {
   "schemaVersion": 1,
   "id": "minerite_companion",
-  "provides": ["kiru_pickaxe_swing"],
-  "version": "1.46.0-major-beta.4",
+  "provides": [
+    "kiru_pickaxe_swing"
+  ],
+  "version": "1.46.1-major-beta.1",
   "name": "Minerite Companion",
-  "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisées et atelier de pioches.",
+  "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisÃ©es et atelier de pioches.",
   "environment": "client",
   "entrypoints": {
     "client": [

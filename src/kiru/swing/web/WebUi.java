@@ -27,7 +27,7 @@ public final class WebUi {
     private static JsonArray anchors=new JsonArray();
     public interface IconPainter {void draw(GuiGraphicsExtractor g,String id,int x,int y,int size);}
     public record Panel(Supplier<JsonObject> model,BiConsumer<String,String> action,Function<String,ItemStack> icon,IconPainter painter){}
-    public static boolean enabled(){return !failed&&System.getProperty("companion.web.sdk")!=null;}
+    public static boolean enabled(){return !failed&&!Boolean.getBoolean("companion.web.disabled")&&kiru.swing.ui.UiOptions.current.webUi&&System.getProperty("companion.web.sdk")!=null;}
     public static void attach(Screen screen,Supplier<JsonObject> model,BiConsumer<String,String> action){attach(screen,model,action,id->ItemStack.EMPTY);}
     public static void attach(Screen screen,Supplier<JsonObject> model,BiConsumer<String,String> action,Function<String,ItemStack> icon){if(enabled())((Host)screen).companionWebPanel(new Panel(model,action,icon,null));}
     public static void attachPainted(Screen screen,Supplier<JsonObject> model,BiConsumer<String,String> action,IconPainter painter){if(enabled())((Host)screen).companionWebPanel(new Panel(model,action,id->ItemStack.EMPTY,painter));}
@@ -46,6 +46,7 @@ public final class WebUi {
         var next=panel(screen);if(owner!=next){owner=next;previous="";anchors=new JsonArray();view.evaluate("window.resetPage&&window.resetPage()");lastSync=0;}
     }
     public static void initialize(){
+        WebRuntime.initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{var screen=client.gui.screen();if(!active(screen))return;try{prepare(screen);String pending=view.evaluate("window.takeEvents?window.takeEvents():'[]'");var events=JsonParser.parseString(pending).getAsJsonArray();if(events.size()>128)throw new IllegalStateException("Too many UI events");var panel=owner;for(var element:events){if(client.gui.screen()!=screen||panel(screen)!=panel)break;var event=element.getAsJsonObject();String id=event.get("id").getAsString(),value=event.get("value").getAsString();if(id.length()<=128&&value.length()<=1024)panel.action.accept(id,value);}if(client.gui.screen()==screen)sync(screen);}catch(Exception|LinkageError failure){fail(failure);}});
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->close());
     }

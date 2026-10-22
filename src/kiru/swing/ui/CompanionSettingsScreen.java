@@ -31,6 +31,7 @@ public final class CompanionSettingsScreen extends SettingsScreen {
         toggle("Icônes des modules","Conserver les modèles et textures des objets dans le hub",()->s().icons,()->{s().icons=!s().icons;InterfaceTheme.save();});
         toggle("Descriptions des modules","Afficher l’aide sous le nom de chaque module",()->s().descriptions,()->{s().descriptions=!s().descriptions;InterfaceTheme.save();});
         group("Confort visuel");
+        toggle("Interface haute r�solution","Nouveaux menus sur Windows 64 bits ; les autres plateformes gardent le rendu habituel",()->s().webUi,()->{s().webUi=!s().webUi;InterfaceTheme.save();});
         sliderDefault("Opacité des fenêtres",100);slider("Opacité des fenêtres","Les éléments et les textes restent visibles",()->s().opacity*100,15,100,"%",v->{s().opacity=v/100;InterfaceTheme.save();});
         sliderDefault("Assombrissement du jeu",65);slider("Assombrissement du jeu","Fond derrière les fenêtres du Companion",()->s().dim*100,0,100,"%",v->{s().dim=v/100;InterfaceTheme.save();});
         toggle("Animations de l’interface","Activer ou désactiver tous les effets de mouvement des menus",()->s().animations,()->{s().animations=!s().animations;InterfaceTheme.save();});

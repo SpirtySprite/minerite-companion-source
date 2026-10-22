@@ -24,6 +24,7 @@ public final class UltralightView implements AutoCloseable {
     public UltralightView(Path sdk, int width, int height, double scale, String html) {
         this.width=width;this.height=height;this.scale=scale;
         try {
+            checkExistingLibraries(sdk);
             for(String name:List.of("UltralightCore","WebCore","Ultralight","AppCore")) {
                 Path file=sdk.resolve("bin/"+name+".dll").toAbsolutePath();
                 System.load(file.toString());libraries.add(SymbolLookup.libraryLookup(file,arena));
@@ -47,6 +48,22 @@ public final class UltralightView implements AutoCloseable {
             if(view.address()==0)throw new IllegalStateException("Ultralight view unavailable");
             withString(html,s->invoke("ulViewLoadHTML",null,view,s));
         } catch(RuntimeException|Error failure) {close();throw failure;}
+    }
+    private void checkExistingLibraries(Path sdk){
+        try{
+            var kernel=SymbolLookup.libraryLookup(Path.of(System.getenv().getOrDefault("SystemRoot","C:/Windows"),"System32/kernel32.dll"),arena);
+            var moduleHandle=linker.downcallHandle(kernel.find("GetModuleHandleW").orElseThrow(),FunctionDescriptor.of(ValueLayout.ADDRESS,ValueLayout.ADDRESS));
+            var modulePath=linker.downcallHandle(kernel.find("GetModuleFileNameW").orElseThrow(),FunctionDescriptor.of(ValueLayout.JAVA_INT,ValueLayout.ADDRESS,ValueLayout.ADDRESS,ValueLayout.JAVA_INT));
+            try(var temporary=Arena.ofConfined()){
+                var buffer=temporary.allocate(32768*2L,2);
+                for(String name:List.of("UltralightCore","WebCore","Ultralight","AppCore")){
+                    var wide=temporary.allocateFrom(ValueLayout.JAVA_CHAR,(name+".dll\0").toCharArray());var handle=(MemorySegment)moduleHandle.invokeExact(wide);if(handle.address()==0)continue;
+                    int length=(int)modulePath.invokeExact(handle,buffer,32768);if(length<1||length>=32768)throw new IllegalStateException("Cannot identify existing UI library");
+                    char[] chars=new char[length];for(int i=0;i<length;i++)chars[i]=buffer.get(ValueLayout.JAVA_CHAR,i*2L);
+                    if(!Path.of(new String(chars)).toRealPath().equals(sdk.resolve("bin/"+name+".dll").toRealPath()))throw new IllegalStateException("Another client already loaded a different UI runtime; retaining native menus");
+                }
+            }
+        }catch(RuntimeException|Error failure){throw failure;}catch(Throwable failure){throw new IllegalStateException("Could not check native UI compatibility",failure);}
     }
     private Object invoke(String name,MemoryLayout result,Object...args) {
         if(closed||Thread.currentThread()!=owner)throw new IllegalStateException("Native view thread or lifecycle violation");

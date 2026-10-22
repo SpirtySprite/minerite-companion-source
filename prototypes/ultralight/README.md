@@ -51,7 +51,7 @@ gradlew.bat -PultralightPrototype -PwebUi -PuiLabSmoke runClient
 gradlew.bat -Pminecraft_version=26.3 -PultralightPrototype -PwebUi -PuiLabSmoke runClient
 ```
 
-L’activation reste explicite avec `companion.web.sdk`. Le SDK Windows x64 est celui téléchargé dans `build/ultralight-prototype/sdk` pour le prototype précédent. Les builds ordinaires conservent les menus natifs ; aucun SDK propriétaire n’est ajouté à leurs archives. Aucun nouveau stable ou bêta n’est publié par cette migration.
+Depuis 1.46.1-major-beta.1, le runtime Windows x64 est inclus dans le JAR, avec ses licences, et extrait dans le dossier de configuration après vérification des empreintes. L’interface haute résolution est active par défaut sur cette plateforme. Le réglage « Interface haute résolution » permet de revenir aux menus natifs. `-Dcompanion.web.disabled=true` permet également de désactiver ce rendu au lancement. Les autres plateformes conservent le rendu natif. `companion.web.sdk` reste disponible pour tester un SDK local.
 
 Les adaptateurs couvrent l’accueil, la pause, les serveurs, le hub, les écrans héritant de SettingsScreen, le wiki, le calculateur, les thèmes, les dispositions, la configuration initiale, le nuancier, les notes de version et la mise à jour. Les extensions utilisant SettingsScreen bénéficient du même rendu. Les commandes et les actions des modules restent celles des écrans natifs, avec les contrôles de désactivation administrative.
 
@@ -60,3 +60,5 @@ Le hub utilise des symboles vectoriels distincts et colorés hors monde. En jeu,
 La migration n’est pas terminée : les inventaires, le navigateur de recettes latéral, les menus serveur dont l’AH, l’éditeur de HUD, le HUD permanent, l’atelier avec aperçu 3D et quelques écrans spécialisés utilisent encore leur rendu antérieur. Leur migration doit garder les interactions de slots, les infobulles et les modèles Minecraft.
 
 Le scénario Minecraft vérifie les vrais clics et la saisie via les méthodes d’entrée des écrans, le filtrage, les toggles, les sliders, les retours, les catégories du wiki, les galeries, le calculateur, la configuration initiale et le nuancier. Les captures `web-*.png` et les journaux `web-smoke-*.log` sont produits dans `build/ultralight-prototype`. Le menu de pause est raccordé, mais nécessite encore une vérification en monde. Les mesures du prototype initial ne constituent pas une mesure de cette nouvelle interface complète. Le rendu reste logiciel.
+
+Le scénario `-PultralightPrototype -PbundledUi -PuiLabSmoke runClient` vérifie le runtime embarqué sans chemin SDK externe ni option supplémentaire d’accès natif.

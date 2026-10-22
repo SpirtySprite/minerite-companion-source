@@ -20,6 +20,7 @@ public final class UiOptions {
     public boolean smoothScrolling=true,hudResize=true,styledTooltips=true,softSurfaces=true;
     public int scrollMillis=180;
     public double opacity=1,dim=.65;
+    public boolean webUi=true;
     public boolean animations=true,descriptions=true,icons=true,highContrast,smoothText=true;
     public Map<String,ModuleView> modules=new LinkedHashMap<>();
     public static final class ModuleView {
