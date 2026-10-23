@@ -23,7 +23,7 @@ public final class OreStyleScreen extends SettingsScreen {
   action("Colour preset","Cycle blue, pink, gold and grey",()->"Choose",()->{String[] fills={"65D9F2","EE78BF","F5CB62","55585E"},edges={"9BECFC","FFA5DA","FFE5A4","696D74"};int i=0;for(int n=0;n<4;n++)if(fills[n].equals(style.color))i=(n+1)%4;style.color=fills[i];style.border=edges[i];});
  }
  @Override public void onClose(){minecraft.gui.setScreen(parent);}
- @Override protected String backLabel(){return "Back to blocks";}
+ @Override protected String backLabel(){return "Retour aux minerais";}
  @Override protected String defaultStatus(){return "Draft / apply from the block list";}
  private java.awt.image.BufferedImage source;
  private boolean sourceRead;private String previewKey="",previewImage="";

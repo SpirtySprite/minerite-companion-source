@@ -22,6 +22,7 @@ if (providers.gradleProperty('ultralightPrototype').isPresent()) {
         jvmArgs "-Dcompanion.uilab.root=${rootDir}", "-Dcompanion.uilab.sdk=${rootDir}/build/ultralight-prototype/sdk", "-Dcompanion.uilab.smoke=${providers.gradleProperty('uiLabSmoke').isPresent()}"
         if(providers.gradleProperty('webUi').isPresent()&&!providers.gradleProperty('bundledUi').isPresent())jvmArgs "-Dcompanion.web.sdk=${rootDir}/build/ultralight-prototype/sdk", "-Dcompanion.web.smoke=${providers.gradleProperty('uiLabSmoke').isPresent()}"
         if(providers.gradleProperty('bundledUi').isPresent())jvmArgs '-Dcompanion.web.smoke=true', '-Dcompanion.web.bundledSmoke=true'
+        if(providers.gradleProperty('polishSmoke').isPresent())jvmArgs '-Dcompanion.web.polishSmoke=true'
         if(providers.gradleProperty('hudSmoke').isPresent())jvmArgs '-Dcompanion.web.hudSmoke=true'
         if(providers.gradleProperty('uiInteractionSmoke').isPresent())jvmArgs '-Dcompanion.web.interactions=true'
         args '--width','1600','--height','900'

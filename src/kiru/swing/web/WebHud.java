@@ -28,6 +28,9 @@ public final class WebHud {
     private static int cachedHeight=256,warmup;
     private static boolean modelDirty=true,lastPreview;
     private record Fit(int width,int estimated,int actual){}
+    private record Placement(PanelLayout.Bounds target,int width,int height,List<PanelLayout.Bounds> obstacles,PanelLayout.Bounds actual){}
+    private static final Map<HudLayout.Widget,Placement> placements=new EnumMap<>(HudLayout.Widget.class);
+    private static long packingCalculations;
     private static final Map<HudLayout.Widget,Fit> fitted=new EnumMap<>(HudLayout.Widget.class);
     private static Object level;
     private static int guiWidth,guiHeight,atlasHeight=256;
@@ -44,7 +47,7 @@ public final class WebHud {
     public static String icon(ItemStack stack){return icon(stack,false);}
     public static String icon(ItemStack stack,boolean decorations){int index=nativeDraws.size();nativeDraws.add(new Native(g->{g.item(stack,0,0);if(decorations)g.itemDecorations(Minecraft.getInstance().font,stack,0,0);}));return "<i class='item' data-native='"+index+"'></i>";}
     public static String serverIcon(String name){int index=nativeDraws.size();nativeDraws.add(new Native(g->ServerIcons.draw(g,name,0,0,16)));return "<i class='item' data-native='"+index+"'></i>";}
-    public static String header(String title,String right){return "<header><span class='eyebrow'>"+text(title)+"</span><span class='muted'>"+text(right)+"</span></header>";}
+    public static String header(String title,String right){String path=title.contains("minage")?"M8 3v3m8-3v3M5 8h14v12H5zM8 12h8m-8 4h5":title.contains("pioche")?"M4 5c8-2 13 2 16 8l-3 2C13 8 9 7 4 8zM11 9L4 20":title.contains("fabrication")?"M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 5 8-5m-8 5v9":"M4 5h16v15H4zM8 5v15m0-10h12m-12 5h12";return "<header><span class='hud-heading'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4'><path d='"+path+"'/></svg><span class='eyebrow'>"+text(title)+"</span></span><span class='muted'>"+text(right)+"</span></header>";}
     public static String row(String icon,String title,String amount,double progress){return "<div class='row'>"+icon+"<div class='row-copy'><div class='row-label'>"+title+"</div>"+(progress>=0?"<div class='track'><b style='width:"+Math.clamp(progress*100,0,100)+"%'></b></div>":"")+"</div><strong class='count'>"+text(amount)+"</strong></div>";}
     public static void panel(HudLayout.Widget widget,PanelLayout.Bounds box,int width,int height,String html){var fit=fitted.get(widget);if(fit!=null&&(fit.width()!=width||fit.estimated()!=height)){fitted.remove(widget);fit=null;}int actual=fit!=null&&fit.width()==width&&fit.estimated()==height?fit.actual():height;panels.add(new Panel(widget,width,actual,box.x(),box.y(),html,0,0));}
     public static boolean draw(GuiGraphicsExtractor g,boolean preview,Runnable collect){
@@ -73,23 +76,15 @@ public final class WebHud {
         var upload=changed||restore||warmup-->0?view.renderUpload(restore):null;if(upload!=null){com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(),upload.bytes(),0,0,upload.x(),upload.y(),upload.width(),upload.height());restore=false;anchors=JsonParser.parseString(view.evaluate("JSON.stringify(Array.from(document.querySelectorAll('[data-native]')).map(function(n){var r=n.getBoundingClientRect();return {id:+n.dataset.native,x:r.left,y:r.top}}))")).getAsJsonArray();}
         if(upload!=null){var measured=JsonParser.parseString(view.evaluate("JSON.stringify(Array.from(document.querySelectorAll('section')).map(function(n){return {id:n.id,height:n.scrollHeight}}))")).getAsJsonArray();for(var value:measured){var v=value.getAsJsonObject();var widget=HudLayout.Widget.valueOf(v.get("id").getAsString());int actual=v.get("height").getAsInt();for(var p:packed)if(p.widget()==widget&&actual>p.height()){var old=fitted.get(widget);fitted.put(widget,new Fit(p.width(),old==null?p.height():old.estimated(),Math.min(1024,actual)));nextCollect=0;}}}
         var occupied=new ArrayList<PanelLayout.Bounds>();var drawing=new ArrayList<>(packed);drawing.sort(Comparator.<Panel>comparingInt(p->HudLayout.panel(p.widget()).positioned?0:1).thenComparingLong(p->-(long)p.width()*p.height()));
-        for(var p:drawing){var box=HudLayout.place(p.widget(),g,p.width(),p.height(),p.x(),p.y());if(!HudLayout.panel(p.widget()).positioned)box=avoid(box,occupied,g.guiWidth(),g.guiHeight());occupied.add(box);HudLayout.bounds.put(p.widget(),box);g.enableScissor(box.x(),box.y(),box.x()+box.width(),box.y()+box.height());try{
+        for(var p:drawing){var box=HudLayout.place(p.widget(),g,p.width(),p.height(),p.x(),p.y());if(!HudLayout.panel(p.widget()).positioned){var saved=placements.get(p.widget());if(saved!=null&&saved.target().equals(box)&&saved.width()==g.guiWidth()&&saved.height()==g.guiHeight()&&saved.obstacles().equals(occupied))box=saved.actual();else{var desired=box;box=avoid(box,occupied,g.guiWidth(),g.guiHeight());placements.put(p.widget(),new Placement(desired,g.guiWidth(),g.guiHeight(),List.copyOf(occupied),box));packingCalculations++;}}occupied.add(box);HudLayout.bounds.put(p.widget(),box);g.enableScissor(box.x(),box.y(),box.x()+box.width(),box.y()+box.height());try{
             g.blit(texture.getTextureView(),texture.getSampler(),box.x(),box.y(),box.x()+Math.round(p.width()*box.scale()),box.y()+Math.round(p.height()*box.scale()),p.atlasX()/(float)WIDTH,(p.atlasX()+p.width())/(float)WIDTH,p.atlasY()/(float)atlasHeight,(p.atlasY()+p.height())/(float)atlasHeight);
             for(var a:anchors){var anchor=a.getAsJsonObject();float ax=anchor.get("x").getAsFloat(),ay=anchor.get("y").getAsFloat();int id=anchor.get("id").getAsInt();if(ax<p.atlasX()||ax>=p.atlasX()+p.width()||ay<p.atlasY()||ay>=p.atlasY()+p.height()||id>=nativeDraws.size())continue;g.pose().pushMatrix();try{g.pose().translate(box.x()+(ax-p.atlasX())*box.scale(),box.y()+(ay-p.atlasY())*box.scale());g.pose().scale(box.scale(),box.scale());nativeDraws.get(id).painter().draw(g);}finally{g.pose().popMatrix();}}
         }finally{g.disableScissor();}}
         return !previous.isEmpty();
     }
-    private static PanelLayout.Bounds avoid(PanelLayout.Bounds target,List<PanelLayout.Bounds> occupied,int width,int height){
-        if(occupied.stream().noneMatch(b->overlaps(target,b)))return target;
-        var xs=new LinkedHashSet<Integer>();var ys=new LinkedHashSet<Integer>();xs.add(target.x());ys.add(target.y());xs.add(4);ys.add(4);xs.add(width-target.width()-4);ys.add(height-target.height()-4);
-        for(var b:occupied){xs.add(b.x()-target.width()-6);xs.add(b.x()+b.width()+6);ys.add(b.y()-target.height()-6);ys.add(b.y()+b.height()+6);}
-        PanelLayout.Bounds best=target;int score=Integer.MAX_VALUE;
-        for(int x:xs)for(int y:ys){if(x<4||y<4||x+target.width()>width-4||y+target.height()>height-4)continue;int distance=Math.abs(x-target.x())+Math.abs(y-target.y());if(distance>=score)continue;var candidate=new PanelLayout.Bounds(x,y,target.width(),target.height(),target.scale());boolean free=true;for(var b:occupied)if(overlaps(candidate,b)){free=false;break;}if(free){best=candidate;score=distance;}}
-        return best;
-    }
-    private static boolean overlaps(PanelLayout.Bounds a,PanelLayout.Bounds b){return a.x()<b.x()+b.width()+3&&a.x()+a.width()+3>b.x()&&a.y()<b.y()+b.height()+3&&a.y()+a.height()+3>b.y();}
+    private static PanelLayout.Bounds avoid(PanelLayout.Bounds target,List<PanelLayout.Bounds> occupied,int width,int height){return HudPacking.avoid(target,occupied,width,height);}
     private static byte[] font()throws Exception{try(var in=WebHud.class.getResourceAsStream("/assets/kiru/font/ui.ttf")){return Objects.requireNonNull(in).readAllBytes();}}
     private static String resource(String name)throws Exception{try(var in=WebHud.class.getResourceAsStream("/assets/kiru/web/"+name)){return new String(Objects.requireNonNull(in).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}}
-    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}panels.clear();nativeDraws.clear();packed=List.of();fitted.clear();modelDirty=true;cachedJson="";previous="";nextCollect=0;restore=true;}
+    public static void close(){if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}panels.clear();nativeDraws.clear();packed=List.of();fitted.clear();placements.clear();modelDirty=true;cachedJson="";previous="";nextCollect=0;restore=true;}
     private WebHud(){}
 }

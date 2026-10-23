@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class HudEditor extends Screen {
+public final class HudEditor extends Screen implements kiru.swing.web.WebUi.SurfaceHost,kiru.swing.web.WebUi.InputHost {
     private HudLayout.Widget selected = HudLayout.Widget.SESSION;
     private boolean dragging;
     private boolean resizing;
@@ -24,6 +24,7 @@ public final class HudEditor extends Screen {
 
     @Override protected void init() {
         inspector=HudEditorGeometry.fit(width,height,dockTop,selected==HudLayout.Widget.SESSION);
+        if(kiru.swing.web.WebUi.enabled()){kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);return;}
         if(controlsHidden){button("Réglages [H]",8,height-28,108,()->toggleControls());return;}
         int x=inspector.x(),y=inspector.y(),w=inspector.width();
                 if(alignmentTools){
@@ -67,7 +68,7 @@ public final class HudEditor extends Screen {
         g.fill(0,0,width,height,0x65000000);
         for(int x=16;x<width;x+=24)for(int y=16;y<height-16;y+=24)g.fill(x,y,x+1,y+1,0x28444444);
         HudLayout.draw(g,true);
-        for(var entry:HudLayout.bounds.entrySet()){var box=entry.getValue();int color=entry.getKey()==selected?UiTheme.TEXT:0x66777777;g.outline(box.x()-2,box.y()-2,box.width()+4,box.height()+4,UiTheme.alpha(color,.6f));if(entry.getKey()==selected)UiTheme.rounded(g,box.x()+box.width()-4,box.y()+box.height()-4,8,8,color);if(!HudLayout.panel(entry.getKey()).visible)kiru.swing.i18n.FrenchUI.draw(g,font,"Hidden",box.x()+4,box.y()+4,UiTheme.MUTED,true);}
+        for(var entry:HudLayout.bounds.entrySet()){var box=entry.getValue();int color=entry.getKey()==selected?UiTheme.TEXT:0x66777777;if(entry.getKey()==selected||box.contains(mouseX,mouseY))g.outline(box.x()-2,box.y()-2,box.width()+4,box.height()+4,UiTheme.alpha(color,.6f));if(entry.getKey()==selected)UiTheme.rounded(g,box.x()+box.width()-4,box.y()+box.height()-4,8,8,color);if(!HudLayout.panel(entry.getKey()).visible)kiru.swing.i18n.FrenchUI.draw(g,font,"Hidden",box.x()+4,box.y()+4,UiTheme.MUTED,true);}
         if(dragging&&guides!=null&&HudLayout.settings.alignmentGuides){
             if(guides.vertical()!=null){int gx=guides.vertical().intValue();g.fill(gx,0,gx+1,height,0xAA84BCEB);}
             if(guides.horizontal()!=null){int gy=guides.horizontal().intValue();g.fill(0,gy,width,gy+1,0xAA84BCEB);}
@@ -141,7 +142,8 @@ public final class HudEditor extends Screen {
         return true;
     }
 
-    private void resize(double scale) {
+    private void resize(double scale){resize(scale,true);}
+    private void resize(double scale,boolean refresh) {
         var current = HudLayout.bounds.get(selected);
         panel().scale = Math.clamp(scale, .4, current == null ? 2.5 : maximumScale(current));
         if (current != null) {
@@ -149,7 +151,7 @@ public final class HudEditor extends Screen {
             panel().move(current.x(), current.y(), width, height, Math.min(width, (int) Math.ceil(current.width() * ratio)), Math.min(height, (int) Math.ceil(current.height() * ratio)));
         }
         HudLayout.save();
-        rebuildWidgets();
+        if(refresh)rebuildWidgets();
     }
 
     private double globalScale(){return kiru.swing.ui.UiScaling.hud(minecraft.getWindow().getWidth(),width,kiru.swing.ui.UiOptions.current);}
@@ -172,4 +174,25 @@ public final class HudEditor extends Screen {
     @Override public void onClose(){minecraft.gui.setScreen(new kiru.swing.modules.HubScreen());}
     @Override public boolean isPauseScreen() { return false; }
     @Override public void removed() { HudLayout.save(); }
+
+    @Override public void drawWebBackground(GuiGraphicsExtractor g,int mouseX,int mouseY){
+        for(int x=16;x<width;x+=24)for(int y=16;y<height-16;y+=24)g.fill(x,y,x+1,y+1,0x28444444);
+        HudLayout.draw(g,true);
+        for(var entry:HudLayout.bounds.entrySet()){var box=entry.getValue();int color=entry.getKey()==selected?UiTheme.TEXT:0x66777777;if(entry.getKey()==selected||box.contains(mouseX,mouseY))g.outline(box.x()-2,box.y()-2,box.width()+4,box.height()+4,UiTheme.alpha(color,.6f));if(entry.getKey()==selected)UiTheme.rounded(g,box.x()+box.width()-4,box.y()+box.height()-4,8,8,color);if(!HudLayout.panel(entry.getKey()).visible)kiru.swing.i18n.FrenchUI.draw(g,font,"Hidden",box.x()+4,box.y()+4,UiTheme.MUTED,true);}
+        if(dragging&&guides!=null&&HudLayout.settings.alignmentGuides){
+            if(guides.vertical()!=null){int gx=guides.vertical().intValue();g.fill(gx,0,gx+1,height,0xAA84BCEB);}
+            if(guides.horizontal()!=null){int gy=guides.horizontal().intValue();g.fill(0,gy,width,gy+1,0xAA84BCEB);}
+            if(guides.verticalGap()!=null)UiTheme.label(g,"Espacement vertical : "+Math.round(guides.verticalGap())+" px",Math.clamp(mouseX+10,8,width-180),Math.clamp(mouseY-30,8,height-16),172,.75f,0xFFA2D9C0,false);
+            if(guides.gap()!=null)UiTheme.label(g,"Espacement \u00e9gal : "+Math.round(guides.gap())+" px",Math.clamp(mouseX+10,8,width-180),Math.clamp(mouseY-18,8,height-16),172,.75f,0xFFA2D9C0,false);
+        }
+
+    }
+    private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebUi.page("hudeditor","Éditeur du HUD","Glisser pour déplacer · coins pour redimensionner");m.addProperty("hidden",controlsHidden);m.addProperty("selected",selected.ordinal());m.addProperty("selectedLabel",kiru.swing.i18n.FrenchUI.text(label(selected)));m.addProperty("visible",panel().visible);m.addProperty("scale",Math.round(panel().scale*100));m.addProperty("opacity",Math.round(panel().opacity*100));m.addProperty("snapping",HudLayout.settings.snapping);m.addProperty("guides",HudLayout.settings.alignmentGuides);m.addProperty("style",styleName());var choices=new com.google.gson.JsonArray();for(var widget:HudLayout.Widget.values())choices.add(kiru.swing.web.WebUi.object("id","widget:"+widget.ordinal(),"label",kiru.swing.i18n.FrenchUI.text(label(widget)),"selected",widget==selected));m.add("choices",choices);return m;}
+    private String styleName(){return HudLayout.style(selected).label();}
+    private void webAction(String id,String value){if(id.startsWith("widget:")){select(HudLayout.Widget.values()[Math.clamp(Integer.parseInt(id.substring(7)),0,HudLayout.Widget.values().length-1)]);return;}if(id.startsWith("align:")){align(Math.clamp(Integer.parseInt(id.substring(6)),0,5));return;}switch(id){case "back"->minecraft.gui.setScreen(null);case "modules"->onClose();case "hide"->toggleControls();case "visible"->panel().visible=!panel().visible;case "scale"->resize(Double.parseDouble(value)/100,false);case "opacity"->panel().opacity=Math.clamp(Double.parseDouble(value)/100,0,1);case "reset"->HudLayout.reset(selected);case "snap"->HudLayout.settings.snapping=!HudLayout.settings.snapping;case "guides"->HudLayout.settings.alignmentGuides=!HudLayout.settings.alignmentGuides;case "style"->{var choices=kiru.swing.ui.SurfaceStyle.choices();panel().style=choices.get((choices.indexOf(HudLayout.style(selected))+1)%choices.size());}}HudLayout.save();}
+    private net.minecraft.client.input.MouseButtonEvent webEvent(double x,double y,int button){int mods=kiru.swing.compat.NativeInput.keyDown(minecraft.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_LALT)||kiru.swing.compat.NativeInput.keyDown(minecraft.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_RALT)?com.mojang.blaze3d.platform.InputConstants.MOD_ALT:0;return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(button<0?com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT:button,mods));}
+    @Override public boolean webMouse(int type,double x,double y,int button){if(!dragging&&!resizing&&kiru.swing.web.WebUi.controlContains(this,x,y))return false;boolean old=controlsHidden;controlsHidden=true;try{boolean handled=kiru.swing.web.WebUi.nativeInput(()->{var e=webEvent(x,y,button);if(type==1)return mouseClicked(e,false);if(type==2)return mouseReleased(e);if(type==0&&(dragging||resizing))return mouseDragged(e,0,0);return false;});if(handled&&type==1&&button==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)setDragging(true);if(type==2)setDragging(false);return handled;}finally{controlsHidden=old;}}
+    @Override public boolean webWheel(double x,double y,double dx,double dy){if(kiru.swing.web.WebUi.controlContains(this,x,y))return false;boolean old=controlsHidden;controlsHidden=true;try{return kiru.swing.web.WebUi.nativeInput(()->mouseScrolled(x,y,dx,dy));}finally{controlsHidden=old;}}
+    @Override public boolean webKey(net.minecraft.client.input.KeyEvent event,boolean down){return down&&(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_H||event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_A||event.key()>=com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT&&event.key()<=com.mojang.blaze3d.platform.InputConstants.KEY_UP)&&kiru.swing.web.WebUi.nativeInput(()->keyPressed(event));}
+
 }

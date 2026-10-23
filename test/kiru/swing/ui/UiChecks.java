@@ -8,6 +8,7 @@ import kiru.swing.menus.MenuRules;
 
 public final class UiChecks {
     public static void main(String[] args){
+        require(kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_A)==65&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_H)==72&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE)==27&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT)==39&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_F5)==116,"Native keyboard codes were not translated to browser virtual keys");
         var names=new kiru.swing.hud.NameplateSettings();names.scale=Double.NaN;names.opacity=-1;names.distance=999;names.backgroundHex="not a colour";names.sanitize();
         require(names.scale==1&&names.opacity==0&&names.distance==64&&names.backgroundHex.equals("11151B"),"Nameplate settings not bounded");
         names.distance=48;require(names.inRange(48*48)&&!names.inRange(49*49)&&!names.inRange(Double.NaN),"Nameplate distance limit failed");
@@ -31,6 +32,10 @@ public final class UiChecks {
         }
         ch.normal.shape=kiru.swing.hud.CrosshairSettings.Shape.SQUARE;ch.normal.gap=0;ch.normal.length=1;ch.normal.thickness=5;
         require(kiru.swing.hud.CrosshairGeometry.parts(ch.normal).stream().allMatch(p->p.w()>0&&p.h()>0),"Thick small square generated inverted rectangles");
+        var anchors=java.util.List.of(new kiru.swing.hud.PanelLayout.Bounds(69,174,201,234,1),new kiru.swing.hud.PanelLayout.Bounds(512,136,280,198,1));
+        var packed=kiru.swing.hud.HudPacking.avoid(new kiru.swing.hud.PanelLayout.Bounds(552,80,238,205,1),anchors,800,450);
+        require(anchors.stream().noneMatch(b->kiru.swing.hud.HudPacking.overlaps(packed,b,0)),"HUD spacing prevented a valid fit between manually positioned panels");
+        require(packed.equals(kiru.swing.hud.HudPacking.avoid(new kiru.swing.hud.PanelLayout.Bounds(552,80,238,205,1),anchors,800,450)),"HUD packing is unstable for unchanged geometry");
         var moving=new kiru.swing.hud.HudAlignment.Box(103,47,40,20);
         var snap=kiru.swing.hud.HudAlignment.snap(moving,java.util.List.of(new kiru.swing.hud.HudAlignment.Box(100,80,40,20)),400,240,5);
         require(snap.x()==100&&snap.vertical()!=null,"HUD edge did not snap to neighbouring panel");

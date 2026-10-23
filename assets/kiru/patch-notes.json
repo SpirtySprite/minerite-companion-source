@@ -2,6 +2,43 @@
   "schema": 1,
   "releases": [
 {
+  "version": "1.46.1-major-beta.5",
+  "github": false,
+  "date": "2026-10-23",
+  "channel": "beta",
+  "title": "Les ateliers prennent forme",
+  "summary": "Nouveau studio de pioches, outils unifiés et HUD revisité.",
+  "sections": [
+    {
+      "title": "Ateliers et menus",
+      "items": [
+        "Studio de pioches repensé : vrai personnage Minecraft, rotation directe à la souris, zoom, aperçu agrandi, recherche, catégories et galerie de modèles.",
+        "Sessions, historique, taux de découverte, stockages, raccourcis, choix des icônes et atelier des minerais utilisent l’interface haute résolution.",
+        "Éditeurs du HUD et des boutons d’inventaire avec outils latéraux, contrôles lisibles et manipulation directe. La touche H masque les outils du HUD.",
+        "Nouvelle présentation de la roue de commandes ; les commandes et les règles de désactivation sont conservées."
+      ]
+    },
+    {
+      "title": "Détails visuels",
+      "items": [
+        "Accents propres aux panneaux du HUD, pictogrammes de section, typographie affinée, valeurs plus lisibles et barres harmonisées.",
+        "Surfaces, états de sélection, navigation des réglages et mise en page des collections harmonisés.",
+        "Objets et modèles restent rendus par Minecraft ; les glyphes du serveur sont conservés dans les listes."
+      ]
+    },
+    {
+      "title": "Correctifs",
+      "items": [
+        "Conversion des touches, boutons de souris et modificateurs propres à Minecraft 26.3 pour les interfaces web.",
+        "Actualisation complète des zones transparentes lors du changement de page ou du masquage des outils.",
+        "Placement automatique du HUD mis en cache ; les petits espaces entre panneaux peuvent être utilisés avant d’accepter un chevauchement.",
+        "Le personnage de l’atelier ne conserve plus la teinte rouge des dégâts subis dans le monde.",
+        "L’atelier des minerais peut être ouvert depuis le menu principal sans créer d’objets avant le chargement du monde."
+      ]
+    }
+  ]
+},
+{
   "version": "1.46.1-major-beta.4",
   "github": false,
   "date": "2026-10-22",

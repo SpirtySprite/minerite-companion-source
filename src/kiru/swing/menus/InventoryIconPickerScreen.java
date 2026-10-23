@@ -28,7 +28,7 @@ public final class InventoryIconPickerScreen extends Screen {
         addRenderableWidget(new FlatButton(x+w-76,y+h-29,28,"<",()->{page=Math.max(0,page-1);rebuildGrid();}));
         addRenderableWidget(new FlatButton(x+w-44,y+h-29,28,">",()->{page=Math.min((filtered.size()-1)/(cols*rows),page+1);rebuildGrid();}));
         filter();
-    }
+    kiru.swing.web.WebUi.attachPainted(this,this::webModel,this::webAction,(g,id,a,b,size)->{int at=Integer.parseInt(id);if(at<0||at>=choices.size())return;var c=choices.get(at);if(c.id.startsWith("ui:"))UiTheme.icon(g,c.id.substring(3),a,b,size,UiTheme.TEXT);else if(!c.stack.isEmpty()){g.pose().pushMatrix();try{g.pose().translate(a,b);g.pose().scale(size/16f,size/16f);g.item(c.stack,0,0);}finally{g.pose().popMatrix();}}});}
     private void filter(){filtered=choices.stream().filter(c->ModuleCatalog.matches(query,c.name,c.id)).toList();rebuildGrid();}
     private void rebuildGrid(){page=Math.clamp(page,0,Math.max(0,(filtered.size()-1)/(cols*rows)));visible.clear();visible.addAll(filtered.subList(Math.min(filtered.size(),page*cols*rows),Math.min(filtered.size(),(page+1)*cols*rows)));}
     private Box box(int i){return new Box(x+12+i%cols*40,y+66+i/cols*40,34,34);}
@@ -46,4 +46,9 @@ public final class InventoryIconPickerScreen extends Screen {
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(dy==0)return false;page+=dy>0?-1:1;rebuildGrid();return true;}
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
+
+    private int webPage;
+    private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebCollection.page("Choisir une icône","Objets du pack serveur, blocs et pictogrammes.",query);m.addProperty("grid",true);var list=choices.stream().filter(c->ModuleCatalog.matches(query,c.name,c.id)).toList();webPage=Math.clamp(webPage,0,Math.max(0,(list.size()-1)/72));for(var c:list.subList(Math.min(list.size(),webPage*72),Math.min(list.size(),(webPage+1)*72)))m.getAsJsonArray("entries").add(kiru.swing.web.WebCollection.entry("choose:"+choices.indexOf(c),c.name,c.id,"",Integer.toString(choices.indexOf(c)),false));m.addProperty("status",(webPage+1)+" / "+Math.max(1,(list.size()+71)/72));kiru.swing.web.WebCollection.footer(m,"back","Retour");kiru.swing.web.WebCollection.footer(m,"previous","‹");kiru.swing.web.WebCollection.footer(m,"next","›");return m;}
+    private void webAction(String id,String value){if(id.equals("back"))onClose();else if(id.equals("search")){query=value;webPage=0;}else if(id.equals("previous"))webPage=Math.max(0,webPage-1);else if(id.equals("next"))webPage++;else if(id.startsWith("choose:")){int at=Integer.parseInt(id.substring(7));if(at<0||at>=choices.size())return;var c=choices.get(at);button.icon=c.id;button.model="";button.modelData="";if(!c.stack.isEmpty())InventoryButtons.capture(button,c.stack);InventoryButtons.save();onClose();}}
+
 }

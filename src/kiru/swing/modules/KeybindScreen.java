@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 
 
-public final class KeybindScreen extends Screen {
+public final class KeybindScreen extends Screen implements kiru.swing.web.WebUi.InputHost {
     private int x,y,w,h,rows,page;private String query="",message="Click a binding to change it";private KeyMapping capture;
     private final Screen parent;
     public KeybindScreen(){this(null);}
@@ -29,7 +29,7 @@ public final class KeybindScreen extends Screen {
         buildRows();
         button(parent==null?"Module hub":"Retour",x+14,y+h-30,86,this::onClose);button("Reset Kiru",x+106,y+h-30,86,()->{for(var key:all())key.setKey(key.getDefaultKey());save();message="Kiru shortcuts restored";rebuildWidgets();});
         button("<",x+w-72,y+h-30,24,()->{listScroll.pageButton();page=Math.max(0,page-1);rebuildWidgets();});button(">",x+w-40,y+h-30,24,()->{listScroll.pageButton();if((page+1)*rows<filtered().size())page++;rebuildWidgets();});
-    }
+    kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);}
     private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private final kiru.swing.ui.WidgetViewport viewport=new kiru.swing.ui.WidgetViewport();
     private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> rowWidgets=new java.util.ArrayList<>();
     private void rebuildRows(){for(var widget:rowWidgets)removeWidget(widget);rowWidgets.clear();viewport.clear();listScroll.reset();buildRows();}
@@ -63,4 +63,10 @@ public final class KeybindScreen extends Screen {
     }
     @Override public void onClose(){capture=null;minecraft.gui.setScreen(parent==null?new HubScreen():parent);}
     @Override public boolean isPauseScreen(){return false;}
+
+    private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebCollection.page("Raccourcis","Vos touches et les conflits avec les autres mods.",query);m.addProperty("status",capture==null?kiru.swing.i18n.FrenchUI.text(message):"Appuyez sur une touche · Échap : annuler · Suppr : effacer");for(var key:filtered()){var clashes=conflicts(key);String help=clashes.isEmpty()?key.isUnbound()?"Aucune touche attribuée":"Disponible":"Conflit avec "+clashes.stream().map(k->Component.translatable(k.getName()).getString()).collect(java.util.stream.Collectors.joining(", "));var e=kiru.swing.web.WebCollection.entry("",Component.translatable(key.getName()).getString(),help,"","",capture==key);kiru.swing.web.WebCollection.action(e,"bind:"+key.getName(),capture==key?"Appuyez…":key.getTranslatedKeyMessage().getString());kiru.swing.web.WebCollection.action(e,"reset:"+key.getName(),"Rétablir");kiru.swing.web.WebCollection.action(e,"clear:"+key.getName(),"Effacer");m.getAsJsonArray("entries").add(e);}kiru.swing.web.WebCollection.footer(m,"back","Retour");kiru.swing.web.WebCollection.footer(m,"reset-all","Rétablir les raccourcis");return m;}
+    private void webAction(String id,String value){if(id.equals("search")){query=value;return;}if(id.equals("back")){onClose();return;}if(id.equals("reset-all")){for(var k:all())k.setKey(k.getDefaultKey());save();return;}for(var key:all()){if(id.equals("bind:"+key.getName()))capture=key;else if(id.equals("reset:"+key.getName())){key.setKey(key.getDefaultKey());save();}else if(id.equals("clear:"+key.getName())){key.setKey(InputConstants.UNKNOWN);save();}}}
+    @Override public boolean webKey(net.minecraft.client.input.KeyEvent e,boolean down){if(capture==null||!down)return false;if(e.key()==InputConstants.KEY_ESCAPE){capture=null;message="Binding cancelled";}else assign(e.key()==InputConstants.KEY_DELETE||e.key()==InputConstants.KEY_BACKSPACE?InputConstants.UNKNOWN:InputConstants.getKey(e));return true;}
+    @Override public boolean webMouse(int type,double x,double y,int button){if(capture==null||type!=1)return false;assign(InputConstants.Type.MOUSE.getOrCreate(button));return true;}
+
 }

@@ -8,10 +8,10 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-public final class AppearanceScreen extends Screen {
+public final class AppearanceScreen extends Screen implements kiru.swing.web.WebUi.SurfaceHost,kiru.swing.web.WebUi.InputHost {
  private int x,y,w,h,previewWidth,galleryX,galleryW,columns,rows,page,group;
  private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int scrollOffset;
- private final PreviewOrbit orbit=new PreviewOrbit();private boolean previewDragging;
+ private final PreviewOrbit orbit=new PreviewOrbit();private final PickaxeWebStage webStage=new PickaxeWebStage(orbit);private int webPage;private boolean previewDragging;
  private static String lastQuery="";private static int lastGroup,lastPage;
  private String query=lastQuery,status="";
  public AppearanceScreen(){super(kiru.swing.i18n.FrenchUI.component("Pickaxe studio"));group=lastGroup;page=lastPage;}
@@ -29,7 +29,14 @@ public final class AppearanceScreen extends Screen {
   button("Native",x+12,fy,fw,()->{ModuleSettings.selectModel("");ModuleSettings.save();});button("Folder",x+16+fw,fy,fw,PickaxeLibrary::openImportsFolder);
   button("Reload",x+20+fw*2,fy,fw,()->{if(PickaxeLibrary.reloading)return;status="Reloading models...";PickaxeLibrary.reloadImports(v->{status=v;page=0;});});
   button("Settings",x+24+fw*3,fy,fw,()->minecraft.gui.setScreen(new PickaxeSettingsScreen(0)));button("Module hub",x+28+fw*4,fy,fw,this::onClose);
+  attachWeb();
  }
+ private void attachWeb(){kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->PickaxeLibrary.entries.stream().filter(e->e.id().equals(id)).findFirst().map(PickaxeLibrary::icon).orElse(ItemStack.EMPTY));}
+ private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebUi.page("studio","Atelier de pioches","Votre modèle. Votre prise en main.");var list=filtered();webPage=Math.clamp(webPage,0,Math.max(0,(list.size()-1)/48));m.addProperty("query",query);m.addProperty("page",webPage+1);m.addProperty("pages",Math.max(1,(list.size()+47)/48));m.addProperty("total",list.size());m.addProperty("status",status);m.addProperty("inWorld",minecraft.player!=null);m.addProperty("chosen",PickaxeLibrary.entries.stream().filter(e->e.id().equals(settings().model)).map(PickaxeLibrary.Entry::name).findFirst().orElse("Pioche d’origine"));var nav=new com.google.gson.JsonArray();String[] names={"Tous","Minerite","Skins","Astrea","Autres","Importés"};for(int i=0;i<names.length;i++)nav.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",names[i],"selected",group==i));m.add("navigation",nav);var items=new com.google.gson.JsonArray();for(var e:list.subList(Math.min(list.size(),webPage*48),Math.min(list.size(),(webPage+1)*48)))items.add(kiru.swing.web.WebUi.object("id",e.id(),"label",e.name(),"help",e.group(),"selected",e.id().equals(settings().model)));m.add("items",items);return m;}
+ private void webAction(String id,String value){if(id.equals("search")){query=value;webPage=0;}else if(id.startsWith("group:")){group=Math.clamp(Integer.parseInt(id.substring(6)),0,5);webPage=0;}else if(id.startsWith("model:")){String chosen=id.substring(6);if(PickaxeLibrary.entries.stream().anyMatch(e->e.id().equals(chosen))){ModuleSettings.selectModel(chosen);ModuleSettings.save();}}else switch(id){case "back"->onClose();case "previous"->webPage=Math.max(0,webPage-1);case "next"->webPage++;case "native"->{ModuleSettings.selectModel("");ModuleSettings.save();}case "folder"->PickaxeLibrary.openImportsFolder();case "reload"->{if(!PickaxeLibrary.reloading){status="Chargement des modèles…";PickaxeLibrary.reloadImports(v->{status=v;webPage=0;});}}case "reset-view"->orbit.reset();case "enlarge"->minecraft.gui.setScreen(new PickaxePreviewScreen(this,orbit));case "hand"->minecraft.gui.setScreen(new PickaxeSettingsScreen(1));case "swing"->minecraft.gui.setScreen(new PickaxeSettingsScreen(3));case "presets"->minecraft.gui.setScreen(new PickaxeSettingsScreen(4));case "settings"->minecraft.gui.setScreen(new PickaxeSettingsScreen(0));}}
+ @Override public void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){webStage.draw(g,x,y,w,h);}
+ @Override public boolean webMouse(int type,double x,double y,int button){return webStage.mouse(type,x,y,button);}
+ @Override public boolean webWheel(double x,double y,double dx,double dy){return webStage.wheel(x,y,dy);}
  private void button(String name,int a,int b,int size,Runnable action){addRenderableWidget(new StatsScreen.FlatButton(a,b,size,name,action));}
  private String groupName(){return new String[]{"All","Minerite","Skins","Astrea","Other","Imported"}[group];}
  private List<PickaxeLibrary.Entry> filtered(){String q=query.toLowerCase(Locale.ROOT);return PickaxeLibrary.entries.stream().filter(e->group==0||e.group().equals(groupName())).filter(e->(e.name()+" "+e.id()).toLowerCase(Locale.ROOT).contains(q)).toList();}

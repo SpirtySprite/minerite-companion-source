@@ -18,6 +18,7 @@ public final class OreAppearanceScreen extends Screen {
  final OreAppearanceData draft=OreAppearances.draft();private final List<Row> rows=new ArrayList<>();private String selected="",query="",message="Choose a block to edit its world texture and inventory icon";private int x,y,w,h,cols,cell,gridRows,page,filter;
  private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int scrollOffset;
  public OreAppearanceScreen(){super(kiru.swing.i18n.FrenchUI.component("Ore textures"));
+        if(net.minecraft.client.Minecraft.getInstance().level==null)return;
         BlockCatalog.rebuild();
         var found = new LinkedHashMap<String, Row>();
         for (var entry : BlockCatalog.entries) {
@@ -34,7 +35,7 @@ public final class OreAppearanceScreen extends Screen {
   var search=addRenderableWidget(new EditBox(font,x+14,y+52,w-126,22,kiru.swing.i18n.FrenchUI.component("Search blocks")));search.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());search.setTextShadow(false);search.setHint(kiru.swing.i18n.FrenchUI.component("Search blocks"));search.setValue(query);search.setResponder(v->{query=v;page=0;listScroll.reset();});button(groupLabel(),x+w-106,y+52,92,()->{listScroll.reset();filter=(filter+1)%5;page=0;rebuildWidgets();});
   int size=(w-40)/3;button("Apply changes",x+14,y+h-29,size,()->{draft.enabled=true;message="Reloading resources...";OreAppearances.apply(draft,v->message=v);});button("Reset all",x+20+size,y+h-29,size,()->{draft.entries.clear();message="Overrides cleared / Apply to use";});button("Module hub",x+26+size*2,y+h-29,size,this::onClose);
   button("<",x+w-94,y+h-64,23,()->{listScroll.pageButton();page=Math.max(0,page-1);});button(">",x+w-37,y+h-64,23,()->{listScroll.pageButton();if((page+1)*cols*gridRows<filtered().size())page++;});
- }
+ kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->rows.stream().filter(r->r.key().equals(id)).findFirst().map(Row::original).orElse(ItemStack.EMPTY));}
  private void button(String label,int a,int b,int size,Runnable run){addRenderableWidget(new StatsScreen.FlatButton(a,b,size,label,()->{if(!OreAppearances.applying)run.run();}));}
  private String groupLabel(){return new String[]{"All blocks","Custom","Vanilla ores","Terrain","Modified"}[filter];}
  private boolean modified(String key){var e=draft.entries.get(key);return e!=null&&(e.block.mode!=OreStyle.Mode.PACK||e.icon.mode!=OreStyle.Mode.PACK);}
@@ -71,4 +72,9 @@ public final class OreAppearanceScreen extends Screen {
         } catch (Exception ignored) { }
         return entry.texture();
     }
+
+ private int webPage;
+ private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebCollection.page("Atelier des minerais","Deux styles indépendants : le bloc dans le monde et son icône dans l’inventaire.",query);m.addProperty("grid",true);m.addProperty("status",kiru.swing.i18n.FrenchUI.text(message));m.addProperty("empty",minecraft.level==null?"Rejoignez une partie pour charger les textures du pack serveur.":"Aucun bloc trouvé.");String[] groups={"Tous","Personnalisés","Minerais classiques","Terrain","Modifiés"};for(int i=0;i<5;i++)kiru.swing.web.WebCollection.nav(m,"group:"+i,groups[i],filter==i);var list=filtered();webPage=Math.clamp(webPage,0,Math.max(0,(list.size()-1)/60));for(var r:list.subList(Math.min(list.size(),webPage*60),Math.min(list.size(),(webPage+1)*60)))m.getAsJsonArray("entries").add(kiru.swing.web.WebCollection.entry("edit:"+r.key(),r.name(),modified(r.key())?"Style personnalisé":"Texture du serveur","",r.key(),false));kiru.swing.web.WebCollection.footer(m,"back","Retour");kiru.swing.web.WebCollection.footer(m,"apply",OreAppearances.applying?"Application…":"Appliquer les changements");kiru.swing.web.WebCollection.footer(m,"reset","Réinitialiser");kiru.swing.web.WebCollection.footer(m,"previous","‹");kiru.swing.web.WebCollection.footer(m,"next","›");return m;}
+ private void webAction(String id,String value){if(OreAppearances.applying)return;if(id.equals("search")){query=value;webPage=0;}else if(id.startsWith("group:")){filter=Math.clamp(Integer.parseInt(id.substring(6)),0,4);webPage=0;}else if(id.startsWith("edit:")){String key=id.substring(5);rows.stream().filter(r->r.key().equals(key)).findFirst().ifPresent(r->minecraft.gui.setScreen(new OreStyleScreen(this,draft,r,filtered())));}else switch(id){case "back"->onClose();case "apply"->{draft.enabled=true;message="Rechargement des ressources…";OreAppearances.apply(draft,v->message=v);}case "reset"->{draft.entries.clear();message="Styles effacés ; appliquez pour confirmer.";}case "previous"->webPage=Math.max(0,webPage-1);case "next"->webPage++;}}
+
 }

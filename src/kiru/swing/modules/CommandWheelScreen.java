@@ -8,10 +8,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public final class CommandWheelScreen extends Screen {
+public final class CommandWheelScreen extends Screen implements kiru.swing.web.WebUi.SurfaceHost,kiru.swing.web.WebUi.InputHost {
     private int selected = -1;
-    private boolean finished;
+    private boolean finished;private int webX,webY,webRadius;
     public CommandWheelScreen() { super(kiru.swing.i18n.FrenchUI.component("Command wheel")); }
+    @Override protected void init(){kiru.swing.web.WebUi.attach(this,()->{var m=kiru.swing.web.WebUi.page("wheel","Roue de commandes","Relâchez la touche pour exécuter · Échap pour annuler");m.addProperty("selected",selected);var items=new com.google.gson.JsonArray();for(int i=0;i<8;i++){var slot=ModuleSettings.data.wheel.get(i);items.add(kiru.swing.web.WebUi.object("label",slot.label==null||slot.label.isBlank()?"Emplacement vide":slot.label,"command",WheelRules.command(slot.command)));}m.add("items",items);return m;},(id,value)->{},id->{if(minecraft.level==null)return ItemStack.EMPTY;var icons=java.util.List.of(Items.COMPASS,Items.NETHERITE_PICKAXE,Items.ANVIL,Items.GOLD_INGOT,Items.REPEATER,Items.ENDER_PEARL,Items.NETHER_STAR,Items.EMERALD);int at=Integer.parseInt(id);return at>=0&&at<8?new ItemStack(icons.get(at)):ItemStack.EMPTY;});}
+    @Override public void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){webX=x+w/2;webY=y+h/2;webRadius=Math.min(w,h)/2;}
+    @Override public boolean webMouse(int type,double x,double y,int button){if(webRadius>0)selected=WheelRules.sector(x-webX,y-webY,webRadius);if(type==1){finish(button==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);return true;}return false;}
     @Override public void tick() {
         if (!minecraft.isWindowActive()) { finish(false); }
         else if (!ModuleHub.wheelHeld()) { finish(true); }
