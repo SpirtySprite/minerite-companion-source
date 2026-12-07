@@ -17,7 +17,9 @@ import net.minecraft.network.chat.Component;
 public final class StatsScreen extends Screen {
  private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int scrollOffset;
  private int view,page,x,y,w,h,rail,mainX,mainW,listTop,rows;private boolean recent;private SessionBook.Session selected;
- public StatsScreen(){super(kiru.swing.i18n.FrenchUI.component("Mining sessions"));}
+ private final Screen parent;
+ public StatsScreen(){this(null);}
+ public StatsScreen(Screen parent){super(kiru.swing.i18n.FrenchUI.component("Mining sessions"));this.parent=parent;}
  @Override protected void init(){w=Math.min(760,width-20);h=Math.min(460,height-20);x=(width-w)/2;y=(height-h)/2;rail=w>=600&&h>=300?112:0;mainX=x+rail+16;mainW=w-rail-32;int body=y+(rail>0?68:77);listTop=view==1?body+20:body+(h<300?40:85);rows=Math.max(1,(y+h-87-listTop)/24);
   if(rail>0){addRenderableWidget(new kiru.swing.hud.SettingsScreen.Choice(x+12,y+72,rail-24,"Current",view==0,()->change(0)));addRenderableWidget(new kiru.swing.hud.SettingsScreen.Choice(x+12,y+103,rail-24,"History",view!=0,()->change(1)));}
   else{addRenderableWidget(new kiru.swing.hud.SettingsScreen.Choice(x+16,y+45,90,"Current",view==0,()->change(0)));addRenderableWidget(new kiru.swing.hud.SettingsScreen.Choice(x+112,y+45,90,"History",view!=0,()->change(1)));}
@@ -27,7 +29,7 @@ public final class StatsScreen extends Screen {
   if(view!=1)button(recent?"Recent first":"Most collected",h<300?x+w-96:mainX+mainW-102,h<300?y+45:listTop-24,h<300?82:102,()->{recent=!recent;page=0;rebuildWidgets();});
   if(h>=300){button("<",mainX+mainW-78,y+h-84,22,()->{listScroll.pageButton();page=Math.max(0,page-1);});button(">",mainX+mainW-22,y+h-84,22,()->{listScroll.pageButton();if((page+1)*rows<entryCount())page++;});}
   if(view!=1)button("Drop rates",x+w-94,y+h-29,78,()->minecraft.gui.setScreen(new DropRatesScreen(session(),this)));
-  button("Module hub",x+16,y+h-29,94,this::onClose);button("HUD editor",x+116,y+h-29,86,()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor()));
+  button("Module hub",x+16,y+h-29,94,this::onClose);button("HUD editor",x+116,y+h-29,86,()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(kiru.swing.hud.HudLayout.Widget.SESSION,this)));
  kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->drops().stream().filter(d->(d.item+"|"+d.model).equals(id)).findFirst().map(MiningStats::icon).orElse(net.minecraft.world.item.ItemStack.EMPTY));}
  private void change(int target){if(view==target)return;listScroll.reset();view=target;page=0;rebuildWidgets();}
  private void button(String label,int a,int b,int size,Runnable run){var button=addRenderableWidget(new FlatButton(a,b,size,label,run));if(label.startsWith("Income:"))button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component("Total: increases in the server's running payout. Each: add every payout message.")));}
@@ -54,7 +56,7 @@ public final class StatsScreen extends Screen {
  @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e,boolean twice){if(super.mouseClicked(e,twice))return true;if(view==1&&e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&e.x()>=mainX&&e.x()<mainX+mainW&&e.y()>=listTop&&e.y()<listTop+rows*24-2){int row=(int)(e.y()-listTop+scrollOffset)/24;if((e.y()-listTop+scrollOffset)%24<22){int i=row;if(i<MiningStats.book.history.size()){selected=MiningStats.book.history.get(i);change(2);return true;}}}return false;}
  @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(mx<mainX||mx>=mainX+mainW||my<listTop||my>=listTop+rows*24-2)return false;page=listScroll.wheel(dy);return true;}
  @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent e){if(MiningStats.isOpenKey(e)){onClose();return true;}return super.keyPressed(e);}
- @Override public void onClose(){minecraft.gui.setScreen(new kiru.swing.modules.HubScreen());}
+ @Override public void onClose(){minecraft.gui.setScreen(parent==null?new kiru.swing.modules.HubScreen():parent);}
  @Override public boolean isPauseScreen(){return false;}
  @Override public void removed(){MiningStats.save();}
  public static String duration(long millis){long s=millis/1000;return String.format(Locale.ROOT,"%02d:%02d:%02d",s/3600,s/60%60,s%60);}
@@ -66,6 +68,8 @@ public final class StatsScreen extends Screen {
         private long lastDraw;
         public FlatButton(int x, int y, int width, String text, Runnable action) {
             super(x, y, width, 20, kiru.swing.i18n.FrenchUI.component(text), button -> {kiru.swing.ui.MenuTransitions.navigationButton(text);action.run();}, DEFAULT_NARRATION);
+            String direction=switch(text){case "<","‹"->"Précédent";case ">","›"->"Suivant";default->"";};
+            if(!direction.isEmpty())setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(direction)));
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
             long now = System.nanoTime();
@@ -75,12 +79,12 @@ public final class StatsScreen extends Screen {
             var font = Minecraft.getInstance().font;
             String label=getMessage().getString();
             float scale=Math.min(.95f,(getWidth()-12f)/Math.max(1,kiru.swing.front.FrontTheme.width(label,false)));
-            kiru.swing.front.FrontTheme.text(g,label,getX()+(int)((getWidth()-kiru.swing.front.FrontTheme.width(label,false)*scale)/2),getY()+(getHeight()-9)/2,scale,!active?UiTheme.MUTED:isHoveredOrFocused()?0xFFFFFFFF:UiTheme.TEXT,false);
+            kiru.swing.front.FrontTheme.text(g,label,getX()+(int)((getWidth()-kiru.swing.front.FrontTheme.width(label,false)*scale)/2),getY()+(getHeight()-9)/2,scale,!active?UiTheme.MUTED:UiTheme.TEXT,false);
             if(isFocused()){UiTheme.rounded(g,getX()+5,getY()+getHeight()-3,getWidth()-10,1,UiTheme.ACCENT);}
         }
     }
 
  private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebCollection.page("Sessions de minage",view==1?"Vos sessions précédentes, conservées sur cet appareil.":view==2?"Session du "+date(selected.started):"Vos trouvailles et vos gains, réunis au même endroit.",null);kiru.swing.web.WebCollection.nav(m,"current","En cours",view==0);kiru.swing.web.WebCollection.nav(m,"history","Historique",view!=0);var metrics=new com.google.gson.JsonArray();var s=session();if(view!=1){metrics.add(kiru.swing.web.WebUi.object("label","Gains de la session","value",s==null||s.payoutCount==0?"0 $":money(s.earnings)+" $","help",s!=null&&s.paused?"Enregistrement en pause":"Données observées en jeu"));metrics.add(kiru.swing.web.WebUi.object("label","Durée","value",duration(s==null?0:s.elapsedMillis)));metrics.add(kiru.swing.web.WebUi.object("label","Objets obtenus","value",count(s==null?0:s.totalDrops())));m.add("metrics",metrics);for(var d:drops())m.getAsJsonArray("entries").add(kiru.swing.web.WebCollection.entry("",DropTitleRenderer.title(d).getString(),"Objet collecté",count(d.count),d.item+"|"+d.model,false));}else for(int i=0;i<MiningStats.book.history.size();i++){var run=MiningStats.book.history.get(i);m.getAsJsonArray("entries").add(kiru.swing.web.WebCollection.entry("session:"+i,date(run.started),duration(run.elapsedMillis)+" · "+count(run.totalDrops())+" objets",money(run.earnings)+" $","",false));}m.addProperty("empty",view==1?"Vos sessions terminées apparaîtront ici.":"Vos prochaines trouvailles apparaîtront ici.");kiru.swing.web.WebCollection.footer(m,"back","Modules");if(view==0){kiru.swing.web.WebCollection.footer(m,"pause",s==null?"Démarrer":s.paused?"Reprendre":"Mettre en pause");kiru.swing.web.WebCollection.footer(m,"new","Enregistrer et recommencer");kiru.swing.web.WebCollection.footer(m,"payout",s==null||s.cumulativePayouts?"Gains : total":"Gains : chaque versement");}if(view!=1){kiru.swing.web.WebCollection.footer(m,"sort",recent?"Plus récents":"Plus collectés");kiru.swing.web.WebCollection.footer(m,"rates","Taux de découverte");}kiru.swing.web.WebCollection.footer(m,"hud","Modifier le HUD");m.addProperty("status",MiningStats.saveError);return m;}
- private void webAction(String id,String value){switch(id){case "back"->onClose();case "current"->change(0);case "history"->change(1);case "pause"->MiningStats.pause();case "new"->MiningStats.reset();case "payout"->MiningStats.togglePayoutMode();case "sort"->recent=!recent;case "rates"->minecraft.gui.setScreen(new DropRatesScreen(session(),this));case "hud"->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor());default->{if(id.startsWith("session:")){int at=Integer.parseInt(id.substring(8));if(at>=0&&at<MiningStats.book.history.size()){selected=MiningStats.book.history.get(at);change(2);}}}}}
+ private void webAction(String id,String value){switch(id){case "back"->onClose();case "current"->change(0);case "history"->change(1);case "pause"->MiningStats.pause();case "new"->MiningStats.reset();case "payout"->MiningStats.togglePayoutMode();case "sort"->recent=!recent;case "rates"->minecraft.gui.setScreen(new DropRatesScreen(session(),this));case "hud"->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(kiru.swing.hud.HudLayout.Widget.SESSION,this));default->{if(id.startsWith("session:")){int at=Integer.parseInt(id.substring(8));if(at>=0&&at<MiningStats.book.history.size()){selected=MiningStats.book.history.get(at);change(2);}}}}}
 
 }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerStatusMixin {
     @Unique private boolean companion$shiftName;
     @Inject(method="extractPlayerHealth",at=@At("HEAD"),cancellable=true)
-    private void companion$status(GuiGraphicsExtractor g,CallbackInfo ci){if(PlayerStatusHud.active()){PlayerStatusHud.draw(g);ci.cancel();}}
+    private void companion$status(GuiGraphicsExtractor g,CallbackInfo ci){if(PlayerStatusHud.active()){ci.cancel();}}
     @Inject(method="extractVehicleHealth",at=@At("HEAD"),cancellable=true)
     private void companion$mount(GuiGraphicsExtractor g,CallbackInfo ci){if(PlayerStatusHud.active())ci.cancel();}
     @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
@@ -22,7 +22,7 @@ public abstract class PlayerStatusMixin {
     @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
     private void companion$bar(ContextualBar bar,GuiGraphicsExtractor g,DeltaTracker dt){PlayerStatusHud.contextual(bar,g,dt,false);}
     @Inject(method="extractSelectedItemName",at=@At("HEAD"))
-    private void companion$name(GuiGraphicsExtractor g,CallbackInfo ci){companion$shiftName=PlayerStatusHud.active();if(companion$shiftName){g.pose().pushMatrix();g.pose().translate(0,Math.min(0,PlayerStatusHud.top(g)-g.guiHeight()+47));}}
+    private void companion$name(GuiGraphicsExtractor g,CallbackInfo ci){companion$shiftName=PlayerStatusHud.visible()&&!kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.STATUS).positioned;if(companion$shiftName){g.pose().pushMatrix();g.pose().translate(0,Math.min(0,PlayerStatusHud.top(g)-g.guiHeight()+47));}}
     @Inject(method="extractSelectedItemName",at=@At("RETURN"))
     private void companion$nameEnd(GuiGraphicsExtractor g,CallbackInfo ci){if(companion$shiftName){g.pose().popMatrix();companion$shiftName=false;}}
 }

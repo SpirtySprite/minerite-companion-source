@@ -106,6 +106,7 @@ public final class WikiScreen extends Screen {
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean keyPressed(KeyEvent event){
+        if(kiru.swing.ui.NativeSearch.shortcut(this,event,search))return true;
         if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){if(search.isFocused()&&!query.isEmpty()){search.setValue("");return true;}back();return true;}
         return super.keyPressed(event);
     }

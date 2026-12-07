@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "companion_java_example",
   "version": "${version}",
-  "name": "Companion Java Example",
+  "name": "Carnet Java",
   "description": "Un module Java natif avec HUD, réglages et écran interactif.",
   "environment": "client",
   "entrypoints": {

@@ -1,10 +1,12 @@
 package kiru.swing.hud;
+
+import kiru.swing.ui.ClientBrand;
 import kiru.swing.modules.ModuleSettings;
 public final class ChatStyleScreen extends SettingsScreen {
  public ChatStyleScreen(){super("Chat","Reading comfort and command suggestions");}
  private ModuleSettings.ChatStyle settings(){return ModuleSettings.data.chatStyle;}
  @Override protected void describe(){
-  group("Reading");toggle("Kiru chat styling","Use the custom chat panel and composer",()->settings().enabled,()->{settings().enabled=!settings().enabled;save();});
+  group("Reading");toggle("Tchat · "+ClientBrand.name(),"Use the custom chat panel and composer",()->settings().enabled,()->{settings().enabled=!settings().enabled;save();});
   toggle("Chat header","Show the header above the conversation",()->settings().header,()->{settings().header=!settings().header;save();});
   sliderDefault("Line spacing",12);slider("Line spacing","Space between messages",()->settings().lineHeight,9,16," px",v->{settings().lineHeight=(int)Math.round(v);save();});
   sliderDefault("Background opacity",85);slider("Background opacity","Keep chat readable over the world",()->settings().opacity*100,0,100,"%",v->{settings().opacity=v/100;save();});

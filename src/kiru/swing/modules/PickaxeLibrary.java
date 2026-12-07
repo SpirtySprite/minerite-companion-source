@@ -34,6 +34,29 @@ public final class PickaxeLibrary {
     }
     private static void readLoaded() {
         var found = new java.util.LinkedHashMap<String, Entry>(); bundled.forEach(e -> found.put(e.id(), e));
+        var sources = new java.util.HashSet<String>();
+        bundled.forEach(e -> sources.add(e.source()));
+        var manager = net.minecraft.client.Minecraft.getInstance().getResourceManager();
+        manager.listResources("items", id -> id.getPath().endsWith(".json")
+                && java.util.Set.of("nexo", "minerite", "skins").contains(id.getNamespace()))
+                .entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(resource -> {
+            try (var reader = resource.getValue().openAsReader()) {
+                var definition = com.google.gson.JsonParser.parseReader(reader);
+                var models = ToolModelDiscovery.models(definition);
+                if (models.size() != 1) { return; }
+                String source = models.iterator().next();
+                if (!ToolModelDiscovery.tool(source) || sources.contains(source)) { return; }
+                var modelId = Identifier.parse(source);
+                if (manager.getResource(Identifier.fromNamespaceAndPath(modelId.getNamespace(), "models/" + modelId.getPath() + ".json")).isEmpty()) { return; }
+                var resourceId = resource.getKey();
+                String path = resourceId.getPath();
+                String id = Identifier.fromNamespaceAndPath(resourceId.getNamespace(), path.substring(6, path.length() - 5)).toString();
+                found.put(id, new Entry(id, ToolModelDiscovery.name(source), source.startsWith("skins:") ? "Skins" : "Minerite", source));
+                sources.add(source);
+            } catch (Exception failure) {
+                System.getLogger("KiruLibrary").log(System.Logger.Level.DEBUG, "Skipped tool definition " + resource.getKey(), failure);
+            }
+        });
         importedCount = 0; importErrors = List.of();
         var animationIds = new java.util.HashSet<String>();
         var frameCounts = new java.util.HashMap<String, Integer>();
@@ -72,7 +95,7 @@ public final class PickaxeLibrary {
     public static boolean animated(Identifier id) { return animated.contains(id.toString()); }
     public static boolean authoredAnimation(ItemStack stack) {
         var selected = selectedModel(stack);
-        return ModuleSettings.data.appearance.authoredAnimation && selected != null && animated(selected);
+        return ModuleSettings.data.appearance.authoredAnimation && selected != null && (animated(selected)||kiru.swing.weapons.ButterflyKnife.matches(selected));
     }
     public static boolean pickaxe(ItemStack stack) {
         var model = stack.get(DataComponents.ITEM_MODEL);

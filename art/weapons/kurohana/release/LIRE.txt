@@ -1,0 +1,8 @@
+Kurohana - La Fleur du Crépuscule
+
+Modèle original, source Blockbench et textures incluses.
+Animations de texture. Aucune modification du mod ni effet de casse.
+
+Import Companion : copier imports/kurohana dans kiru/pickaxes de votre profil.
+Pack : ressources dans resourcepack, sans remplacer les épées ou pioches du serveur.
+Définition item_model : kiru_library:imports/kurohana/katana.

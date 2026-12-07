@@ -12,6 +12,12 @@ public final class AutoMining {
     private static KeyMapping mode;
     private static final AutoMiningState state = new AutoMiningState();
     private static Object sessionLevel;
+    private static final kiru.swing.modules.mining.MiningAim aim=new kiru.swing.modules.mining.MiningAim();
+    private static boolean optimising;
+    private static float miningYaw;
+    public static boolean optimising(){return optimising&&active()&&ModuleSettings.data.autoMining.optimiseBps;}
+    public static boolean aimAligned(){return aim.aligned();}
+    public static String rate(){return String.format(java.util.Locale.ROOT,"%.1f BPS · %s",kiru.swing.modules.mining.MiningFeedback.bps(),aim.sprint()?"sprint":"marche");}
     public static void initialize(KeyMapping.Category category) {
         toggle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_mining", com.mojang.blaze3d.platform.InputConstants.KEY_J, category));
         mode = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.auto_sprint_mode", com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT, category));
@@ -23,8 +29,7 @@ public final class AutoMining {
         return key.getType()==InputConstants.Type.MOUSE?NativeInput.mouseButton(mc.getWindow().handle(),key.getValue())==1:kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),key.getValue());
     }
     private static boolean allowed(Minecraft mc) {
-        return RemoteModules.allowed("auto") && ModuleSettings.data.autoMiningEnabled && mc.player != null && mc.level != null && mc.player.isAlive() && !mc.player.isSpectator()
-                && mc.gui.screen() == null && !mc.isPaused();
+        return RemoteModules.allowed("auto") && ModuleSettings.data.autoMiningEnabled && mc.player != null && mc.level != null && mc.player.isAlive() && !mc.player.isSpectator();
     }
     public static boolean active() {
         var mc = Minecraft.getInstance();
@@ -33,14 +38,14 @@ public final class AutoMining {
     public static void tick() {
         var mc = Minecraft.getInstance();
         boolean shift = modeHeld(mc);
-        if (state.active && (!allowed(mc) || sessionLevel != mc.level)) { stop(); }
+        if (state.active && (!allowed(mc) || sessionLevel != mc.level || !ModuleSettings.data.autoMining.forward&&!ModuleSettings.data.autoMining.mine)) { stop(); }
         while (toggle != null && toggle.consumeClick()) {
-            if (!allowed(mc) || !mc.isWindowActive()) { continue; }
+            if (!allowed(mc) || !mc.isWindowActive() || mc.gui.screen()!=null) { continue; }
             if (state.active) { stop(); notify(mc, "Auto mining off"); }
             else {
                 var settings = ModuleSettings.data.autoMining;
-                if (!settings.forward && !settings.mine) { notify(mc, "Enable movement or mining in Kiru modules"); continue; }
-                state.start(shift); sessionLevel = mc.level;
+                if (!settings.forward && !settings.mine) { notify(mc, "Activez le déplacement ou le minage dans les réglages du module."); continue; }
+                SmartMining.stop("Minage simple activé");state.start(shift); sessionLevel = mc.level;
                 var target = settings.target; target.sanitize();
                 if (settings.applyAngles && target.configured) {
                     float yaw = (float) target.yaw, pitch = (float) target.pitch;
@@ -52,23 +57,30 @@ public final class AutoMining {
             }
         }
         boolean oldSprint = state.sprint;
-        if (mc.isWindowActive()) { state.tick(allowed(mc), shift); }
-        if (active() && ModuleSettings.data.autoMining.forward && !state.sprint) { mc.player.setSprinting(false); }
+        if(active()&&ModuleSettings.data.autoMining.optimiseBps&&ModuleSettings.data.autoMining.mine)state.synchronizeShift(shift);
+        else if (mc.isWindowActive() && mc.gui.screen()==null) { state.tick(allowed(mc), shift); } else { state.synchronizeShift(shift); }
+        boolean optimise=active()&&ModuleSettings.data.autoMining.optimiseBps&&ModuleSettings.data.autoMining.mine&&mc.player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES);
+        if(optimise&&!optimising){kiru.swing.modules.mining.MiningFeedback.reset();aim.reset();miningYaw=mc.player.getYRot();}
+        optimising=optimise;
+        if(optimise)aim.tick(mc,miningYaw,aim.footprint(mc,null),30,true);
+        if (active() && ModuleSettings.data.autoMining.forward && !(optimise?aim.sprint():state.sprint)) { mc.player.setSprinting(false); }
         if (active() && oldSprint != state.sprint) { notify(mc, state.sprint ? "Auto movement · sprint" : "Auto movement · walk"); }
     }
     public static void stop() {
         var mc = Minecraft.getInstance();
         if (state.active && mc.player != null) { mc.player.setSprinting(false); }
-        state.stop(); sessionLevel = null;
+        if(state.active&&mc.gameMode!=null&&mc.level!=null)mc.gameMode.stopDestroyBlock();
+        if(state.active)kiru.swing.modules.mining.MiningFeedback.reset();
+        optimising=false;state.stop(); sessionLevel = null;
     }
 
     public static boolean input(KeyMapping key, boolean physical) {
         if (!active()) { return physical; }
         var mc = Minecraft.getInstance();
         var settings = ModuleSettings.data.autoMining;
-        if (settings.mine && key == mc.options.keyAttack) { return true; }
-        if (settings.forward && key == mc.options.keyUp) { return true; }
-        if (settings.forward && key == mc.options.keySprint) { return state.sprint; }
+        if (settings.mine && key == mc.options.keyAttack) { return mc.gui.screen()==null&&mc.gui.overlay()==null&&(!optimising()||aim.aligned())||physical; }
+        if (settings.forward && key == mc.options.keyUp) { return !optimising()||aim.aligned()&&kiru.swing.modules.mining.MiningAim.groundAhead(mc,miningYaw); }
+        if (settings.forward && key == mc.options.keySprint) { return optimising()?aim.sprint():state.sprint; }
         if (settings.forward && key == mc.options.keyShift) {
             var bound = KeyMappingHelper.getBoundKeyOf(key);
             if (mode != null && bound.getValue() >= 0 && bound.equals(KeyMappingHelper.getBoundKeyOf(mode))) { return false; }

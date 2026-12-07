@@ -23,7 +23,7 @@ public final class HudPanelSettingsScreen extends SettingsScreen {
         sliderDefault("Position horizontale",0);slider("Position horizontale","Position manuelle : gauche à droite de l’écran",()->s().x*100,0,100,"%",v->{s().x=v/100;s().positioned=true;HudLayout.save();});
         sliderDefault("Position verticale",0);slider("Position verticale","Position manuelle : haut à bas de l’écran",()->s().y*100,0,100,"%",v->{s().y=v/100;s().positioned=true;HudLayout.save();});
         action("Placement automatique","Retrouver le placement prévu ; conserve la taille et le style",()->s().positioned?"Activer":"Actif",()->{s().positioned=false;HudLayout.save();});
-        if(minecraft.player!=null)action("Placer à la souris","Ouvrir l’éditeur ; H masque ou réaffiche ses réglages",()->"Éditeur",()->minecraft.gui.setScreen(new HudEditor(widget)));
+        if(minecraft.player!=null)action("Placer à la souris","Ouvrir l’éditeur ; H masque ou réaffiche ses réglages",()->"Éditeur",()->minecraft.gui.setScreen(new HudEditor(widget,this)));
         group("Réinitialiser");
         action("Rétablir ce panneau","Rétablit sa position, sa taille et son style d’origine",()->"Rétablir",()->{HudLayout.reset(widget);HudLayout.save();});
     }

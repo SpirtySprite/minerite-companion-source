@@ -22,6 +22,7 @@ public final class CrosshairScreen extends SettingsScreen {
         toggle("Point central","Ajouter un point au centre de la forme",()->style.dot,()->{style.dot=!style.dot;save();});
     }
     @Override protected com.google.gson.JsonObject webPreview(){var style=currentGroup()==2?s().block:currentGroup()==3?s().entity:s().normal;return kiru.swing.web.WebUi.object("type","crosshair","title","Aperçu du viseur","color",style.color,"shape",style.shape.name(),"gap",style.gap,"length",style.length,"width",style.thickness,"outline",style.outline,"opacity",style.opacity,"dot",style.dot);}
+    @Override protected boolean hasNativePreview(){return true;}
     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int mx,int my,float dt){
         super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()<100||menu.height()<330)return;
         int x=menu.x()+menu.rail()/2,y=menu.y()+menu.height()-114;

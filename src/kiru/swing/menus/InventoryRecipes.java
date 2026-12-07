@@ -1,5 +1,7 @@
 package kiru.swing.menus;
 
+import kiru.swing.ui.ClientSkin;
+
 import java.util.*;
 import kiru.swing.craft.*;
 import kiru.swing.hud.UiTheme;
@@ -129,33 +131,33 @@ public final class InventoryRecipes {
     public void draw(GuiGraphicsExtractor g,int mx,int my,float dt){
         String next=search.getValue();if(!next.equals(query)){query=next;filtered=catalogue.values().stream().filter(r->AuctionRules.matches(r.text,query,RarityOutlines.glyphNames())).toList();page=0;}
         page=Math.clamp(page,0,pages()-1);hits.clear();
-        UiTheme.rounded(g,x,y,18,18,0x9921262D);UiTheme.rounded(g,x+w-18,y,18,18,0x9921262D);
-        UiTheme.label(g,"\u2039",x+6,y+5,10,.85f,UiTheme.TEXT,false);UiTheme.label(g,"\u203a",x+w-12,y+5,10,.85f,UiTheme.TEXT,false);
-        String counter=(page+1)+" / "+pages();UiTheme.label(g,counter,x+(int)((w-mc.font.width(counter)*.8f)/2),y+5,w-40,.8f,UiTheme.TEXT,false);
+        UiTheme.rounded(g,x,y,18,18,UiTheme.alpha(ClientSkin.RAISED,.84f));UiTheme.rounded(g,x+w-18,y,18,18,UiTheme.alpha(ClientSkin.RAISED,.84f));
+        kiru.swing.ui.RpgSurfaces.label(g,"\u2039",x+6,y+5,10,.85f,UiTheme.TEXT,false);kiru.swing.ui.RpgSurfaces.label(g,"\u203a",x+w-12,y+5,10,.85f,UiTheme.TEXT,false);
+        String counter=(page+1)+" / "+pages();kiru.swing.ui.RpgSurfaces.label(g,counter,x+(int)((w-mc.font.width(counter)*.8f)/2),y+5,w-40,.8f,UiTheme.TEXT,false);
         int capacity=cols*rows,start=page*capacity;
         for(int i=start;i<Math.min(filtered.size(),start+capacity);i++){
             Entry entry=filtered.get(i);int local=i-start,rx=x+(w-cols*18)/2+local%cols*18,ry=y+24+local/cols*18;
             boolean over=selectedItem==null&&mx>=rx&&mx<rx+18&&my>=ry&&my<ry+18;
-            if(over)g.fill(rx,ry,rx+18,ry+18,0x668C96A5);
+            if(over)g.fill(rx,ry,rx+18,ry+18,UiTheme.alpha(UiTheme.ACCENT,.32f));
             g.item(entry.item,rx+1,ry+1);hits.add(new Hit(rx,ry,entry));
             if(over)g.setTooltipForNextFrame(mc.font,List.of(entry.title.getVisualOrderText(),Component.literal(entry.recipes.isEmpty()?"Aucune recette connue":entry.recipes.size()+(entry.recipes.size()==1?" recette":" recettes")+" \u00b7 cliquer pour consulter").getVisualOrderText()),mx,my);
         }
-        UiTheme.rounded(g,x,y+h-24,w,24,search.isFocused()?0xEF313844:0xC0101319);search.extractWidgetRenderState(g,mx,my,dt);
+        UiTheme.rounded(g,x,y+h-24,w,24,search.isFocused()?ClientSkin.RAISED:ClientSkin.CANVAS);search.extractWidgetRenderState(g,mx,my,dt);
         if(selectedItem!=null)detail(g,mx,my);
     }
     private void detail(GuiGraphicsExtractor g,int mx,int my){
         g.fill(0,0,g.guiWidth(),g.guiHeight(),0xA0000000);modalX=(g.guiWidth()-212)/2;modalY=(g.guiHeight()-157)/2;
-        UiTheme.panel(g,modalX,modalY,212,157);UiTheme.label(g,selected==null?"Recettes":selected.station,modalX+12,modalY+13,166,.8f,UiTheme.MUTED,false);
-        UiTheme.label(g,"\u00d7",modalX+190,modalY+12,14,1,UiTheme.TEXT,false);
+        kiru.swing.ui.RpgSurfaces.frame(g,modalX,modalY,212,157,kiru.swing.ui.RpgSurfaces.GOLD,1);kiru.swing.ui.RpgSurfaces.label(g,selected==null?"Recettes":selected.station,modalX+12,modalY+13,166,.8f,UiTheme.MUTED,false);
+        kiru.swing.ui.RpgSurfaces.label(g,"\u00d7",modalX+190,modalY+12,14,1,UiTheme.TEXT,false);
         if(selected==null){
             g.item(selectedItem.item,modalX+98,modalY+56);
-            UiTheme.label(g,"Aucune recette transmise par le serveur",modalX+12,modalY+98,188,.75f,UiTheme.MUTED,false);
+            kiru.swing.ui.RpgSurfaces.label(g,"Aucune recette transmise par le serveur",modalX+12,modalY+98,188,.75f,UiTheme.MUTED,false);
             return;
         }
-        if(selectedItem.recipes.size()>1){UiTheme.label(g,"\u2039",modalX+15,modalY+30,16,.85f,UiTheme.TEXT,false);UiTheme.label(g,(recipePage+1)+" / "+selectedItem.recipes.size(),modalX+87,modalY+30,64,.75f,UiTheme.MUTED,false);UiTheme.label(g,"\u203a",modalX+190,modalY+30,16,.85f,UiTheme.TEXT,false);}
-        for(int i=0;i<9;i++){int rx=modalX+14+i%3*25,ry=modalY+45+i/3*25;UiTheme.rounded(g,rx,ry,23,23,0xFF272D35);var stack=selected.ingredients.get(i);if(stack.isEmpty())continue;g.item(stack,rx+3,ry+3);if(mx>=rx&&mx<rx+23&&my>=ry&&my<ry+23)g.setTooltipForNextFrame(mc.font,stack,mx,my);}
-        UiTheme.label(g,"\u2192",modalX+104,modalY+77,24,1,UiTheme.MUTED,false);
-        UiTheme.rounded(g,modalX+148,modalY+64,35,35,0xFF323A46);g.item(selected.output,modalX+157,modalY+73);g.itemDecorations(mc.font,selected.output,modalX+157,modalY+73);
+        if(selectedItem.recipes.size()>1){kiru.swing.ui.RpgSurfaces.label(g,"\u2039",modalX+15,modalY+30,16,.85f,UiTheme.TEXT,false);kiru.swing.ui.RpgSurfaces.label(g,(recipePage+1)+" / "+selectedItem.recipes.size(),modalX+87,modalY+30,64,.75f,UiTheme.MUTED,false);kiru.swing.ui.RpgSurfaces.label(g,"\u203a",modalX+190,modalY+30,16,.85f,UiTheme.TEXT,false);}
+        for(int i=0;i<9;i++){int rx=modalX+14+i%3*25,ry=modalY+45+i/3*25;UiTheme.rounded(g,rx,ry,23,23,ClientSkin.RAISED);var stack=selected.ingredients.get(i);if(stack.isEmpty())continue;g.item(stack,rx+3,ry+3);if(mx>=rx&&mx<rx+23&&my>=ry&&my<ry+23)g.setTooltipForNextFrame(mc.font,stack,mx,my);}
+        kiru.swing.ui.RpgSurfaces.label(g,"\u2192",modalX+104,modalY+77,24,1,UiTheme.MUTED,false);
+        kiru.swing.ui.RpgSurfaces.medallion(g,modalX+148,modalY+64,35,kiru.swing.ui.RpgSurfaces.GOLD);g.item(selected.output,modalX+157,modalY+73);g.itemDecorations(mc.font,selected.output,modalX+157,modalY+73);
         if(mx>=modalX+148&&mx<modalX+183&&my>=modalY+64&&my<modalY+99)g.setTooltipForNextFrame(mc.font,selected.title,mx,my);
         var title=kiru.swing.i18n.FrenchItemNames.localize(selected.title);float scale=Math.min(.8f,188f/Math.max(1,mc.font.width(title)));
         g.pose().pushMatrix();g.pose().translate(modalX+12,modalY+130);g.pose().scale(scale,scale);g.text(mc.font,title,0,0,UiTheme.TEXT,false);g.pose().popMatrix();

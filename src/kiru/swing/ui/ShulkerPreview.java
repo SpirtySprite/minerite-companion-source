@@ -87,14 +87,14 @@ public final class ShulkerPreview {
         int mx=(int)mc.mouseHandler.getScaledXPos(mc.getWindow()),my=(int)mc.mouseHandler.getScaledYPos(mc.getWindow());
         g.nextStratum();g.pose().pushMatrix();drawing=true;
         try{
-            g.pose().identity();UiTheme.shadow(g,b.x(),b.y(),b.width(),b.height(),1);UiTheme.panel(g,b.x(),b.y(),b.width(),b.height(),1);
+            g.pose().identity();RpgSurfaces.frame(g,b.x(),b.y(),b.width(),b.height(),RpgSurfaces.ENDER,1);
             g.item(source,b.x()+9,b.y()+6);g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(mc.font.substrByWidth(source.getHoverName(),b.width()-40)),b.x()+31,b.y()+9,UiTheme.TEXT,false);
             int slot=b.slot(mx,my);
             for(int i=0;i<27;i++){
-                int x=b.slotX(i),y=b.slotY(i);UiTheme.rounded(g,x,y,b.cell()-1,b.cell()-1,i==slot?0xFF414953:0xFF242A33);
+                int x=b.slotX(i),y=b.slotY(i);RpgSurfaces.slot(g,x,y,b.cell()-1,contents.get(i),i==slot,RpgSurfaces.ENDER);
                 var item=contents.get(i);if(item.isEmpty())continue;float scale=Math.min(1,(b.cell()-4)/16f);g.pose().pushMatrix();try{g.pose().translate(x+2,y+2);g.pose().scale(scale,scale);g.item(item,0,0);g.itemDecorations(mc.font,item,0,0);}finally{g.pose().popMatrix();}
             }
-            if(!known){UiTheme.rounded(g,b.x()+6,b.y()+38,b.width()-12,38,0xF0191D24);UiTheme.label(g,"Contenu non transmis",b.x()+12,b.y()+44,b.width()-24,.9f,UiTheme.TEXT,true);UiTheme.label(g,"par le serveur",b.x()+12,b.y()+59,b.width()-24,.8f,UiTheme.MUTED,false);}
+            if(!known){UiTheme.rounded(g,b.x()+6,b.y()+38,b.width()-12,38,UiTheme.alpha(ClientSkin.PANEL,.96f));UiTheme.label(g,"Contenu non transmis",b.x()+12,b.y()+44,b.width()-24,.9f,UiTheme.TEXT,true);UiTheme.label(g,"par le serveur",b.x()+12,b.y()+59,b.width()-24,.8f,UiTheme.MUTED,false);}
             UiTheme.label(g,"Relâchez Maj pour fermer",b.x()+9,b.y()+b.height()-15,b.width()-18,.8f,UiTheme.MUTED,false);
             if(known&&slot>=0&&!contents.get(slot).isEmpty()){
                 childTooltip=true;TooltipPainter.anchor(b.slotX(slot),b.slotY(slot),b.cell(),b.cell());g.setTooltipForNextFrame(mc.font,contents.get(slot),mx,my);

@@ -1,0 +1,30 @@
+YORIICHI - NICHIRIN ET SOUFFLE DU SOLEIL
+
+Deux apparences :
+Yoriichi - Nichirin : lame noire, poignée dorée usée, garde quadrilobée noire bordée d'or, gravure 滅.
+Yoriichi - Souffle du Soleil : même modèle, chauffe progressive, flammes en plusieurs plans, braises, mouvement de lame et rémanence lors des frappes.
+
+Dans le Companion :
+Atelier de pioches > Recharger les imports > choisir Yoriichi - Souffle du Soleil.
+Activer les animations du modèle. Cette option porte encore le nom Cisaille animations dans certaines versions.
+Les icônes d'inventaire utilisent le modèle sobre.
+
+Installation manuelle :
+Copier les deux dossiers de imports dans kiru/pickaxes du profil Minecraft.
+Le dossier resourcepack peut aussi être utilisé comme pack séparé.
+Compatibilité des ressources : Minecraft 26.2 et 26.3.
+Les poses animées utilisent le lecteur déjà présent dans le Companion. Aucun nouveau code du mod, aucun effet de casse ou particule ajoutée au monde.
+
+Animation :
+Le cycle de texture dure 6,4 secondes. Les frappes suivent vos actions. Un petit mouvement de présentation utilise le cycle existant du lecteur.
+Le GIF montre une démonstration chorégraphiée des mouvements et des effets. Cet enchaînement de démonstration ne prend pas le contrôle du joueur.
+
+Sources éditables :
+yoriichi-nichirin.bbmodel : modèle Minecraft sobre.
+yoriichi-solar.bbmodel : modèle Minecraft avec les textures animées.
+yoriichi-animation-studio.bbmodel : rig et quatre animations pour travailler les mouvements dans Blockbench.
+
+Références de forme :
+https://kimetsu-no-yaiba.fandom.com/wiki/Yoriichi_Tsugikuni#Equipment
+https://katana-japonais.store/collections/katana-manga
+Les images de référence ne sont pas incluses dans cette archive.

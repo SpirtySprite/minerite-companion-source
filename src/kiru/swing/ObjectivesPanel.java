@@ -88,8 +88,8 @@ public final class ObjectivesPanel {
                 graphics.pose().pushMatrix(); graphics.pose().translate(12, rowY); graphics.pose().scale(scale, scale);
                 kiru.swing.i18n.FrenchUI.draw(graphics,font, line, 0, 0, UiTheme.TEXT, false); graphics.pose().popMatrix();
                 if (fraction >= 0 && kiru.swing.hud.HudLayout.decorations(kiru.swing.hud.HudLayout.Widget.OBJECTIVES)) {
-                    graphics.fill(12, rowY + 15, rawWidth - 12, rowY + 17, 0xFF343434);
-                    if (fraction > 0) { graphics.fill(12, rowY + 15, 12 + (int) Math.max(1, (rawWidth - 24) * fraction), rowY + 17, fraction >= 1 ? 0xFFE5E5E5 : 0xFFAAAAAA); }
+                    graphics.fill(12, rowY + 15, rawWidth - 12, rowY + 17, UiTheme.LINE);
+                    if (fraction > 0) { graphics.fill(12, rowY + 15, 12 + (int) Math.max(1, (rawWidth - 24) * fraction), rowY + 17, fraction >= 1 ? UiTheme.ACCENT : UiTheme.MUTED); }
                 }
             }
             int footer = rawHeight - 19;

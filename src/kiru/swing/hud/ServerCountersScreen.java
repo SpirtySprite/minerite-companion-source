@@ -8,7 +8,7 @@ public final class ServerCountersScreen extends SettingsScreen {
         for(var widget:new HudLayout.Widget[]{HudLayout.Widget.BALANCE,HudLayout.Widget.GEMS,HudLayout.Widget.PRESTIGE}){
             String label=switch(widget){case BALANCE->"Solde";case GEMS->"Gemmes";default->"Prestige";};
             toggle(label,"Afficher ce compteur en jeu",()->HudLayout.panel(widget).visible,()->{HudLayout.panel(widget).visible=!HudLayout.panel(widget).visible;HudLayout.save();});
-            action("Déplacer : "+label,"Position et taille indépendantes dans l’éditeur",()->"Modifier",()->minecraft.gui.setScreen(new HudEditor(widget)));
+            action("Déplacer : "+label,"Position et taille indépendantes dans l’éditeur",()->"Modifier",()->minecraft.gui.setScreen(new HudEditor(widget,this)));
         }
     }
 }

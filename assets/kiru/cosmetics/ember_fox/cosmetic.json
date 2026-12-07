@@ -1,0 +1,23 @@
+{
+  "id": "ember_fox",
+  "name": "Fennec de braise",
+  "kind": "shoulder_companion",
+  "model": "model.mesh",
+  "texture": "ember_fox.png",
+  "source": "art/cosmetics/ember_fox/ember_fox.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "body",
+    "translation": [
+      -7.15,
+      24.1,
+      0
+    ],
+    "scale": 0.6
+  },
+  "animations": {
+    "idle": "ember_fox.idle"
+  },
+  "default_animation": "ember_fox.idle"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "braise",
+  "name": "Braise",
+  "kind": "shoulder_companion",
+  "model": "braise.glb",
+  "texture": "braise_painted.png",
+  "source": "braise.bbmodel",
+  "units_per_block": 16,
+  "attachment": {
+    "part": "body",
+    "translation": [
+      6.4,
+      24.05,
+      0
+    ],
+    "scale": 0.78,
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "animations": {
+    "idle": "braise.idle",
+    "look_around": "braise.curious",
+    "stretch": "braise.stretch",
+    "sleep": "braise.sleep"
+  },
+  "default_animation": "braise.idle",
+  "transition_seconds": 0.18
+}

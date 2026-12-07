@@ -1,6 +1,5 @@
 package kiru.swing.ui;
 import java.util.List;
-import kiru.swing.hud.UiTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,9 +21,14 @@ public final class TooltipPainter {
     public static boolean draw(GuiGraphicsExtractor g,Font font,List<ClientTooltipComponent> lines,int mx,int my){
         var mc=Minecraft.getInstance();var screen=mc.gui.screen();
         if(!UiOptions.current.styledTooltips||screen==null||screen instanceof net.minecraft.client.gui.screens.ChatScreen||lines.isEmpty())return false;
-        int contentWidth=lines.stream().mapToInt(line->line.getWidth(font)).max().orElse(0),contentHeight=lines.stream().mapToInt(line->line.getHeight(font)+3).sum()+3;
         var contentItem=contentItem(item,mc.level!=null);
-        int icon=contentItem.isEmpty()?0:25,rawWidth=contentWidth+20+icon,rawHeight=Math.max(contentHeight+16,icon>0?38:0);
+        var dossier=ItemDossier.create(font,lines,contentItem);
+        int contentWidth=lines.stream().mapToInt(line->line.getWidth(font)).max().orElse(0),contentHeight=lines.stream().mapToInt(line->line.getHeight(font)+3).sum()+3;
+        int inset=ClientSkin.PAD;
+        int icon=contentItem.isEmpty()?0:16+ClientSkin.GAP;
+        int rawWidth=dossier==null?contentWidth+2*inset+icon:dossier.layout.width();
+        int rawHeight=dossier==null?2*inset+Math.max(contentHeight,icon>0?16:0):dossier.layout.height();
+        int accent=RpgSurfaces.accent(contentItem);
         float scale=Math.min(1,Math.min((g.guiWidth()-12f)/rawWidth,(g.guiHeight()-12f)/rawHeight));
         int width=(int)Math.ceil(rawWidth*scale),height=(int)Math.ceil(rawHeight*scale);
         var source=new TooltipGeometry.Rect(mx-2,my-2,4,4);String key=System.identityHashCode(screen)+":"+contentWidth+":"+contentHeight+":"+itemLabel(contentItem);
@@ -40,10 +44,16 @@ public final class TooltipPainter {
         try{
             if(ShulkerPreview.active(screen))g.pose().identity();
             g.pose().translate(box.x(),box.y());g.pose().scale(scale,scale);
-            UiTheme.shadow(g,0,0,rawWidth,rawHeight,opacity);UiTheme.rounded(g,0,0,rawWidth,rawHeight,UiTheme.alpha(UiTheme.LINE,opacity));UiTheme.rounded(g,1,1,rawWidth-2,rawHeight-2,UiTheme.alpha(0xFF171B22,opacity));
-            if(icon>0){UiTheme.rounded(g,7,8,22,22,UiTheme.alpha(0xFF252B34,opacity));g.item(contentItem,10,11);}
-            int y=9;
-            for(int i=0;i<lines.size();i++){var line=lines.get(i);line.extractText(g,font,10+icon,y);line.extractImage(font,10+icon,y,contentWidth,contentHeight,g);y+=line.getHeight(font)+3;if(i==0&&lines.size()>1){g.fill(10+icon,y-1,rawWidth-10,y,UiTheme.alpha(UiTheme.LINE,opacity*.6f));y+=3;}}
+            if(dossier!=null)dossier.draw(g,font,contentItem,accent,opacity);
+            else{
+                RpgSurfaces.frame(g,0,0,rawWidth,rawHeight,accent,opacity);
+                if(icon>0)g.item(contentItem,inset,inset);
+                int y=inset;
+                for(var line:lines){
+                    line.extractText(g,font,inset+icon,y);line.extractImage(font,inset+icon,y,contentWidth,contentHeight,g);
+                    y+=line.getHeight(font)+3;
+                }
+            }
         }finally{alpha=1;g.pose().popMatrix();}
         return true;
     }

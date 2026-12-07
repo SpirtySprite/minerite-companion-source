@@ -30,7 +30,7 @@ public interface CompanionApi {
     enum Data { PLAYER, WORLD, TARGET, HELD, INVENTORY, SESSION, COUNTERS }
     enum Event { TICK, JOIN, LEAVE, CHAT, ACTIONBAR, INVENTORY_CHANGED, HELD_ITEM_CHANGED, BLOCK_MINED, SESSION_CHANGED, COUNTERS_CHANGED }
     enum SettingType { BOOLEAN, NUMBER, TEXT }
-    enum HudWidget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE }
+    enum HudWidget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE, STATUS, BPS }
 
     record Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault, String iconItem) {
         public Definition(String id, String name, String description, ItemStack icon, boolean enabledByDefault) { this(id,name,description,icon,enabledByDefault,null); }

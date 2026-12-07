@@ -36,14 +36,14 @@ public final class CommandWheelScreen extends Screen implements kiru.swing.web.W
         int tileW=Math.max(46,(int)(radius*.54)),tileH=Math.max(32,(int)(radius*.35));
         for(int i=0;i<8;i++){
             double angle=Math.toRadians(i*45-90);int x=cx+(int)(Math.cos(angle)*radius*.82)-tileW/2,y=cy+(int)(Math.sin(angle)*radius*.82)-tileH/2;
-            kiru.swing.hud.UiTheme.rounded(g,x,y,tileW,tileH,selected==i?0xFF454545:0xF0242424);
+            kiru.swing.hud.UiTheme.surface(g,x,y,tileW,tileH,selected==i);
             g.item(new ItemStack(icons.get(i)),x+tileW/2-8,y+4);
-            String label=ModuleSettings.data.wheel.get(i).label;if(label==null)label="Empty slot";
+            String label=ModuleSettings.data.wheel.get(i).label;if(label==null||label.isBlank())label="Empty slot";
             float scale=Math.min(.8f,(tileW-8f)/Math.max(1,font.width(label)));
             g.pose().pushMatrix();g.pose().translate(x+(tileW-font.width(label)*scale)/2,y+tileH-11);g.pose().scale(scale,scale);kiru.swing.i18n.FrenchUI.menu(g,font,label,0,0,selected==i?kiru.swing.hud.UiTheme.TEXT:kiru.swing.hud.UiTheme.MUTED,false);g.pose().popMatrix();
         }
         String title=selected<0?"Command wheel":ModuleSettings.data.wheel.get(selected).label;
-        if(title==null)title="Empty slot";float scale=Math.min(1,(radius*.8f)/Math.max(1,font.width(title)));
+        if(title==null||title.isBlank())title="Empty slot";float scale=Math.min(1,(radius*.8f)/Math.max(1,font.width(title)));
         g.pose().pushMatrix();g.pose().translate(cx-font.width(title)*scale/2,cy-9);g.pose().scale(scale,scale);kiru.swing.i18n.FrenchUI.menu(g,font,title,0,0,kiru.swing.hud.UiTheme.TEXT,false);g.pose().popMatrix();
         kiru.swing.hud.UiTheme.menuTitle(g,font,"Esc to cancel",cx-(int)(font.width("Esc to cancel")*.7)/2,cy+9,.7f,kiru.swing.hud.UiTheme.MUTED);
         if(selected>=0){String command=WheelRules.command(ModuleSettings.data.wheel.get(selected).command);g.centeredText(font,kiru.swing.i18n.FrenchUI.trim(font,command.isEmpty()?"Empty slot":"/"+command,width-24),cx,height-15,kiru.swing.hud.UiTheme.TEXT);}

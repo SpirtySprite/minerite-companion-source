@@ -1,5 +1,7 @@
 package kiru.swing.mixin;
 
+import kiru.swing.ui.ClientSkin;
+
 import java.util.List;
 import com.mojang.brigadier.suggestion.Suggestion;
 import kiru.swing.hud.CommandSkin;
@@ -68,7 +70,7 @@ public abstract class CommandSuggestionsListMixin {
         for (int row = 0; row < rows; row++) {
             int index = offset + row, ry = y + row * 20; boolean selected = index == current;
             var suggestion = suggestionList.get(index);
-            if (selected) { UiTheme.rounded(g, x, ry + 1, w - 4, 18, 0xFF353535);  }
+            if (selected) { UiTheme.rounded(g, x, ry + 1, w - 4, 18, ClientSkin.RAISED);  }
             kiru.swing.i18n.FrenchUI.draw(g,font, suggestion.getRange().getStart() <= 1 ? "/" : "›", x + 10, ry + 6, selected ? UiTheme.ACCENT : UiTheme.MUTED, false);
             String text = kiru.swing.i18n.FrenchUI.trim(font,suggestion.getText(), w - 66);
             String input = owner().kiru$input().getValue();
@@ -76,13 +78,13 @@ public abstract class CommandSuggestionsListMixin {
             String typed = end >= start ? input.substring(start, end) : "";
             int matching = text.regionMatches(true, 0, typed, 0, Math.min(text.length(), typed.length())) ? Math.min(text.length(), typed.length()) : 0;
             kiru.swing.i18n.FrenchUI.draw(g,font, text.substring(0, matching), x + 27, ry + 6, UiTheme.ACCENT, false);
-            kiru.swing.i18n.FrenchUI.draw(g,font, text.substring(matching), x + 27 + font.width(text.substring(0, matching)), ry + 6, selected ? UiTheme.TEXT : 0xFFBEBEBE, false);
-            if (selected) { UiTheme.rounded(g, x + w - 32, ry + 5, 23, 11, 0xFF505050); UiTheme.title(g, font, "TAB", x + w - 27, ry + 8, .65f, UiTheme.ACCENT); }
+            kiru.swing.i18n.FrenchUI.draw(g,font, text.substring(matching), x + 27 + font.width(text.substring(0, matching)), ry + 6, selected ? UiTheme.TEXT : UiTheme.MUTED, false);
+            if (selected) { UiTheme.rounded(g, x + w - 32, ry + 5, 23, 11, ClientSkin.CANVAS); UiTheme.title(g, font, "TAB", x + w - 27, ry + 8, .65f, UiTheme.ACCENT); }
         }
         if (suggestionList.size() > l.rows()) {
             int track = l.rows() * 20 - 6, thumb = Math.max(8, track * l.rows() / suggestionList.size());
             int pos = (track - thumb) * offset / Math.max(1, suggestionList.size() - l.rows());
-            UiTheme.rounded(g, x + w - 1, y + 3, 2, track, 0xFF2D2D2D); UiTheme.rounded(g, x + w - 1, y + 3 + pos, 2, thumb, 0xFF8A8A8A);
+            UiTheme.rounded(g, x + w - 1, y + 3, 2, track, ClientSkin.RAISED); UiTheme.rounded(g, x + w - 1, y + 3 + pos, 2, thumb, UiTheme.MUTED);
         }
         int bottom = y + l.rows() * 20;
         UiTheme.rule(g, x + 3, bottom + 4, w - 6);

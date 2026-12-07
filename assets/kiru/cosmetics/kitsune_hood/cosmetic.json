@@ -1,0 +1,22 @@
+{
+  "id": "kitsune_hood",
+  "name": "Capuche Inari",
+  "kind": "hat",
+  "model": "model.mesh",
+  "texture": "kitsune_hood.png",
+  "source": "art/cosmetics/kitsune_hood/kitsune_hood.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "head",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1
+  },
+  "animations": {
+    "idle": "kitsune_hood.idle"
+  }
+}

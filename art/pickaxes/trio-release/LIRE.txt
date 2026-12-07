@@ -1,0 +1,8 @@
+Trois modèles originaux pour Minecraft 26.2 et 26.3.
+
+imports : dossiers pour le répertoire kiru/pickaxes de votre profil.
+resourcepack : ressources et définitions item_model, sans remplacer les objets du serveur.
+editable : sources Blockbench avec textures intégrées et textures PNG séparées.
+
+Dans le Companion : Atelier de pioches, recharger les imports, choisir le modèle.
+Animations de texture uniquement. Aucun changement du mod ni effet de casse.

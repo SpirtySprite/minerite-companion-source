@@ -1,5 +1,7 @@
 package kiru.swing.addons;
 
+import kiru.swing.ui.ClientBrand;
+
 import com.google.gson.JsonPrimitive;
 import kiru.swing.hud.SettingsScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -9,7 +11,8 @@ public final class AddonsScreen extends SettingsScreen {
     private String search = "", filter = "Toutes";
     private long revision = AddonManager.revision;
     public AddonsScreen(Screen parent) { super("Extensions", "Lua à chaud · Java au démarrage"); this.parent = parent; }
-    public static void details(Screen parent, String id) { var item = AddonManager.find(id); if(item!=null)net.minecraft.client.Minecraft.getInstance().gui.setScreen(new Details(parent,item)); }
+    public static SettingsScreen forAddon(Screen parent,String id){var item=AddonManager.find(id);return item==null?null:new Details(parent,item);}
+    public static void details(Screen parent,String id){var screen=forAddon(parent,id);if(screen!=null)net.minecraft.client.Minecraft.getInstance().gui.setScreen(screen);}
     @Override protected String backLabel() { return "Retour"; }
     @Override protected String defaultStatus() { return AddonManager.status; }
     @Override public void tick() { if (revision != AddonManager.revision) { revision = AddonManager.revision; rebuildWidgets(); } }
@@ -35,10 +38,10 @@ public final class AddonsScreen extends SettingsScreen {
         for(var item:JavaAddons.installed()) action(item.name,item.version+" · installé dans mods/",()->item.error.isEmpty()?"Java · redémarrage requis":item.error,()->JavaAddonScreen.open(this,item.id));
         info("Extensions Java natives", "Les téléchargements confirmés s’installent à la fermeture du jeu", () -> "Redémarrage requis");
         group("Développer");
-        info("API Companion", "Lua et Java · modules, événements, HUD, écrans et réglages", () -> "Version " + AddonManifest.API);
+        info("API de " + ClientBrand.name(), "Lua et Java · modules, événements, HUD, écrans et réglages", () -> "Version " + AddonManifest.API);
         action("Documentation et exemple", "Guide complet, référence et projet de départ", () -> "Site web", () -> net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(AddonCatalogue.BASE + "developers"), true));
         if (kiru.swing.update.AutoUpdater.settings().developerMode) action("Recharger les projets locaux", "config/minerite-companion/addons/development/<id>/ · code local non approuvé", () -> "Recharger", AddonManager::development);
-        else info("Tester une extension locale", "Activez le mode développeur dans les réglages du Companion", () -> "Mode développeur");
+        else info("Tester une extension locale", "Activez le mode développeur dans Réglages", () -> "Mode développeur");
     }
     @Override public void onClose() { minecraft.gui.setScreen(parent); }
     private static final class Filters extends SettingsScreen {
@@ -73,12 +76,15 @@ public final class AddonsScreen extends SettingsScreen {
         @Override protected String backLabel() { return "Retour"; }
         @Override protected String defaultStatus() { return item.message.isEmpty() ? "Modifications appliquées immédiatement" : item.message; }
         @Override protected void describe() {
+            if(!inWorkbench()){
             group("Extension");
             toggle("Activer l’extension", "Les événements, touches, écrans et éléments HUD s’arrêtent à la désactivation", () -> item.runtime != null && item.runtime.running(), () -> AddonManager.enable(item, item.runtime == null || !item.runtime.running()));
             if (!item.message.isEmpty()) info("Diagnostic", item.message, () -> "À vérifier");
             action("Recharger", "Relancer le script installé ; pour relire un projet local, utilisez Développer", () -> "Recharger", () -> AddonManager.reload(item));
             action("Désinstaller", "Supprimer cette extension ; ses réglages restent disponibles pour une réinstallation", () -> "Supprimer", () -> { AddonManager.remove(item); minecraft.gui.setScreen(parent); });
+            }
             if (item.runtime != null) for (var module : item.runtime.modules.values()) {
+                if(inWorkbench()&&!scopedModule().equals(AddonManager.moduleId(module)))continue;
                 group(module.name);
                 toggle("Activer ce module", module.description, module::active, () -> module.enabled(!module.enabled));
                 for(var row:module.actions)action(row.label(),row.help(),()->module.active()?"Ouvrir":"Module désactivé",row.action());
@@ -88,9 +94,13 @@ public final class AddonsScreen extends SettingsScreen {
                     case "text" -> field(setting.name(), setting.help(), () -> module.value(setting).getAsString(), value -> module.change(setting, new JsonPrimitive(value)));
                 }
             }
+            if(inWorkbench()){
+                group("Extension");
+                action("Gérer l’extension",item.pack.manifest().name(),()->"Ouvrir",()->details(this,item.pack.manifest().id()));
+            }
         }
         @Override public void onClose() { minecraft.gui.setScreen(parent); }
     }
     public static String permissionName(String permission) { return switch (permission) { case "player" -> "Joueur et position"; case "inventory" -> "Contenu de l’inventaire"; case "session" -> "Statistiques de minage"; case "counters" -> "Compteurs du serveur"; case "chat" -> "Messages reçus"; case "commands" -> "Envoi de commandes"; case "appearance" -> "Thème et disposition"; case "hud" -> "Affichage sur le HUD"; case "screens" -> "Écrans personnalisés"; case "keys" -> "Raccourcis clavier"; default -> permission; }; }
-    public static String permissionHelp(String permission) { return switch (permission) { case "commands" -> "Peut envoyer des commandes au serveur en votre nom, au maximum une par seconde"; case "chat" -> "Peut lire les messages reçus dans le tchat et la barre d’action"; case "appearance" -> "Applique un préréglage visuel tant que son module est actif"; default -> "Accessible uniquement via l’API Companion ; aucun accès direct aux fichiers, au réseau ou à Java"; }; }
+    public static String permissionHelp(String permission) { return switch (permission) { case "commands" -> "Peut envoyer des commandes au serveur en votre nom, au maximum une par seconde"; case "chat" -> "Peut lire les messages reçus dans le tchat et la barre d’action"; case "appearance" -> "Applique un préréglage visuel tant que son module est actif"; default -> "L’extension utilise uniquement l’API du client. L’accès direct aux fichiers, au réseau et à Java est bloqué."; }; }
 }

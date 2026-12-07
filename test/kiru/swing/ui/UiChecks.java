@@ -15,6 +15,9 @@ public final class UiChecks {
         names.opacity=.5;require(names.backgroundColor()==0x8011151B,"Nameplate background opacity or colour incorrect");names.background=false;require(names.backgroundColor()>>>24==0,"Disabled nameplate background remains opaque");
         var status=new kiru.swing.hud.PlayerStatusSettings();status.layout=null;status.opacity=Double.NaN;status.offset=-99;status.health="?";status.sanitize();
         require(status.layout==kiru.swing.hud.PlayerStatusSettings.Layout.COMPACT&&status.opacity==.8&&status.offset==2&&status.health.equals("D7868F"),"Player status config migration failed");
+        var migrated=new Gson().fromJson("{}",kiru.swing.hud.PlayerStatusSettings.class);require(migrated.enabled&&!migrated.hideAll&&migrated.mainIndicators()==4&&migrated.airVisible&&migrated.mountVisible,"Old status settings lost indicators");
+        migrated.hideAll=true;var savedStatus=new Gson().fromJson(new Gson().toJson(migrated),kiru.swing.hud.PlayerStatusSettings.class);require(savedStatus.enabled&&savedStatus.hideAll,"Hide-all disabled the module or failed to persist");
+        for(int mask=0;mask<16;mask++){migrated.healthVisible=(mask&1)!=0;migrated.foodVisible=(mask&2)!=0;migrated.armorVisible=(mask&4)!=0;migrated.xpVisible=(mask&8)!=0;require(migrated.mainIndicators()==Integer.bitCount(mask),"Status switches are not independent");var bounds=kiru.swing.hud.StatusGeometry.rows(640,360,220,200,330,23,(migrated.mainIndicators()+1)/2,0,4);require(bounds.y()+bounds.height()<=326,"Status indicators overlap hotbar");}
         for(int sw:new int[]{320,427,640,960})for(int sh:new int[]{240,360,540})for(boolean full:new boolean[]{false,true})for(int extra=0;extra<=2;extra++){
             var statusLayout=kiru.swing.hud.StatusGeometry.fit(sw,sh,(sw-222)/2,222,sh-28,full,extra,4);
             require(statusLayout.x()>=0&&statusLayout.x()+statusLayout.width()<=sw&&statusLayout.y()>=0&&statusLayout.y()+statusLayout.height()<=sh-28,"Status HUD overlaps hotbar or leaves viewport");
@@ -70,7 +73,7 @@ public final class UiChecks {
         require(options.accent.equals("AABB22")&&options.radius==12&&options.opacity==1&&options.dim==0&&options.modules!=null,"Interface choices not sanitised");
         options.module("session").favourite=true;options.module("session").alias="Mon minage";options.module("session").accent="BAD";options.module("session").style=SurfaceStyle.TEXT;options.sanitize();
         var restored=new Gson().fromJson(new Gson().toJson(options),UiOptions.class);restored.sanitize();
-        require(restored.module("session").favourite&&restored.module("session").alias.equals("Mon minage")&&restored.module("session").accent.equals("D4D4D4"),"Per-module preferences not retained independently");
+        require(restored.module("session").favourite&&restored.module("session").alias.equals("Mon minage")&&restored.module("session").accent.equals(ClientSkin.hex(ClientSkin.ACCENT)),"Per-module preferences not retained independently");
         for(var theme:UiOptions.Theme.values()){
             options.theme=theme;
             require((options.tint(0x80202020)>>>24)==128,"Theme changed surface transparency");

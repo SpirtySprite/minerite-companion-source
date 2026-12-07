@@ -1,16 +1,17 @@
 package kiru.swing.hud;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import kiru.swing.ui.ClientSkin;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public final class UiTheme {
-    public static int TEXT = 0xFFE9EAED;
-    public static int MUTED = 0xFF9B9FA8;
-    public static int ACCENT = 0xFFD4D4D4;
+    public static int TEXT = ClientSkin.TEXT;
+    public static int MUTED = ClientSkin.MUTED;
+    public static int ACCENT = ClientSkin.ACCENT;
     public static int GOLD = 0xFFF0D096;
     public static final int GREEN = 0xFFCECECE;
-    public static int LINE = 0xFF30343B;
+    public static int LINE = ClientSkin.LINE;
     private static final Identifier ROUND = Identifier.parse("kiru:textures/ui/rounded.png");
     private static final java.util.Map<String, Identifier> ICONS = new java.util.HashMap<>();
 
@@ -37,7 +38,7 @@ public final class UiTheme {
     public static void panel(GuiGraphicsExtractor g,int x,int y,int w,int h,float opacity,boolean border,boolean round){
         if(opacity<=0)return;
         if(border){panelShape(g,x-1,y+2,w+2,h+1,alpha(0x26000000,opacity),round);panelShape(g,x,y,w,h,alpha(LINE,opacity),round);}
-        int inset=border?1:0;panelShape(g,x+inset,y+inset,w-inset*2,h-inset*2,alpha(0xEF101010,opacity),round);
+        int inset=border?1:0;panelShape(g,x+inset,y+inset,w-inset*2,h-inset*2,alpha(ClientSkin.PANEL,opacity),round);
     }
     private static void panelShape(GuiGraphicsExtractor g,int x,int y,int w,int h,int color,boolean round){if(round)rounded(g,x,y,w,h,color);else g.fill(x,y,x+w,y+h,kiru.swing.ui.UiOptions.current.tint(color));}
     public static void screen(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -45,20 +46,20 @@ public final class UiTheme {
         g.fillGradient(0,0,g.guiWidth(),g.guiHeight(),alpha(0xFF000000,(float)kiru.swing.ui.UiOptions.current.dim*.83f),alpha(0xFF000000,(float)kiru.swing.ui.UiOptions.current.dim));
         shadow(g,x,y,w,h,(float)kiru.swing.ui.UiOptions.current.opacity);
         rounded(g, x, y, w, h, alpha(LINE,(float)kiru.swing.ui.UiOptions.current.opacity));
-        rounded(g, x + 1, y + 1, w - 2, h - 2, alpha(0xFF14171C,(float)kiru.swing.ui.UiOptions.current.opacity));
-        g.fill(x + 12, y + 1, x + w - 12, y + 2, 0x00333333);
+        rounded(g, x + 1, y + 1, w - 2, h - 2, alpha(ClientSkin.CANVAS,(float)kiru.swing.ui.UiOptions.current.opacity));
+
     }
     public static void shadow(GuiGraphicsExtractor g,int x,int y,int w,int h,float opacity){
         if(!kiru.swing.ui.UiOptions.current.softSurfaces)return;
-        for(int i=5;i>=1;i--)rounded(g,x-i,y+i/2,w+i*2,h+i*2,alpha(0x07000000,opacity));
+        rounded(g,x-2,y+2,w+4,h+2,alpha(0x33000000,opacity));
     }
     public static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected) {
         card(g,x,y,w,h,0,selected,ACCENT);
     }
     public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h,float hover,boolean selected,int accent){kiru.swing.ui.SurfacePainter.draw(g,x,y,w,h,kiru.swing.ui.UiOptions.current.cardStyle,accent,hover,selected,(float)kiru.swing.ui.UiOptions.current.opacity);}
     public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean active) {
-        rounded(g,x,y,w,h,mix(active?0xFF343840:0xFF24272C,0xFF626873,hover));
-        rounded(g,x+1,y+1,w-2,h-2,mix(active?0xFF24282F:0xFF1B1E23,0xFF343A44,hover));
+        roundedRaw(g,x,y,w,h,active?mix(LINE,ACCENT,hover*.8f):alpha(LINE,.68f));
+        rounded(g,x+1,y+1,w-2,h-2,mix(active?ClientSkin.RAISED:ClientSkin.PANEL,ClientSkin.LINE,hover*.62f));
     }
 
     public static void label(GuiGraphicsExtractor g,String text,int x,int y,int width,float scale,int color,boolean heading){
@@ -86,6 +87,11 @@ public final class UiTheme {
     }
     public static void rule(GuiGraphicsExtractor g, int x, int y, int w) { if(!HudLayout.textOnly())g.fill(x, y, x + w, y + 1, LINE); }
     public static int alpha(int color, float opacity) { return ((int) ((color >>> 24) * Math.clamp(opacity, 0, 1)) << 24) | (color & 0xFFFFFF); }
+    /** Select foreground ink for a user-selected swatch against either light or dark backgrounds. */
+    public static int contrastingInk(int fill){
+        int red=fill>>16&255,green=fill>>8&255,blue=fill&255;
+        return red*299+green*587+blue*114>=145000?ClientSkin.ON_ACCENT:0xffffffff;
+    }
     public static int mix(int from, int to, float amount) {
         float t = Math.clamp(amount, 0, 1); int out = 0;
         for (int shift = 0; shift <= 24; shift += 8) { out |= Math.round(((from >>> shift) & 255) * (1 - t) + ((to >>> shift) & 255) * t) << shift; }

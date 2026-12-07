@@ -1,0 +1,22 @@
+{
+  "id": "tide_wrap",
+  "name": "Bandeau des marées",
+  "kind": "bandana",
+  "model": "model.mesh",
+  "texture": "tide_wrap.png",
+  "source": "art/cosmetics/tide_wrap/tide_wrap.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "head",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1
+  },
+  "animations": {
+    "idle": "tide_wrap.idle"
+  }
+}

@@ -9,7 +9,7 @@ public final class InterfaceTheme {
         if(ModuleSettings.data.interfaceUi==null)ModuleSettings.data.interfaceUi=new UiOptions();
         var s=ModuleSettings.data.interfaceUi;s.sanitize();s=kiru.swing.addons.AddonManager.appearance(s);s.sanitize();UiOptions.current=s;
         UiTheme.TEXT=FrontTheme.TEXT=s.text();UiTheme.MUTED=FrontTheme.MUTED=s.muted();
-        UiTheme.LINE=FrontTheme.LINE=s.line();UiTheme.ACCENT=s.accentColor();UiTheme.GOLD=s.light()?0xFF805B17:0xFFF0D096;
+        UiTheme.LINE=FrontTheme.LINE=s.line();UiTheme.ACCENT=s.accentColor();UiTheme.GOLD=s.accentColor();
     }
     public static void save(){
         if(UiOptions.current!=ModuleSettings.data.interfaceUi){

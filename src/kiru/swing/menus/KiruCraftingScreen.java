@@ -1,5 +1,7 @@
 package kiru.swing.menus;
 
+import kiru.swing.ui.ClientSkin;
+
 import java.util.ArrayList;
 import java.util.List;
 import kiru.swing.hud.UiTheme;
@@ -144,7 +146,7 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     @Override public void removed(){batch.stop();super.removed();}
     @Override protected boolean hasClickedOutside(double mx,double my,int left,int top){return mx<panelX||my<panelY||mx>=panelX+panelWidth||my>=panelY+panelHeight;}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
-        UiTheme.screen(g,panelX,panelY,panelWidth,panelHeight);
+        kiru.swing.ui.RpgSurfaces.screen(g,panelX,panelY,panelWidth,panelHeight,kiru.swing.ui.RpgSurfaces.GOLD);
         boolean ready=resultReady(),room=ready&&space(),canFill=!ready&&craftable();
         fill.active=batch.active()||live()&&(ready?room:canFill);
         fill.setMessage(Component.literal(batch.active()?"Arrêter":ready?"Fabriquer au maximum":"Remplir la grille"));
@@ -153,13 +155,12 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
             !menu.getCarried().isEmpty()?"Reposez d’abord l’objet tenu par le curseur.":
             ready?(room?"Fabriquer autant que possible avec les objets de votre inventaire.":"Libérez de la place dans votre inventaire."):
             canFill?"Placer les ingrédients dans la grille.":"Vous n’avez pas tous les ingrédients.")));
-        String heading="MINERITE / FABRICATION";
-        UiTheme.menuTitle(g,font,heading,panelX+16,panelY+15,Math.min(.85f,(panelWidth-68f)/Math.max(1,font.width(heading))),UiTheme.TEXT);
-        UiTheme.rule(g,panelX+16,panelY+38,panelWidth-32);
-        UiTheme.rounded(g,browserX-5,panelY+48,browserWidth+10,panelHeight-82,0xFF1C1C1C);
+        String heading="Fabrication";
+        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,heading,panelX+16,panelY+15,Math.min(.85f,(panelWidth-68f)/Math.max(1,font.width(heading))),UiTheme.TEXT);
+        kiru.swing.ui.RpgSurfaces.rule(g,panelX+16,panelY+38,panelWidth-32,kiru.swing.ui.RpgSurfaces.GOLD);
+        UiTheme.rounded(g,browserX-5,panelY+48,browserWidth+10,panelHeight-82,ClientSkin.CANVAS);
         for(var slot:menu.slots){
-            UiTheme.rounded(g,leftPos+slot.x-1,topPos+slot.y-1,18,18,slot.index==0?0xFF605542:0xFF353535);
-            UiTheme.rounded(g,leftPos+slot.x,topPos+slot.y,16,16,0xFF222222);
+            kiru.swing.ui.RpgSurfaces.slot(g,leftPos+slot.x-1,topPos+slot.y-1,18,slot.getItem(),mx>=leftPos+slot.x&&mx<leftPos+slot.x+16&&my>=topPos+slot.y&&my<topPos+slot.y+16,kiru.swing.ui.RpgSurfaces.GOLD);
         }
         String query=MenuRules.normalize(search.getValue());if(!query.equals(previousQuery)){page=0;previousQuery=query;listScroll.reset();}
         if(!query.equals(filteredQuery)){filteredQuery=query;var tokens=AuctionRules.searchTokens(query);matching=query.isEmpty()?recipes:recipes.stream().filter(r->AuctionRules.matchesSearch(r.search(),tokens)).toList();}
@@ -172,14 +173,14 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         for(int i=0;i<visible.size();i++){
             var recipe=visible.get(i);int x=browserX+(i%cols)*38,y=panelY+82+((i+first)/cols)*38-offset;
             boolean over=mx>=x&&mx<x+32&&my>=y&&my<y+32&&my>=panelY+82&&my<panelY+82+viewport,chosen=selected!=null&&selected.entry().id().equals(recipe.entry().id());
-            UiTheme.rounded(g,x,y,32,32,chosen?0xFF4C4C4C:over?0xFF383838:0xFF292929);
+            kiru.swing.ui.RpgSurfaces.card(g,x,y,32,32,over,chosen,kiru.swing.ui.RpgSurfaces.accent(recipe.output()));
             g.item(recipe.output(),x+8,y+8);g.itemDecorations(font,recipe.output(),x+8,y+8);cards.add(new Card(x,y,recipe));
             if(over)g.setTooltipForNextFrame(font,recipe.output(),mx,my);
         }
         g.disableScissor();listScroll.bar(g,browserX+browserWidth-2,panelY+82,viewport);
-        if(shown.isEmpty())UiTheme.menuTitle(g,font,"No known recipes",browserX+5,panelY+91,.75f,UiTheme.MUTED);
+        if(shown.isEmpty())kiru.swing.ui.RpgSurfaces.menuTitle(g,font,"No known recipes",browserX+5,panelY+91,.75f,UiTheme.MUTED);
         String count=(page+1)+" / "+pages;
-        UiTheme.menuTitle(g,font,count,browserX+30,panelY+panelHeight-20,.75f,UiTheme.MUTED);
+        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,count,browserX+30,panelY+panelHeight-20,.75f,UiTheme.MUTED);
         ghost(g);
     }
     private void ghost(GuiGraphicsExtractor g){
@@ -196,6 +197,6 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         }
     }
     @Override protected void extractLabels(GuiGraphicsExtractor g,int mx,int my){
-        UiTheme.label(g,"Inventaire",8,73,160,.85f,UiTheme.MUTED,false);
+        kiru.swing.ui.RpgSurfaces.label(g,"Inventaire",8,73,160,.85f,UiTheme.MUTED,false);
     }
 }

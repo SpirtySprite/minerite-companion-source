@@ -131,12 +131,15 @@ public final class MenuRules {
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
         int categoryHeight=categories?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;
-        int detail=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS&&w>=620&&h>=300&&kind!=Kind.PRESTIGE?202:0;
+        int detail=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS&&w>=620&&h>=300&&kind!=Kind.PRESTIGE?232:0;
         int body=w-32-(detail>0?detail+14:0);
-        int columns=kind==Kind.UPGRADES||kind==Kind.BALTOP||kind==Kind.PRESTIGE?1:Math.max(1,body/(kind==Kind.SERVERS?160:kind==Kind.ORES?88:126));
-        int target=kind==Kind.PRESTIGE?Math.max(68,h-134):kind==Kind.SERVERS?94:kind==Kind.UPGRADES?68:kind.auction()?90:76;
+        int columns=kind==Kind.SHOP||kind==Kind.UPGRADES||kind==Kind.BALTOP||kind==Kind.PRESTIGE?1:Math.max(1,body/(kind==Kind.SERVERS?160:kind==Kind.ORES?88:126));
+        int target=kind==Kind.PRESTIGE?Math.max(68,h-134):kind==Kind.SERVERS?94:kind==Kind.UPGRADES||kind==Kind.SHOP?68:kind.auction()?110:76;
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT&&kind!=Kind.PRESTIGE&&kind!=Kind.UPGRADES)target=Math.max(48,target-12);
-        int rows=Math.max(1,(h-134-categoryHeight)/target),ch=Math.max(28,(h-134-categoryHeight)/rows-7);
+        int available=h-134-categoryHeight,minimum=kind.auction()?80:categories?48:60;
+        target=Math.max(minimum+7,target);
+        int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
+        int ch=Math.max(28,Math.min(target-7,available/rows-7));
         return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight);
     }
 }

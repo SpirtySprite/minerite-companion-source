@@ -22,6 +22,11 @@ public abstract class PickaxeModelMixin {
     @Shadow @Final private ModelManager modelManager;
     @Inject(method = "appendItemLayers", at = @At("HEAD"), cancellable = true)
     private void kiru$appearance(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context, Level level, ItemOwner owner, int seed, CallbackInfo callback) {
+        var weaponOverride=owner==Minecraft.getInstance().player?PickaxeLibrary.selectedModel(stack):null;
+        if(kiru.swing.weapons.ButterflyKnife.append(state,stack,context,weaponOverride)){
+            if(weaponOverride!=null&&!context.firstPerson())((kiru.swing.modules.PickaxePoseState)state).kiru$setPickaxePose(kiru.swing.modules.PickaxePose.of(kiru.swing.modules.ModuleSettings.data.appearance,true,context.leftHand()?-1:1));
+            callback.cancel();return;
+        }
         if (owner != Minecraft.getInstance().player || !(context.firstPerson() || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)) { return; }
         var appearance=kiru.swing.modules.ModuleSettings.data.appearance;
         if(!context.firstPerson() && appearance.enabled && kiru.swing.modules.RemoteModules.allowed("studio") && PickaxeLibrary.pickaxe(stack)) {

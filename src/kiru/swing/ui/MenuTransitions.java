@@ -61,6 +61,7 @@ public final class MenuTransitions {
         if(old==next)return;
         boolean canCapture=hasPresented&&presented==old&&!presentedOverlay;
         cancel();
+        if(next!=null&&kiru.swing.web.WebUi.active(next))return;
         if(kiru.swing.menus.AuctionBrowser.backgroundTransition(old,next))return;
         if(!enabled()||Minecraft.getInstance().gui.overlay()!=null)return;
         if(next!=null&&!eligible(next)||next==null&&!eligible(old))return;
@@ -74,7 +75,7 @@ public final class MenuTransitions {
         since=System.nanoTime();
     }
     public static void contentChanged(Screen owner){
-        if(owner==null||owner!=Minecraft.getInstance().gui.screen()||!enabled())return;
+        if(owner==null||owner!=Minecraft.getInstance().gui.screen()||!enabled()||kiru.swing.web.WebUi.active(owner))return;
         if(destination==owner&&(image!=null||veil)&&System.nanoTime()-since<5_000_000L)return;
         boolean canCapture=hasPresented&&presented==owner&&!presentedOverlay;
         cancel();destination=owner;closing=opening=false;

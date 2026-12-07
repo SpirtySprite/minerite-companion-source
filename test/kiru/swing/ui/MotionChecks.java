@@ -26,7 +26,7 @@ public final class MotionChecks {
         close(curve.to(0,start+321_000_000,160,false),0,"Reduced-motion toggle animated");
         var old=new com.google.gson.Gson().fromJson("{}",UiOptions.class);old.sanitize();
         if(!old.layoutName().equals("Centrée")&&old.layout==UiOptions.Layout.FOCUS)throw new AssertionError("French layout name corrupted");
-        if(!old.animations||!old.menuAnimations||!old.controlAnimations||old.openMillis!=170||old.motion!=UiOptions.Motion.GLIDE)throw new AssertionError("Existing config lost animation defaults");
+        if(!old.animations||!old.menuAnimations||!old.controlAnimations||old.openMillis!=170||old.motion!=UiOptions.Motion.FADE)throw new AssertionError("Existing config lost animation defaults");
         old.motion=null;old.openMillis=-1;old.closeMillis=10000;old.switchMillis=0;old.controlMillis=0;old.sanitize();
         if(old.motion==null||old.openMillis!=60||old.closeMillis!=300||old.switchMillis!=60||old.controlMillis!=60)throw new AssertionError("Invalid timing survived migration");
         Object owner=new Object();var cacheField=UiMotion.class.getDeclaredField("values");cacheField.setAccessible(true);

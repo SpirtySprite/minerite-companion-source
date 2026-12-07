@@ -12,6 +12,8 @@ Le [guide illustré](https://spirtysprite.github.io/minerite-companion/documenta
 
 Consultez le [guide complet de la première version stable](FEATURES.md) : minage, recettes, wiki, menus serveur, inventaire, HUD, apparence, thèmes et raccourcis. Il explique aussi les données utilisées, les mises à jour et les limites connues.
 
+Le module **Calendrier de Noël** repère les hologrammes `Jour 1` à `Jour 24` chargés par le serveur, y compris derrière les murs, et mémorise leur code. Dans le menu `/noel`, la liste des 24 jours apparaît en haut à gauche ; les codes non découverts restent indiqués « À découvrir ». Les découvertes sont conservées par serveur et par année. La recherche se fait toutes les 0,1 seconde, accepte les titres décorés et les espacements élargis, et conserve les repères pendant la visite du monde après le déchargement des entités. Chaque nouveau jour découvert déclenche un titre avec son code ; plusieurs découvertes sont annoncées à la suite et les jours déjà enregistrés ne sont pas annoncés à nouveau. Le module se règle dans **Maj droite → Affichage → Calendrier de Noël**.
+
 ## Installation
 
 Téléchargez le fichier `minerite-companion-<version>+26.2.jar` ou `minerite-companion-<version>+26.3.jar` selon votre version de Minecraft depuis les [versions publiées](https://github.com/SpirtySprite/minerite-companion/releases), puis placez-le dans le dossier `mods` de votre instance Fabric. Installez également Fabric API pour la même version de Minecraft. Cosmetica est inclus sur 26.2 ; sur 26.3 il nécessite une installation séparée lorsqu’une version compatible est disponible.
@@ -68,3 +70,23 @@ Le code est conservé dans `SpirtySprite/minerite-companion-source`. Le dépôt 
 Le workflow privé valide le client puis publie les fichiers autorisés dans le dépôt public avec une clé de déploiement limitée à ce dépôt. Une étiquette de version publie le JAR, son empreinte et les notes. Le workflow public crée la release et déploie Pages. Les politiques de modules sont administrées uniquement dans le dépôt public et ne sont jamais écrasées par une publication privée.
 
 Les adaptations propres à chaque version se trouvent dans `versions/26.2/src` et `versions/26.3/src`. Le code commun reste dans `src`. La compilation 26.3 écrit ses fichiers dans `build/26.3`. Les versions non vérifiées sont refusées plutôt que déclarées compatibles automatiquement.
+
+## Wiki communautaire en direct
+
+Le bouton Wiki ouvre directement https://mineritecommunity.fr/wiki/ dans le navigateur intégré lorsque le moteur web est disponible. Le site conserve sa navigation, ses images et sa recherche. La barre du Companion permet de revenir en arrière, avancer, actualiser et modifier le zoom. Le bouton Wiki hors ligne retrouve les fiches intégrées, les favoris et les liens vers le calculateur.
+
+La page distante utilise une session séparée et ne reçoit pas la passerelle de commandes des menus du mod. Les liens quittant Minerite Community sont proposés dans le navigateur externe après confirmation. Une connexion Internet est nécessaire pour le site en direct. Le wiki intégré reste disponible si le moteur web est désactivé ou indisponible.
+
+## Optimisation du minage
+
+Minage intelligent utilise par défaut le balayage dolphin : la caméra oscille horizontalement et les touches de déplacement compensent la rotation pour avancer le long de la rangée. La rubrique Technique de minage règle l’amplitude, la durée d’un aller-retour et l’inclinaison. Désactiver Balayage dolphin retrouve la visée classique sur un bloc. La rotation est interpolée entre les ticks, et la cadence effective respecte la vitesse de rotation configurée.
+
+La portée vient de l’attribut accordé au joueur par le serveur ; le balayage utilise le raycast normal sur cette portée, sans imposer une limite de cinq blocs. Les virages anticipent la vitesse de déplacement observée. Une obstruction déclenche une comparaison des passages latéraux et du retour ; un sol dangereux est vérifié en avance sur la trajectoire réelle. Si aucun passage valide n’existe, le module s’arrête. Ce mode ne recherche pas les minerais et son rendement dépend des règles du serveur et de la pioche.
+
+Dans Marche et minage auto, le réglage Optimiser les BPS ajuste la visée dans le couloir regardé au démarrage et compare la marche au sprint sur des fenêtres de quatre secondes. Il conserve un bloc en cours de minage jusqu’à sa destruction ou sa perte de visibilité. Le débit affiché estime les destructions confirmées autour des attaques ; il ne remplace pas une statistique personnelle du serveur. Aucun délai de destruction ni cadence de paquets n’est modifié. Le rendement dépend de la pioche, de la mine et du serveur.
+
+Le module séparé Minage intelligent suit des rangées et change de direction avant les coordonnées X et Z ±10 000. Tenez la pioche, regardez la première direction puis utilisez Démarrer dans ses réglages. Son raccourci est libre et peut être attribué dans les touches Minecraft. La marge de virage tient compte de la portée et du gabarit de la pioche. Relancez le parcours après un changement de marge ou de gabarit. Les deux modes de minage sont exclusifs et ne redémarrent pas automatiquement à la connexion.
+
+Les gabarits reconnus dans la description de la pioche sont Minage I, 3 × 1 × 1, et Minage II, 3 × 3 × 2, dans l’ordre largeur, hauteur, profondeur. Un niveau inconnu utilise 1 × 1 × 1. Un gabarit manuel permet de renseigner des dimensions vérifiées, notamment pour Minage III. Le client ne peut pas confirmer à lui seul le comportement du serveur pour une pioche inconnue.
+
+Le parcours ne lit aucune liste de minerais et ne dévie jamais pour en chercher. Un minerai placé dans le couloir est traité comme les autres blocs. Une obstruction persistante déclenche un changement de rangée, avec au plus quatre tentatives sans progression réelle. Une descente normale d’un bloc reste autorisée. Un vide plus profond, une zone non chargée, le déplacement manuel, un changement de monde, une téléportation ou une pioche absente ou presque cassée arrêtent le parcours. Les menus peuvent rester ouverts pendant le minage. La restriction distante du minage automatique arrête aussi ce nouveau module.

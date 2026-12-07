@@ -51,7 +51,7 @@ public final class FrenchUI {
             String data;try(var stream=FrenchUI.class.getResourceAsStream("/assets/kiru/lang/companion_fr.tsv")){
                 data=stream!=null?new String(stream.readAllBytes(),StandardCharsets.UTF_8):Files.readString(Path.of("assets/kiru/lang/companion_fr.tsv"));
             }
-            for(String line:data.split("\\R")){int tab=line.indexOf('\t');if(tab>0)result.put(line.substring(0,tab),line.substring(tab+1));}
+            for(String line:data.split("\\R")){int tab=line.indexOf('\t');if(tab>0)result.put(line.substring(0,tab),line.substring(tab+1).replace("{client}",kiru.swing.ui.ClientBrand.name()));}
         }catch(Exception failure){System.getLogger("MineriteCompanion").log(System.Logger.Level.WARNING,"Le fichier de traduction est introuvable",failure);}
         return Map.copyOf(result);
     }
@@ -72,13 +72,13 @@ public final class FrenchUI {
 
         String composed=value;
         for(var fragment:FRAGMENTS)composed=composed.replace(fragment[0],fragment[1]);
-        if(!composed.equals(value))return composed.replace("Kiru","Minerite Companion");
+        if(!composed.equals(value))return composed;
         if(value.contains(" / ")||value.contains(" · ")){
             String[] parts=value.split("(?<= / )|(?= / )|(?<= · )|(?= · )");var result=new StringBuilder();
             for(String part:parts)result.append(COPY.getOrDefault(part,part));
             if(!result.toString().equals(value))return result.toString();
         }
-        return value.replace("Kiru Mining Companion","Minerite Companion").replace("Kiru","Minerite Companion").replace("KIRU","MINERITE");
+        return value;
     }
     public static MutableComponent component(String value){return Component.literal(text(value));}
     public static void menu(GuiGraphicsExtractor g,Font font,String value,int x,int y,int colour,boolean shadow){g.text(font,kiru.swing.front.FrontTheme.type(text(value),false),x,y,colour,shadow);}

@@ -1,5 +1,8 @@
 package kiru.swing.hud;
 
+import kiru.swing.ui.ClientSkin;
+import kiru.swing.web.WebHud;
+
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -24,26 +27,106 @@ public final class UtilityHud {
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();if(mc.player==null||!preview&&(mc.gui.hud.isHidden()||mc.gui.screen()!=null))return;
-        if(kiru.swing.modules.RemoteModules.allowed("fps")&&(preview||HudLayout.settings.fps.visible))text(g,HudLayout.Widget.FPS,new String[]{mc.getFps()+" FPS"},10,preview?78:10);
-        if(kiru.swing.modules.RemoteModules.allowed("coordinates")&&(preview||HudLayout.settings.coordinates.visible)){
-            var p=mc.player;var lines=new java.util.ArrayList<String>();
-            lines.add("X "+UtilityRules.position(p.getX(),HudLayout.settings.coordinateDecimals)+"   Y "+UtilityRules.position(p.getY(),HudLayout.settings.coordinateDecimals)+"   Z "+UtilityRules.position(p.getZ(),HudLayout.settings.coordinateDecimals));
-            if(HudLayout.settings.coordinateAngles)lines.add(String.format(Locale.ROOT,"Yaw %.1f   Pitch %.1f",kiru.swing.modules.ViewTarget.wrapYaw(p.getYRot()),p.getXRot()));
-            if(HudLayout.settings.coordinateFacing)lines.add(switch(p.getDirection()){case NORTH->"NORD";case SOUTH->"SUD";case EAST->"EST";case WEST->"OUEST";default->p.getDirection().getName();});
-            text(g,HudLayout.Widget.COORDINATES,lines.toArray(String[]::new),10,preview?112:43);
+        boolean examples = preview && (!(mc.gui.screen() instanceof HudEditor editor) || editor.examples());
+        boolean fps = kiru.swing.modules.RemoteModules.allowed("fps") && (preview ? HudLayout.previewWidget(HudLayout.Widget.FPS) : HudLayout.settings.fps.visible);
+        boolean bps = kiru.swing.modules.RemoteModules.allowed("bps") && (preview ? HudLayout.previewWidget(HudLayout.Widget.BPS) : HudLayout.settings.bps.visible);
+        double multiplier = kiru.swing.ui.UiScaling.hud(mc.getWindow().getWidth(),g.guiWidth(),kiru.swing.ui.UiOptions.current);
+        int startY = examples ? 78 : 10;
+        int nextX = 10, nextY = startY;
+        if(fps){
+            metric(g,HudLayout.Widget.FPS,Integer.toString(examples ? 144 : mc.getFps()),"FPS","",10,startY);
+            var layout=HudLayout.settings.fps;
+            if(!layout.positioned){
+                var size=layout.bounds(g.guiWidth(),g.guiHeight(),54,18,10,startY,multiplier);
+                nextX+=size.width()+3;nextY+=size.height()+3;
+            }
         }
-        if(kiru.swing.modules.RemoteModules.allowed("inventory")&&(preview||HudLayout.settings.inventory.visible&&held()))inventory(g,preview);
+        if(bps){
+            String value=String.format(Locale.ROOT,"%.1f",examples?128.5:MiningRateHud.average());
+            String detail=String.format(Locale.FRANCE,"%,d blocs · 30 s",examples?3855:MiningRateHud.blocks());
+            int w=metricWidth(value,"BPS",detail);
+            var layout=HudLayout.settings.bps;
+            var size=layout.bounds(g.guiWidth(),g.guiHeight(),w,18,10,startY,multiplier);
+            boolean wraps=nextX+size.width()+8>g.guiWidth();
+            int y=wraps?nextY:startY;
+            metric(g,HudLayout.Widget.BPS,value,"BPS",detail,wraps?10:nextX,y);
+            if(!layout.positioned)nextY=Math.max(nextY,y+size.height()+3);
+        }
+        if(kiru.swing.modules.RemoteModules.allowed("coordinates")&&(preview?HudLayout.previewWidget(HudLayout.Widget.COORDINATES):HudLayout.settings.coordinates.visible)){
+            var player = mc.player;
+            String[] axes = {UtilityRules.position(player.getX(), HudLayout.settings.coordinateDecimals),
+                    UtilityRules.position(player.getY(), HudLayout.settings.coordinateDecimals),
+                    UtilityRules.position(player.getZ(), HudLayout.settings.coordinateDecimals)};
+            String angles = HudLayout.settings.coordinateAngles ? String.format(Locale.ROOT, "Yaw %.1f°   Pitch %.1f°",
+                    kiru.swing.modules.ViewTarget.wrapYaw(player.getYRot()), player.getXRot()) : "";
+            String facing = HudLayout.settings.coordinateFacing ? switch (player.getDirection()) {
+                case NORTH -> "Nord"; case SOUTH -> "Sud"; case EAST -> "Est"; case WEST -> "Ouest";
+                default -> player.getDirection().getName();
+            } : "";
+            coordinates(g, axes, angles, facing, 10, nextY);
+        }
+        if(kiru.swing.modules.RemoteModules.allowed("inventory")&&(preview?HudLayout.previewWidget(HudLayout.Widget.INVENTORY):HudLayout.settings.inventory.visible&&held()))inventory(g,examples);
     }
-    private static void text(GuiGraphicsExtractor g,HudLayout.Widget widget,String[] lines,int x,int y){
-        var font=Minecraft.getInstance().font;int width=24;
-        for(var line:lines)width=Math.max(width,font.width(line)+20);
-        if(kiru.swing.web.WebHud.collecting())width=widget==HudLayout.Widget.FPS?78:260;
-        int height=14+lines.length*13;var box=HudLayout.place(widget,g,width,height,x,y);
-        if(kiru.swing.web.WebHud.collecting()){var html=new StringBuilder();for(var line:lines)html.append("<div class='coordinate'>").append(kiru.swing.web.WebHud.text(line)).append("</div>");kiru.swing.web.WebHud.panel(widget,box,width,height+7,html.toString());return;}
-        g.pose().pushMatrix();try{g.pose().translate(box.x(),box.y());g.pose().scale(box.scale(),box.scale());HudLayout.background(g,widget,width,height);
-            for(int i=0;i<lines.length;i++)kiru.swing.i18n.FrenchUI.draw(g,font,lines[i],10,8+i*13,i==0?UiTheme.TEXT:UiTheme.MUTED,false);
-        }finally{kiru.swing.hud.HudLayout.end(g);g.pose().popMatrix();}
+    private static int metricWidth(String value,String unit,String detail){
+        var font=Minecraft.getInstance().font;
+        return detail.isEmpty()?54:Math.max(129,22+font.width(value+unit)+font.width(detail));
     }
+    private static void metric(GuiGraphicsExtractor g, HudLayout.Widget widget, String value, String unit, String detail, int x, int y) {
+        var font = Minecraft.getInstance().font;
+        int width = metricWidth(value,unit,detail);
+        int height = 18;
+        var box = HudLayout.place(widget, g, width, height, x, y);
+        if (WebHud.collecting()) {
+            String html = "<div class='telemetry-metric'><strong>" + WebHud.text(value) + "</strong><span>" + unit + "</span></div>";
+            if (!detail.isEmpty()) html += "<div class='telemetry-detail'>" + WebHud.text(detail) + "</div>";
+            WebHud.panel(widget, box, width, height, html);
+            return;
+        }
+        g.pose().pushMatrix();
+        try {
+            g.pose().translate(box.x(), box.y()); g.pose().scale(box.scale(), box.scale());
+            HudLayout.background(g, widget, width, height);
+            UiTheme.title(g, font, unit, 5, 5, .74f, UiTheme.ACCENT);
+            UiTheme.title(g, font, value, 10 + Math.round(font.width(unit) * .74f), 4, .94f, UiTheme.TEXT);
+            if (!detail.isEmpty()) UiTheme.title(g, font, detail, width - 5 - Math.round(font.width(detail) * .75f), 5, .75f, UiTheme.MUTED);
+        } finally { HudLayout.end(g); g.pose().popMatrix(); }
+    }
+
+    private static void coordinates(GuiGraphicsExtractor g, String[] axes, String angles, String facing, int x, int y) {
+        var widget = HudLayout.Widget.COORDINATES;
+        var font = Minecraft.getInstance().font;
+        boolean hasDetails = !angles.isEmpty() || !facing.isEmpty();
+        // Reserve world-border coordinates without moving neighbouring widgets as the player walks.
+        int horizontal = 67, vertical = 45;
+        int width = 10 + horizontal * 2 + vertical;
+        int height = hasDetails ? 30 : 18;
+        var box = HudLayout.place(widget, g, width, height, x, y);
+        if (WebHud.collecting()) {
+            var html = new StringBuilder("<div class='coordinate telemetry-position'>");
+            for (int i = 0; i < axes.length; i++) html.append("<span><small>").append("XYZ".charAt(i))
+                    .append("</small>").append(WebHud.text(axes[i])).append("</span>");
+            html.append("</div>");
+            if (hasDetails) html.append("<div class='telemetry-orientation'><span>").append(WebHud.text(angles))
+                    .append("</span><span>").append(WebHud.text(facing)).append("</span></div>");
+            WebHud.panel(widget, box, width, height, html.toString());
+            return;
+        }
+        g.pose().pushMatrix();
+        try {
+            g.pose().translate(box.x(), box.y()); g.pose().scale(box.scale(), box.scale());
+            HudLayout.background(g, widget, width, height);
+            for (int i = 0; i < axes.length; i++) {
+                int left = 5 + (i == 0 ? 0 : i == 1 ? horizontal : horizontal + vertical);
+                UiTheme.title(g, font, String.valueOf("XYZ".charAt(i)), left, 5, .73f, UiTheme.ACCENT);
+                UiTheme.title(g, font, axes[i], left + 9, 4, .88f, UiTheme.TEXT);
+            }
+            if (hasDetails) {
+                UiTheme.title(g, font, angles, 5, 18, .78f, UiTheme.MUTED);
+                UiTheme.title(g, font, facing, width - 8 - Math.round(font.width(facing) * .78f), 18, .78f, UiTheme.MUTED);
+            }
+        } finally { HudLayout.end(g); g.pose().popMatrix(); }
+    }
+
     private static void inventory(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();int rows=HudLayout.settings.inventoryHotbar?4:3,width=198,height=30+rows*20;
         var size=HudLayout.settings.inventory.bounds(g.guiWidth(),g.guiHeight(),width,height,0,0);
@@ -52,7 +135,7 @@ public final class UtilityHud {
         g.pose().pushMatrix();try{g.pose().translate(box.x(),box.y());g.pose().scale(box.scale(),box.scale());HudLayout.background(g,HudLayout.Widget.INVENTORY,width,height);
             UiTheme.title(g,mc.font,"Inventory",10,10,.85f,UiTheme.MUTED);
             for(int row=0;row<rows;row++)for(int col=0;col<9;col++){
-                int x=9+col*20,y=26+row*20;UiTheme.rounded(g,x,y,19,19,0xFF292929);
+                int x=9+col*20,y=26+row*20;UiTheme.rounded(g,x,y,19,19,ClientSkin.RAISED);
                 var stack=mc.player.getInventory().getItem(UtilityRules.inventorySlot(row,col));
                 g.item(stack,x+2,y+1);g.itemDecorations(mc.font,stack,x+2,y+1);
             }

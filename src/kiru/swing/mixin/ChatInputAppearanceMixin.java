@@ -1,5 +1,7 @@
 package kiru.swing.mixin;
 
+import kiru.swing.ui.ClientSkin;
+
 import kiru.swing.hud.UiTheme;
 import kiru.swing.modules.ModuleSettings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,11 +42,11 @@ public abstract class ChatInputAppearanceMixin extends Screen {
         float opacity=(float)ModuleSettings.data.chatStyle.opacity*opening;
         int w=composerWidth(),right=8+w;boolean command=input.getValue().startsWith("/");
         UiTheme.rounded(g,8,height-32,w,28,UiTheme.alpha(0x50000000,opacity));
-        UiTheme.rounded(g,8,height-35,w,28,UiTheme.alpha(0xFF3B3B3B,opacity));
-        UiTheme.rounded(g,9,height-34,w-2,26,UiTheme.alpha(0xFF181818,opacity));
+        UiTheme.rounded(g,8,height-35,w,28,UiTheme.alpha(UiTheme.LINE,opacity));
+        UiTheme.rounded(g,9,height-34,w-2,26,UiTheme.alpha(ClientSkin.CANVAS,opacity));
         UiTheme.title(g,font,command?"/":">",21,height-25,1,UiTheme.alpha(UiTheme.MUTED,opening));
         g.fill(32,height-29,33,height-13,UiTheme.alpha(UiTheme.LINE,opacity));
-        UiTheme.rounded(g,right-47,height-29,37,16,UiTheme.alpha(0xFF2C2C2C,opacity));
+        UiTheme.rounded(g,right-47,height-29,37,16,UiTheme.alpha(ClientSkin.RAISED,opacity));
         UiTheme.title(g,font,"Enter",right-40,height-24,.8f,UiTheme.alpha(UiTheme.MUTED,opening));
 
     }

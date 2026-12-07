@@ -1,0 +1,24 @@
+{
+  "id": "lantern_belt",
+  "name": "Obi des lanternes",
+  "kind": "waist",
+  "model": "model.mesh",
+  "texture": "lantern_belt.png",
+  "source": "art/cosmetics/lantern_belt/lantern_belt.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "body",
+    "translation": [
+      0,
+      12,
+      0
+    ],
+    "scale": 1.0
+  },
+  "animations": {
+    "idle": "lantern_belt.idle",
+    "walk": "lantern_belt.walk"
+  },
+  "default_animation": "lantern_belt.idle"
+}

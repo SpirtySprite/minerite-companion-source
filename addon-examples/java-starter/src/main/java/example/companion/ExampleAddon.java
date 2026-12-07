@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 public final class ExampleAddon implements CompanionAddon {
     @Override public void initialize(CompanionApi api) {
         var module = api.register(CompanionApi.Definition.item("mining-notes", "Carnet Java", "HUD et écran créés par une extension Java", "minecraft:writable_book", true));
-        var visible = module.toggle("visible", "Afficher le HUD", "Compteur local de blocs observés par Companion", true);
+        var visible = module.toggle("visible", "Afficher le HUD", "Nombre de blocs observés depuis l’activation du module", true);
         var x = module.number("position-x", "Position horizontale", "Coordonnées de l’interface", 240, 0, 1920);
         var y = module.number("position-y", "Position verticale", "Coordonnées de l’interface", 100, 0, 1080);
         var note = module.text("note", "Note", "Texte enregistré avec ce module", "Ma session de minage");

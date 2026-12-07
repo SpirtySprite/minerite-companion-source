@@ -1,0 +1,21 @@
+{
+  "id": "orrery",
+  "name": "Méridienne",
+  "kind": "waist",
+  "model": "model.mesh",
+  "texture": "orrery.png",
+  "source": "art/cosmetics/orrery/orrery.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "body",
+    "units": "minecraft_pixels",
+    "translation": [0, 12, 0],
+    "scale": 1.0
+  },
+  "animations": {
+    "idle": "orrery.idle",
+    "walk": "orrery.walk"
+  },
+  "default_animation": "orrery.idle"
+}

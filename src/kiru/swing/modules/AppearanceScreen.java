@@ -14,7 +14,9 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
  private final PreviewOrbit orbit=new PreviewOrbit();private final PickaxeWebStage webStage=new PickaxeWebStage(orbit);private int webPage;private boolean previewDragging;
  private static String lastQuery="";private static int lastGroup,lastPage;
  private String query=lastQuery,status="";
- public AppearanceScreen(){super(kiru.swing.i18n.FrenchUI.component("Pickaxe studio"));group=lastGroup;page=lastPage;}
+ private final Screen parent;
+ public AppearanceScreen(){this(null);}
+ public AppearanceScreen(Screen parent){super(kiru.swing.i18n.FrenchUI.component("Pickaxe studio"));this.parent=parent;group=lastGroup;page=lastPage;}
  public AppearanceScreen(int tab){this();}
  private ModuleSettings.Appearance settings(){return ModuleSettings.data.appearance;}
  @Override protected void init(){
@@ -39,7 +41,7 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
  @Override public boolean webWheel(double x,double y,double dx,double dy){return webStage.wheel(x,y,dy);}
  private void button(String name,int a,int b,int size,Runnable action){addRenderableWidget(new StatsScreen.FlatButton(a,b,size,name,action));}
  private String groupName(){return new String[]{"All","Minerite","Skins","Astrea","Other","Imported"}[group];}
- private List<PickaxeLibrary.Entry> filtered(){String q=query.toLowerCase(Locale.ROOT);return PickaxeLibrary.entries.stream().filter(e->group==0||e.group().equals(groupName())).filter(e->(e.name()+" "+e.id()).toLowerCase(Locale.ROOT).contains(q)).toList();}
+ private List<PickaxeLibrary.Entry> filtered(){String q=ToolModelDiscovery.search(query);return PickaxeLibrary.entries.stream().filter(e->group==0||e.group().equals(groupName())).filter(e->ToolModelDiscovery.search(e.name()+" "+e.id()+" "+e.source()).contains(q)).toList();}
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
   UiTheme.screen(g,x,y,w,h);UiTheme.menuTitle(g,font,"Pickaxe studio",x+16,y+15,1.25f,UiTheme.TEXT);UiTheme.menuTitle(g,font,PickaxeLibrary.entries.size()+" models / "+PickaxeLibrary.importedCount+" imported",x+16,y+34,.8f,UiTheme.MUTED);
   UiTheme.rounded(g,x+12,y+53,previewWidth,h-139,0xFF202020);var chosen=PickaxeLibrary.entries.stream().filter(e->e.id().equals(settings().model)).findFirst();
@@ -63,6 +65,6 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
  @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e){if(previewDragging){previewDragging=false;return true;}return super.mouseReleased(e);}
  @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(previewContains(mx,my)){orbit.scroll(dy);return true;}if(mx<galleryX||mx>=galleryX+galleryW||my<y+81||my>=y+81+rows*62-6)return false;page=listScroll.wheel(dy);return true;}
  @Override public void removed(){lastQuery=query;lastGroup=group;lastPage=page;ModuleSettings.save();}
- @Override public void onClose(){minecraft.gui.setScreen(new HubScreen());}
+ @Override public void onClose(){minecraft.gui.setScreen(parent==null?new HubScreen():parent);}
  @Override public boolean isPauseScreen(){return false;}
 }

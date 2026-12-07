@@ -45,9 +45,9 @@ Appearance	Apparence
 Mining	Minage
 All modules	Tous les modules
 Module hub	Menu des modules
-Kiru module hub	Modules · Minerite Companion
-Kiru keybinds	Raccourcis · Minerite Companion
-Kiru chat styling	Tchat · Minerite Companion
+Kiru module hub	Modules · {client}
+Kiru keybinds	Raccourcis · {client}
+Kiru chat styling	Tchat · {client}
 Kiru shortcuts restored	Raccourcis rétablis
 Reset Kiru	Rétablir les raccourcis
 Keybinds	Raccourcis
@@ -302,8 +302,8 @@ Browse cosmetics	Parcourir les accessoires
 Preview and equip cosmetics from the online catalogue	Essayer et porter des accessoires du catalogue en ligne
 Display equipped hats, back items and other accessories	Afficher les chapeaux, accessoires de dos et autres objets équipés
 Manage your cape and save complete outfits	Gérer votre cape et enregistrer des tenues complètes
-Powered by Cosmetica / bundled with Kiru	Catalogue Cosmetica inclus dans Minerite Companion
-Cosmetica catalogue and rendering are included in Kiru	Le catalogue et l’affichage des accessoires Cosmetica sont inclus dans Minerite Companion
+Powered by Cosmetica / bundled with Kiru	Catalogue Cosmetica inclus dans {client}
+Cosmetica catalogue and rendering are included in Kiru	Le catalogue et l’affichage des accessoires Cosmetica sont inclus dans {client}
 Equipping online cosmetics may require signing in	Une connexion peut être nécessaire pour porter des accessoires du catalogue
 Account	Compte
 About	À propos
@@ -471,9 +471,9 @@ Label	Libellé
 The name shown on this wheel slot	Nom affiché pour cet emplacement de la roue
 A server command, with or without /	Une commande du serveur, avec ou sans /
 Shortcut	Raccourci
-Assign a key in Kiru's keybind manager	Choisissez une touche dans le gestionnaire de raccourcis du Companion
-Controls / Key Binds / Kiru modules	Options → Contrôles → Affectation des touches → Minerite Companion
-Remap in Minecraft Controls / Kiru modules	Modifier dans les contrôles de Minecraft → Minerite Companion
+Assign a key in Kiru's keybind manager	Choisissez une touche dans le gestionnaire de raccourcis de {client}
+Controls / Key Binds / Kiru modules	Options → Contrôles → Affectation des touches → {client}
+Remap in Minecraft Controls / Kiru modules	Modifier dans les contrôles de Minecraft → {client}
 Chat	Tchat
 Chat and command suggestions	Tchat et suggestions de commandes
 Chat styling	Apparence du tchat
@@ -545,7 +545,7 @@ Server menus	Menus du serveur
 Menus, storage, crafting and prestige	Menus, stockages, fabrication et prestige
 Custom server menus	Menus du serveur personnalisés
 Custom layouts on Minerite	Interfaces personnalisées sur Minerite
-Minerite menus, with Kiru layouts	Les menus de Minerite, adaptés au Companion
+Minerite menus, with Kiru layouts	Les menus de Minerite, dans {client}
 Layouts	Interfaces
 More menus	Autres menus
 Recognition	Reconnaissance
@@ -577,7 +577,7 @@ Manage your auction listings	Gérer vos annonces
 Manage listings through the original server actions	Gérer vos annonces avec les actions du serveur
 Sell	Vendre
 Choose what to sell	Choisissez les objets à vendre
-Native inventory slots with Kiru styling	Inventaire classique avec l’apparence du Companion
+Native inventory slots with Kiru styling	Inventaire classique avec l’apparence de {client}
 Balance leaderboard	Classement des fortunes
 The server's wealthiest players	Les joueurs les plus riches du serveur
 Player entries and server balances	Classement des joueurs et soldes du serveur
@@ -623,7 +623,7 @@ Enable	Activer
 Disable	Désactiver
 Copy icon style	Copier l’apparence de l’icône
 KIRU  /  CRAFTING	MINERITE  /  FABRICATION
-KIRU  /  MINERITE	MINERITE COMPANION
+KIRU  /  MINERITE	{client}
 < Group	< Groupe
 Group >	Groupe >
 < Modules	< Modules
@@ -700,3 +700,6 @@ Unlinked shulker / 	Shulker non associée /
 ✓ Mine fragments	✓ Miner des fragments
 ✗ Reach level 66/100	✗ Atteindre le niveau 66/100
 ✗ Mine debris 109/250	✗ Miner des débris 109/250
+
+Model animations	Animations du modèle
+Use the model's authored animations	Utiliser les animations propres au modèle

@@ -21,6 +21,7 @@ public final class MineriteCompanion implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{kiru.swing.modules.ModuleSettings.flush();kiru.swing.hud.HudLayout.flush();kiru.swing.alerts.OreAlerts.flush();});
         kiru.swing.update.AutoUpdater.initialize();
         kiru.swing.modules.RemoteModules.initialize();
+        kiru.swing.clicker.ClickerRuntime.initialize();
         kiru.swing.addons.AddonManager.initialize();
         kiru.swing.addons.JavaAddons.initialize();
         kiru.swing.addons.NativeAddonManager.initialize();
@@ -37,7 +38,7 @@ public final class MineriteCompanion implements ClientModInitializer {
         } catch (IOException | RuntimeException failure) {
             System.getLogger("MineriteCompanion").log(System.Logger.Level.WARNING, "Using default swing settings", failure);
         }
-        System.getLogger("MineriteCompanion").log(System.Logger.Level.INFO, "Minerite Companion initialized");
+        System.getLogger("MineriteCompanion").log(System.Logger.Level.INFO, kiru.swing.ui.ClientBrand.name()+" initialized");
     }
 
     public static boolean applies(ItemStack stack) {

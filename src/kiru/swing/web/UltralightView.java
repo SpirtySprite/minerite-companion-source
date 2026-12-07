@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class UltralightView implements AutoCloseable {
+    private static final int[] STRAIGHT_ALPHA=straightAlpha();
+    private static int[] straightAlpha(){var table=new int[65536];for(int alpha=1;alpha<256;alpha++)for(int channel=0;channel<256;channel++)table[(alpha<<8)|channel]=Math.min(255,channel*255/alpha);return table;}
     private static final ValueLayout.OfInt INT = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
     private final Arena arena = Arena.ofConfined();
     private final Linker linker = Linker.nativeLinker();
@@ -17,7 +19,7 @@ public final class UltralightView implements AutoCloseable {
     private static int rendererUsers;
     private static Thread rendererThread;
     private boolean retained;
-    private MemorySegment renderer = MemorySegment.NULL, view = MemorySegment.NULL;
+    private MemorySegment renderer = MemorySegment.NULL, view = MemorySegment.NULL, session = MemorySegment.NULL;
     private int width, height;
     private double scale;
     private final Thread owner = Thread.currentThread();
@@ -31,6 +33,9 @@ public final class UltralightView implements AutoCloseable {
     public record Upload(int x,int y,int width,int height,java.nio.ByteBuffer bytes){}
 
     public UltralightView(Path sdk, int width, int height, double scale, String html) {
+        this(sdk,width,height,scale,html,false);
+    }
+    public UltralightView(Path sdk, int width, int height, double scale, String html, boolean isolated) {
         this.width=width;this.height=height;this.scale=scale;
         try {
             checkExistingLibraries(sdk);
@@ -58,7 +63,8 @@ public final class UltralightView implements AutoCloseable {
                 invoke("ulViewConfigSetIsAccelerated",null,settings,false);
                 invoke("ulViewConfigSetIsTransparent",null,settings,true);
                 invoke("ulViewConfigSetInitialDeviceScale",null,settings,scale);
-                view=pointer("ulCreateView",renderer,width,height,settings,MemorySegment.NULL);
+                if(isolated)withString("website-"+UUID.randomUUID(),name->session=pointer("ulCreateSession",renderer,false,name));
+                view=pointer("ulCreateView",renderer,width,height,settings,session);
             } finally {invoke("ulDestroyViewConfig",null,settings);}
             if(view.address()==0)throw new IllegalStateException("Ultralight view unavailable");
             withString(html,s->invoke("ulViewLoadHTML",null,view,s));
@@ -141,12 +147,17 @@ public final class UltralightView implements AutoCloseable {
         } finally {invoke("ulSurfaceUnlockPixels",null,surface);}
         invoke("ulSurfaceClearDirtyBounds",null,surface);paints++;renderNanos+=System.nanoTime()-start;return pixels;
     }
+    public void focus(boolean focused){invoke(focused?"ulViewFocus":"ulViewUnfocus",null,view);}
     public void mouse(int type,double x,double y,int button) {
         var event=pointer("ulCreateMouseEvent",type,(int)Math.round(x),(int)Math.round(y),button);
         try{invoke("ulViewFireMouseEvent",null,view,event);}finally{invoke("ulDestroyMouseEvent",null,event);}
     }
-    public Upload renderUpload(boolean force){
-        long start=System.nanoTime();invoke("ulUpdate",null,renderer);invoke("ulRefreshDisplay",null,renderer,0);long rasterStart=System.nanoTime();lastUpdateNanos=rasterStart-start;invoke("ulRender",null,renderer);lastRasterNanos=System.nanoTime()-rasterStart;lastTransferNanos=0;long transferStart=System.nanoTime();
+    public void update(){long start=System.nanoTime();invoke("ulUpdate",null,renderer);invoke("ulRefreshDisplay",null,renderer,0);lastUpdateNanos=System.nanoTime()-start;}
+    public Upload renderUpload(boolean force){return renderUpload(force,true);}
+    public Upload renderUpload(boolean force,boolean update){return renderUpload(force,update,false);}
+    public Upload renderPremultipliedUpload(boolean force,boolean update){return renderUpload(force,update,true);}
+    private Upload renderUpload(boolean force,boolean update,boolean premultiplied){
+        long start=System.nanoTime();if(update)update();long rasterStart=System.nanoTime();invoke("ulRender",null,renderer);lastRasterNanos=System.nanoTime()-rasterStart;lastTransferNanos=0;long transferStart=System.nanoTime();
         var surface=pointer("ulViewGetSurface",view);if(surface.address()==0)throw new IllegalStateException("Software surface unavailable");
         int left,top,right,bottom;
         try(var temporary=Arena.ofConfined()){
@@ -161,7 +172,7 @@ public final class UltralightView implements AutoCloseable {
         var pointer=pointer("ulSurfaceLockPixels",surface);if(pointer.address()==0)throw new IllegalStateException("Surface lock unavailable");var source=pointer.reinterpret((long)stride*height);
         try{for(int y=0;y<rows;y++){
             MemorySegment.copy(source,INT,(long)(top+y)*stride+left*4L,transferRow,0,span);
-            for(int x=0;x<span;x++){int color=transferRow[x],alpha=color>>>24,red=color>>>16&255,green=color>>>8&255,blue=color&255;if(alpha>0&&alpha<255){red=Math.min(255,red*255/alpha);green=Math.min(255,green*255/alpha);blue=Math.min(255,blue*255/alpha);}transferRow[x]=alpha==0?0:alpha<<24|blue<<16|green<<8|red;}
+            if(premultiplied){for(int x=0;x<span;x++){int color=transferRow[x];transferRow[x]=(color&0xFF00FF00)|(color&255)<<16|(color>>>16&255);}}else for(int x=0;x<span;x++){int color=transferRow[x],alpha=color>>>24;if(alpha==255)transferRow[x]=(color&0xFF00FF00)|(color&255)<<16|(color>>>16&255);else if(alpha==0)transferRow[x]=0;else{int base=alpha<<8;transferRow[x]=alpha<<24|STRAIGHT_ALPHA[base|(color&255)]<<16|STRAIGHT_ALPHA[base|(color>>>8&255)]<<8|STRAIGHT_ALPHA[base|(color>>>16&255)];}}
             MemorySegment.copy(transferRow,0,destination,INT,(long)y*span*4,span);
         }}finally{invoke("ulSurfaceUnlockPixels",null,surface);}
         invoke("ulSurfaceClearDirtyBounds",null,surface);lastTransferNanos=System.nanoTime()-transferStart;copiedPixels+=(long)span*rows;paints++;renderNanos+=System.nanoTime()-start;return new Upload(left,top,span,rows,uploadBuffer);
@@ -174,6 +185,20 @@ public final class UltralightView implements AutoCloseable {
     public void character(String text) {
         withString(text,value->{var event=pointer("ulCreateKeyEvent",3,0,0,0,value,value,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});
     }
+    public void loadUrl(String url){
+        var address=java.net.URI.create(url);
+        if(!"https".equalsIgnoreCase(address.getScheme())||address.getHost()==null||address.getRawUserInfo()!=null||url.length()>4096)throw new IllegalArgumentException("Invalid website address");
+        withString(url,value->invoke("ulViewLoadURL",null,view,value));
+    }
+    public String url(){return string(pointer("ulViewGetURL",view));}
+    public String title(){return string(pointer("ulViewGetTitle",view));}
+    public boolean loading(){return (boolean)invoke("ulViewIsLoading",ValueLayout.JAVA_BOOLEAN,view);}
+    public boolean canGoBack(){return (boolean)invoke("ulViewCanGoBack",ValueLayout.JAVA_BOOLEAN,view);}
+    public boolean canGoForward(){return (boolean)invoke("ulViewCanGoForward",ValueLayout.JAVA_BOOLEAN,view);}
+    public void goBack(){invoke("ulViewGoBack",null,view);}
+    public void goForward(){invoke("ulViewGoForward",null,view);}
+    public void reload(){invoke("ulViewReload",null,view);}
+    public void stopLoading(){invoke("ulViewStop",null,view);}
     public int width(){return width;}public int height(){return height;}public double scale(){return scale;}
     public int[] pixels(){if(closed||Thread.currentThread()!=owner)throw new IllegalStateException("Native view unavailable");return pixels;}
     public void resize(int width,int height,double scale) {
@@ -184,6 +209,6 @@ public final class UltralightView implements AutoCloseable {
     }
     @Override public void close() {
         if(closed)return;
-        try{if(view.address()!=0)invoke("ulDestroyView",null,view);}finally{try{if(retained&&--rendererUsers==0){try{invoke("ulDestroyRenderer",null,renderer);}finally{sharedRenderer=MemorySegment.NULL;rendererThread=null;}}}finally{closed=true;arena.close();}}
+        try{if(view.address()!=0)invoke("ulDestroyView",null,view);if(session.address()!=0)invoke("ulDestroySession",null,session);}finally{try{if(retained&&--rendererUsers==0){try{invoke("ulDestroyRenderer",null,renderer);}finally{sharedRenderer=MemorySegment.NULL;rendererThread=null;}}}finally{closed=true;arena.close();}}
     }
 }

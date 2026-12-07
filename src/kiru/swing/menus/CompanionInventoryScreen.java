@@ -1,5 +1,7 @@
 package kiru.swing.menus;
 
+import kiru.swing.ui.UiOptions;
+import kiru.swing.ui.ClientSkin;
 import kiru.swing.hud.UiTheme;
 import kiru.swing.hud.PlayUiSettings;
 import kiru.swing.stats.StatsScreen;
@@ -16,6 +18,8 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     private InventoryRecipes recipes;
     private final InventoryButtons shortcuts=new InventoryButtons(this);
     private kiru.swing.menus.InventoryButtonGeometry.Box recipeBounds;
+    static boolean showcaseFits(int left,int height){return kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().inventory&&PlayUiSettings.get().inventoryPlayer&&left>=116&&height>=220;}
+    private boolean characterShowcase(){return showcaseFits(leftPos,height);}
     public CompanionInventoryScreen(Player player){super(player);}
     @Override protected void init(){
         recipes=null;recipeBounds=null;
@@ -34,40 +38,48 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
         if(close!=null){close.setX(leftPos+154);close.setY(topPos-26);}
-        var s=PlayUiSettings.get();if(!kiru.swing.modules.RemoteModules.allowed("inventoryStyle")||!s.inventory){super.extractBackground(g,mx,my,dt);return;}int x=leftPos-12,y=topPos-33;
+        var s=PlayUiSettings.get();if(!kiru.swing.modules.RemoteModules.allowed("inventoryStyle")||!s.inventory){super.extractBackground(g,mx,my,dt);return;}boolean showcase=characterShowcase();int x=leftPos-(showcase?112:12),y=topPos-33;
         g.fill(0,0,width,height,0x60000000);
-        UiTheme.panel(g,x,y,200,208,(float)s.inventoryOpacity);
-        UiTheme.menuTitle(g,font,"INVENTAIRE",leftPos+2,topPos-23,.9f,UiTheme.TEXT);
-        UiTheme.rule(g,leftPos+2,topPos-5,170);
-        UiTheme.rounded(g,leftPos+26,topPos+8,49,70,0xFF1B1B1B);
-        UiTheme.rounded(g,leftPos+4,topPos+80,168,58,0xFF171C23);
-        UiTheme.rounded(g,leftPos+4,topPos+139,168,25,0xFF252C35);
-        UiTheme.rounded(g,leftPos+92,topPos+14,80,52,0xFF1C222B);
+        kiru.swing.ui.RpgSurfaces.frame(g,x,y,showcase?300:200,208,UiTheme.ACCENT,(float)s.inventoryOpacity);
+        if(showcase){
+            g.fillGradient(leftPos-106,topPos+8,leftPos-20,topPos+168,UiOptions.current.tint(ClientSkin.RAISED),UiOptions.current.tint(ClientSkin.CANVAS));
+            kiru.swing.ui.RpgSurfaces.label(g,"ÉQUIPEMENT",leftPos-100,topPos-23,82,.85f,UiTheme.ACCENT,false);
+            if(minecraft.player!=null){
+                InventoryScreen.extractEntityInInventoryFollowsMouse(g,leftPos-105,topPos+10,leftPos-22,topPos+135,55,.0625f,mx,my,minecraft.player);
+                kiru.swing.ui.RpgSurfaces.label(g,minecraft.player.getName().getString(),leftPos-100,topPos+148,78,.8f,UiTheme.TEXT,false);
+                var held=minecraft.player.getMainHandItem();
+                kiru.swing.ui.RpgSurfaces.label(g,held.isEmpty()?"MAIN VIDE":"EN MAIN",leftPos+28,topPos+8,56,.7f,UiTheme.MUTED,false);
+                if(!held.isEmpty()){g.pose().pushMatrix();g.pose().translate(leftPos+31,topPos+24);g.pose().scale(3,3);g.item(held,0,0);g.pose().popMatrix();}
+            }
+        }
+        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,"INVENTAIRE",leftPos+2,topPos-23,.9f,UiTheme.TEXT);
+        kiru.swing.ui.RpgSurfaces.rule(g,leftPos+2,topPos-5,170,UiTheme.ACCENT);
+        if(!showcase)g.fillGradient(leftPos+26,topPos+8,leftPos+84,topPos+78,UiOptions.current.tint(ClientSkin.RAISED),UiOptions.current.tint(ClientSkin.CANVAS));
+        UiTheme.roundedRaw(g,leftPos+4,topPos+139,168,25,UiOptions.current.tint(ClientSkin.RAISED));
         for(var slot:menu.slots){
             int sx=leftPos+slot.x,sy=topPos+slot.y;
-            int color=slot.index==0?0xFF666052:0xFF3A3A3A;
-            UiTheme.rounded(g,sx-1,sy-1,18,18,color);UiTheme.rounded(g,sx,sy,16,16,0xFF202020);
+            kiru.swing.ui.RpgSurfaces.slot(g,sx-1,sy-1,18,slot.getItem(),mx>=sx&&mx<sx+16&&my>=sy&&my<sy+16,slot.index==0?UiTheme.ACCENT:kiru.swing.ui.RpgSurfaces.STEEL);
         }
-        UiTheme.menuTitle(g,font,"›",leftPos+139,topPos+34,.9f,UiTheme.MUTED);
-        if(s.inventoryPlayer&&minecraft.player!=null)
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g,leftPos+26,topPos+8,leftPos+75,topPos+78,30,.0625f,mx,my,minecraft.player);
+        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,"›",leftPos+139,topPos+34,.9f,UiTheme.MUTED);
+        if(s.inventoryPlayer&&!showcase&&minecraft.player!=null)
+            InventoryScreen.extractEntityInInventoryFollowsMouse(g,leftPos+26,topPos+8,leftPos+84,topPos+78,33,.0625f,mx,my,minecraft.player);
     }
     @Override protected void extractLabels(GuiGraphicsExtractor g,int mx,int my){
         if(!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().inventory)){super.extractLabels(g,mx,my);return;}
-        UiTheme.menuTitle(g,font,"FABRICATION",97,7,.6f,UiTheme.MUTED);
-        UiTheme.menuTitle(g,font,"OBJETS",8,74,.6f,UiTheme.MUTED);
+        kiru.swing.ui.RpgSurfaces.label(g,"FABRICATION",97,7,75,.8f,UiTheme.MUTED,false);
+        kiru.swing.ui.RpgSurfaces.label(g,"OBJETS",8,74,90,.8f,UiTheme.MUTED,false);
     }
     @Override protected boolean hasClickedOutside(double mx,double my,int left,int top){
         if(shortcuts.contains(mx,my))return false;
         if(recipes!=null&&(recipes.modal()||recipes.contains(mx,my)))return false;
-        if(mx>=leftPos-12&&mx<leftPos+188&&my>=topPos-33&&my<topPos+175)return false;
+        if(mx>=leftPos-(characterShowcase()?112:12)&&mx<leftPos+188&&my>=topPos-33&&my<topPos+175)return false;
         return super.hasClickedOutside(mx,my,left,top);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         boolean modal=recipes!=null&&recipes.modal();super.extractRenderState(g,modal?Integer.MIN_VALUE:mx,modal?Integer.MIN_VALUE:my,dt);
         if(recipes!=null)recipes.draw(g,mx,my,dt);
         boolean nativeBook=!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)&&minecraft.player!=null&&minecraft.player.getRecipeBook().isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING);
-        shortcuts.draw(g,mx,my,leftPos,topPos,new InventoryButtonGeometry.Box(leftPos-12,topPos-33,200,208),recipeBounds,modal||nativeBook);
+        shortcuts.draw(g,mx,my,leftPos-(characterShowcase()?100:0),topPos,new InventoryButtonGeometry.Box(leftPos-(characterShowcase()?112:12),topPos-33,characterShowcase()?300:200,208),recipeBounds,modal||nativeBook);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         if(!(recipes!=null&&recipes.modal())&&shortcuts.click(event,!menu.getCarried().isEmpty()))return true;

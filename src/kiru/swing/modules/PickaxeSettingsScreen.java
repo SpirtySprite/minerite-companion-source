@@ -15,7 +15,7 @@ public final class PickaxeSettingsScreen extends SettingsScreen {
     }
     @Override protected void describe(){
         group("General");
-        action("Model library","Choose a bundled or imported pickaxe",()->"Browse",()->minecraft.gui.setScreen(new AppearanceScreen()));
+        action("Model library","Choose a bundled or imported pickaxe",()->"Browse",()->minecraft.gui.setScreen(new AppearanceScreen(this)));
         action("Player preview","Orbit your character with the current third-person pose",()->"Preview",()->minecraft.gui.setScreen(new PickaxePreviewScreen(this,new PreviewOrbit())));
         toggle("Appearance enabled","Apply this model and its appearance settings",()->s().enabled,()->{s().enabled=!s().enabled;save();});
         toggle("Remember each model","Restore each pickaxe's own pose, glint and motion",()->ModuleSettings.data.perModelAppearance,()->{ModuleSettings.rememberAppearance();ModuleSettings.data.perModelAppearance=!ModuleSettings.data.perModelAppearance;save();});
@@ -50,8 +50,14 @@ public final class PickaxeSettingsScreen extends SettingsScreen {
         action("Reset third person","Restore the authored pose for this view",()->"Reset",()->{s().thirdPerson=new ModuleSettings.HandPose();save();});
 
         group("Animation");
+        if(kiru.swing.weapons.ButterflyKnife.selected()){
+            action("Inspecter Vesper","Jouer l’inspection du couteau. Une touche peut être assignée dans les contrôles Minecraft.",()->"Inspecter",()->{kiru.swing.weapons.ButterflyKnife.play("inspect");minecraft.gui.setScreen(null);});
+            action("Faire tourner le couteau","Jouer la rotation des poignées",()->"Lancer",()->{kiru.swing.weapons.ButterflyKnife.play("fan");minecraft.gui.setScreen(null);});
+            action("Lancer et rattraper","Jouer le lancer du couteau",()->"Lancer",()->{kiru.swing.weapons.ButterflyKnife.play("aerial");minecraft.gui.setScreen(null);});
+            action("Ouvrir ou fermer Vesper","Replier la lame ou ouvrir le couteau",()->"Basculer",()->{kiru.swing.weapons.ButterflyKnife.fold();minecraft.gui.setScreen(null);});
+        }
         action("Swing style","Choose your first-person arm motion",()->s().style,()->{var styles=List.of("Existing","Chop","Sweep","Snap","Vanilla","Still");s().style=styles.get((styles.indexOf(s().style)+1)%styles.size());save();});
-        toggle("Cisaille animations","Use the model's idle, throw and breaking frames",()->s().authoredAnimation,()->{s().authoredAnimation=!s().authoredAnimation;save();});
+        toggle("Model animations","Use the model's authored animations",()->s().authoredAnimation,()->{s().authoredAnimation=!s().authoredAnimation;save();});
         control("Swing strength","Overall strength for studio swing styles",()->s().swing*100,0,150,"%",v->s().swing=v/100);
         control("Swing travel","Movement amount for Existing, Chop, Sweep and Snap",()->s().swingTravel*100,0,300,"%",v->s().swingTravel=v/100);
         control("Swing pitch","Forwards and backwards rotation amount",()->s().swingPitch*100,0,300,"%",v->s().swingPitch=v/100);
@@ -74,5 +80,5 @@ public final class PickaxeSettingsScreen extends SettingsScreen {
     private void save(){s().sanitize();ModuleSettings.save();}
     @Override protected String backLabel(){return "Pickaxe studio";}
     @Override protected String defaultStatus(){return ModuleSettings.data.perModelAppearance?"Saved for this model":"Shared across models";}
-    @Override public void onClose(){minecraft.gui.setScreen(new AppearanceScreen());}
+    @Override public void onClose(){if(inWorkbench())super.onClose();else minecraft.gui.setScreen(new AppearanceScreen());}
 }

@@ -32,7 +32,7 @@ public final class JavaAddons {
         } catch (Exception failure) { log("Cannot read Java add-on settings", failure); }
         for (var entry : FabricLoader.getInstance().getEntrypointContainers(CompanionApi.ENTRYPOINT, CompanionAddon.class)) {
             String id = entry.getProvider().getMetadata().getId();
-            if (contexts.stream().anyMatch(context -> context.id.equals(id))) { log("Duplicate Companion entrypoint: " + id, null); continue; }
+            if (contexts.stream().anyMatch(context -> context.id.equals(id))) { log("Duplicate Java add-on entrypoint: " + id, null); continue; }
             var context = new Context(id, entry.getProvider().getMetadata().getName(), entry.getProvider().getMetadata().getVersion().getFriendlyString());
             contexts.add(context);
             try {

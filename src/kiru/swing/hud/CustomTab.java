@@ -1,5 +1,7 @@
 package kiru.swing.hud;
 
+import kiru.swing.ui.ClientSkin;
+
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
@@ -24,7 +26,7 @@ public final class CustomTab {
         int head=s.tabHeader&&access.companion$header()!=null?29:0,foot=s.tabFooter&&access.companion$footer()!=null?26:0;
         var l=PlayUiGeometry.tab(g.guiWidth(),g.guiHeight(),players.size(),58+head,28+foot);
         UiTheme.panel(g,l.x(),l.y(),l.width(),l.height(),(float)s.tabOpacity);
-        UiTheme.title(g,mc.font,"MINERITE / JOUEURS",l.x()+14,l.y()+12,.9f,UiTheme.TEXT);
+        UiTheme.title(g,mc.font,"Joueurs",l.x()+14,l.y()+12,.9f,UiTheme.TEXT);
 
         UiTheme.title(g,mc.font,players.size()+" joueurs",l.x()+14,l.y()+30,.7f,UiTheme.MUTED);
         if(head>0)serverText(g,access.companion$header(),l.x()+14,l.y()+45,l.width()-28,25);
@@ -37,9 +39,9 @@ public final class CustomTab {
     }
     public static void row(GuiGraphicsExtractor g,Entry e,int x,int y,int width,boolean hovered,Objective objective){
         var mc=Minecraft.getInstance();var s=PlayUiSettings.get();
-        UiTheme.rounded(g,x,y,width,23,UiTheme.alpha(hovered?0xFF353535:0xFF222222,(float)s.tabOpacity));
+        UiTheme.rounded(g,x,y,width,23,UiTheme.alpha(hovered?ClientSkin.RAISED:ClientSkin.PANEL,(float)s.tabOpacity));
         if(e.player()!=null)PlayerFaceExtractor.extractRenderState(g,e.player().getSkin(),x+5,y+4,15);
-        else {UiTheme.rounded(g,x+5,y+4,15,15,0xFF393939);UiTheme.title(g,mc.font,"?",x+10,y+8,.7f,UiTheme.MUTED);}
+        else {UiTheme.rounded(g,x+5,y+4,15,15,ClientSkin.RAISED);UiTheme.title(g,mc.font,"?",x+10,y+8,.7f,UiTheme.MUTED);}
         String ping=e.player()==null?"Hors ligne":s.tabPing?(e.player().getLatency()<0?"·":e.player().getLatency()+" ms"):"";
         int reserve=Math.max(22,(int)(mc.font.width(ping)*.55)+8),nameWidth=width-34-reserve;
         g.enableScissor(x+27,y+1,x+28+nameWidth,y+22);

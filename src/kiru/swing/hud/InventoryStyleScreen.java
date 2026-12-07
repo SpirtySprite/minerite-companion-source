@@ -1,7 +1,7 @@
 package kiru.swing.hud;
 
 public final class InventoryStyleScreen extends SettingsScreen {
-    public InventoryStyleScreen(){super("Inventaire","Votre équipement, la fabrication et vos objets dans le style du Companion");}
+    public InventoryStyleScreen(){super("Inventaire","Votre équipement, la fabrication et vos objets avec le thème de l’interface");}
     private PlayUiSettings s(){return PlayUiSettings.get();}
     @Override protected void describe(){
         group("Apparence");
