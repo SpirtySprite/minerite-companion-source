@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.46",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Fiches de la boutique",
+      "summary": "Consultez un article depuis la grille et retrouvez votre rangée en revenant.",
+      "sections": [
+        {
+          "title": "Boutique",
+          "items": [
+            "Cliquez sur le nom de l’article sélectionné ou appuyez sur Espace pour lire son nom, sa quantité et sa description complète.",
+            "Utilisez les flèches pour lire le texte du serveur et Échap pour revenir aux articles. Le bouton d’achat conserve le prix et la devise annoncés."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.45",
       "github": false,
       "date": "2026-12-11",

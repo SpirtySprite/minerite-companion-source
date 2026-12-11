@@ -144,6 +144,7 @@ public final class RpgMenuSmoke {
                 }
                 if(age==94){
                     var preview=(ServerPreview)mc.gui.screen();
+                    if(!preview.reviewShopProduct(api,mc)){age--;return;}
                     preview.checkShopEnd();preview.requireShopSlot(44);
                     capture(api,"shop-search-return");
                     preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_HOME);
@@ -1058,6 +1059,7 @@ public final class RpgMenuSmoke {
         private final ServerMenuView view;
         private ChestMenu fixture;
         private int clicked=-1;
+        private int shopReview,shopActivations;
         private AuctionBrowser cachedAuction;
         private int listingReview;
         private int workshopReview,reviewWidth,reviewHeight;
@@ -1306,11 +1308,64 @@ public final class RpgMenuSmoke {
                 mc.player.containerMenu=fixture;
                 slot.set(new ItemStack(Items.STONE));
                 shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+                view.releaseKey(InputConstants.KEY_RETURN);
                 if(clicked!=-1)throw new AssertionError("Enter used a replaced shop listing");
                 slot.set(expected);
                 shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+                view.releaseKey(InputConstants.KEY_RETURN);
                 if(clicked!=index)throw new AssertionError("Enter missed the selected listing");
             }finally{slot.set(expected);mc.player.containerMenu=previous;}
+        }
+        private boolean reviewShopProduct(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            var read=ServerMenuView.class.getDeclaredMethod("productKey",int.class);read.setAccessible(true);
+            var reading=ServerMenuView.class.getDeclaredField("readingProduct");reading.setAccessible(true);
+            switch(shopReview++){
+                case 0 -> {
+                    checkShopEnd();requireShopSlot(44);
+                    var l=MenuRules.fit(width,height,MenuRules.Kind.SHOP);
+                    clickAt(l.x()+l.rail()+35,l.y()+l.height()-62);
+                    if(!reading.getBoolean(view))throw new AssertionError("Selected product has no readable detail target");
+                    reviewWidth=mc.getWindow().getWidth();reviewHeight=mc.getWindow().getHeight();
+                    mc.getWindow().setWindowed(1024,768);mc.resizeGui();
+                }
+                case 5 -> {
+                    var action=ServerMenuView.class.getDeclaredMethod("productAction");action.setAccessible(true);
+                    if(!"Acheter · 640 jetons".equals(action.invoke(view)))throw new AssertionError("Shop price taken from the product name");
+                    capture(api,"shop-product-compact");
+                    read.invoke(view,InputConstants.KEY_END);
+                }
+                case 9 -> {
+                    var scroll=ServerMenuView.class.getDeclaredField("detailScroll");scroll.setAccessible(true);
+                    if(scroll.getInt(view)<=0||scroll.getInt(view)==Integer.MAX_VALUE)throw new AssertionError("Long server text could not be scrolled to its last line");
+                    var prev=mc.player.containerMenu;var slot=fixture.getSlot(44);var original=slot.getItem();
+                    try{
+                        mc.player.containerMenu=fixture;
+                        int before=shopActivations;
+                        slot.set(original.copyWithCount(1));
+                        read.invoke(view,InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(shopActivations!=before)throw new AssertionError("Previous quantity activated from product sheet");
+                        slot.set(original);
+                        read.invoke(view,InputConstants.KEY_RETURN);read.invoke(view,InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=44||shopActivations!=before+1)throw new AssertionError("Product action missed or repeated the original server slot");
+                    }finally{slot.set(original);mc.player.containerMenu=prev;}
+                    read.invoke(view,InputConstants.KEY_ESCAPE);
+                }
+                case 14 -> {
+                    checkShopEnd();requireShopSlot(44);
+                    shopKey(InputConstants.KEY_SPACE);view.releaseKey(InputConstants.KEY_SPACE);
+                    if(!reading.getBoolean(view))throw new AssertionError("Keyboard inspection missed the last product");
+                    mc.getWindow().setWindowed(reviewWidth,reviewHeight);mc.resizeGui();
+                }
+                case 19 -> {
+                    clickAt((width+Math.min(375,width-16))/2-45,(height-Math.min(228,height-16))/2+18);
+                    if(reading.getBoolean(view))throw new AssertionError("Shop back button left the sheet open");
+                }
+                case 23 -> {
+                    System.out.println("SHOP_PRODUCT_SHEET_PASSED full server text, quantity change, held purchase key, original server slot and last row after resize");
+                    return true;
+                }
+            }
+            return false;
         }
         private void verifyEntry(int slotIndex)throws Exception{
             clickEntry(slotIndex);
@@ -1339,6 +1394,10 @@ public final class RpgMenuSmoke {
                     var stack=products.get(i%products.size()).copy();stack.setCount(1+i/products.size());
                     menu.slots.get(9+i).set(stack);
                 }
+                menu.getSlot(44).set(item(Items.AMETHYST_BLOCK,"Prisme d’améthyste de la galerie des cristaux anciens",0xd9c4ff,
+                    "Prix de vente : 640 jetons","", "Une pierre taillée dans les galeries profondes.",
+                    "Sa surface reflète les veines de cristal voisines.","", "Collection : Cristaux anciens","Origine : Galerie inférieure",
+                    "Rareté : Épique","Usage : Décoration","Échangeable","Stock renouvelé chaque semaine."));
             }
             if(kind==MenuRules.Kind.AUCTIONS){
                 var listings=List.of(item(Items.NETHERITE_INGOT,"Lingot · LÉGENDAIRE",0xFFD065,"» Prix : 499 000 $","» Vendeur : Nacre","» Expire dans : 1j 18h"),
@@ -1392,7 +1451,7 @@ public final class RpgMenuSmoke {
                 }
                 menu.getSlot(53).set(item(Items.BARRIER,"Retour",0xe4ddff));
             }
-            fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->clicked=index,()->{});
+            fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->{clicked=index;if(kind==MenuRules.Kind.SHOP)shopActivations++;},()->{});
             var field=ServerMenuView.class.getDeclaredField("kind");field.setAccessible(true);field.set(view,kind);
             view.search.visible=true;view.search.active=true;
             if(kind==MenuRules.Kind.SHOP){var selection=ServerMenuView.class.getDeclaredField("selected");selection.setAccessible(true);selection.set(view,12);}
