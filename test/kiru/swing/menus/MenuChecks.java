@@ -175,7 +175,10 @@ public final class MenuChecks {
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
             require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:60),"Unusable card geometry");
-            if(kind==Kind.AUCTIONS)require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
+            if(kind==Kind.AUCTIONS){
+                require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
+                require(l.detail()==0||l.bodyWidth()>=270,"Auction sidebar crowds the listing and inspect button");
+            }
             int right=l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+l.cardWidth();
             int bottom=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight();
             require(right<=l.bodyX()+l.bodyWidth()&&bottom<=l.y()+l.height()-33,"Cards overlap footer or inspector");

@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.43",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Fiches de l’hôtel des ventes",
+      "summary": "Consultez une annonce depuis la liste et retrouvez votre place en revenant.",
+      "sections": [
+        {
+          "title": "Enchères",
+          "items": [
+            "La loupe présente le prix annoncé, le vendeur, la quantité, la durée restante et le texte du serveur.",
+            "Parcourez les annonces avec les flèches. Entrée ou Espace ouvre la fiche et Échap ramène à la liste.",
+            "Effacer une recherche restaure la sélection et la position précédentes."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.42",
       "github": false,
       "date": "2026-12-11",

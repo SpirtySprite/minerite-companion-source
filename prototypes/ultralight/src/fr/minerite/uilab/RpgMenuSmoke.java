@@ -403,8 +403,9 @@ public final class RpgMenuSmoke {
                         }
                         if(age==431+types.size()*6)((ServerPreview)mc.gui.screen()).loadAuctionPage(mc);
                         if(age==434+types.size()*6){
-                            capture(api,"auction-listings");
-                            ((ServerPreview)mc.gui.screen()).view.search.setValue("Cristal");
+                            var auction=(ServerPreview)mc.gui.screen();
+                            if(!auction.reviewListing(api,mc)){age--;return;}
+                            auction.view.search.setValue("Cristal");
                         }
                         if(age==437+types.size()*6){
                             var auction=(ServerPreview)mc.gui.screen();
@@ -961,6 +962,81 @@ public final class RpgMenuSmoke {
         private ChestMenu fixture;
         private int clicked=-1;
         private AuctionBrowser cachedAuction;
+        private int listingReview;
+        private boolean reviewListing(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(listingReview++){
+                case 0 -> {capture(api,"auction-listings");listingKey(InputConstants.KEY_END);}
+                case 5 -> {
+                    checkSelectedSlot(1020);
+                    var l=MenuRules.fit(width,height,MenuRules.Kind.AUCTIONS);
+                    clickAt(l.bodyX()+l.cardWidth()-13,l.bodyY()+l.rows()*(l.cardHeight()+7)-8-l.cardHeight()/2);
+                }
+                case 10 -> {
+                    if(!ItemStack.matches((ItemStack)sheetValue("stack"),pickaxe)||!(boolean)sheetValue("expanded"))throw new AssertionError("Pickaxe inspection lost its original text");
+                    mc.options.guiScale().set(3);mc.resizeGui();
+                }
+                case 15 -> {
+                    capture(api,"auction-sheet-compact");
+                    clickAt((width+Math.min(428,width-16))/2-55,(height-Math.min(264,height-16))/2+22);
+                }
+                case 20 -> {
+                    checkSelectedSlot(1020);
+                    var motion=catalogueScroll().motion;
+                    if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Leaving resized sheet lost the last listing");
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                    listingKey(InputConstants.KEY_UP);listingKey(InputConstants.KEY_UP);
+                }
+                case 25 -> {checkSelectedSlot(1018);listingKey(InputConstants.KEY_SPACE);}
+                case 30 -> {
+                    if((boolean)sheetValue("expanded"))throw new AssertionError("Structured price and seller shown twice");
+                    capture(api,"auction-sheet");
+                    clickAt((width-Math.min(428,width-16))/2+54,(height+177)/2-20);
+                }
+                case 33 -> {
+                    if(!(boolean)sheetValue("expanded"))throw new AssertionError("Original server description is inaccessible");
+                    clickAt((width+Math.min(428,width-16))/2-55,(height-Math.min(264,height-16))/2+22);
+                    view.search.setValue("Silex");
+                }
+                case 35 -> {checkSelectedSlot(1011);view.search.setValue("");}
+                case 40 -> {
+                    checkSelectedSlot(1018);
+                    if(clicked!=-1)throw new AssertionError("Inspecting listings activated server slot "+clicked);
+                    listingKey(InputConstants.KEY_SPACE);
+                }
+                case 45 -> {
+                    var slot=fixture.getSlot(18);var original=slot.getItem();
+                    slot.set(new ItemStack(Items.STONE));
+                    try{useListingButton(mc);}finally{slot.set(original);}
+                    if(clicked!=-1)throw new AssertionError("Changed listing dispatched a server action");
+                }
+                case 50 -> listingKey(InputConstants.KEY_SPACE);
+                case 55 -> {
+                    useListingButton(mc);
+                    if(clicked!=18)throw new AssertionError("Explicit open failed to use original server slot 18, got "+clicked);
+                    listingKey(InputConstants.KEY_HOME);
+                    System.out.println("AUCTION_SHEET_PASSED row magnifier, keyboard inspection, GUI scale, list return, changed listing rejected and original server action retained");
+                    return true;
+                }
+            }
+            return false;
+        }
+        private Object sheetValue(String name)throws Exception{
+            var field=ServerMenuView.class.getDeclaredField("inspectedListing");field.setAccessible(true);
+            Object sheet=field.get(view);
+            if(sheet==null)throw new AssertionError("Listing sheet missing");
+            var value=sheet.getClass().getDeclaredField(name);value.setAccessible(true);return value.get(sheet);
+        }
+        private void useListingButton(net.minecraft.client.Minecraft mc)throws Exception{
+            var previous=mc.player.containerMenu;
+            try{
+                mc.player.containerMenu=fixture;
+                clickAt((width+Math.min(428,width-16))/2-78,(height+177)/2-20);
+            }finally{mc.player.containerMenu=previous;}
+        }
+        private void listingKey(int key)throws Exception{
+            var method=ServerMenuView.class.getDeclaredMethod("auctionKey",int.class);method.setAccessible(true);
+            if(!(boolean)method.invoke(view,key))throw new AssertionError("Auction keyboard input ignored");
+        }
         private void loadAuctionPage(net.minecraft.client.Minecraft mc)throws Exception{
             var previous=mc.player.containerMenu;
             try{

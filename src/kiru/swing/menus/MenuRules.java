@@ -163,6 +163,9 @@ public final class MenuRules {
         int rail=worldRail?Math.clamp((w-480)/2,101,124):market&&kind!=Kind.ORES&&w>=470&&h>=270?w/4:0;
         if(kind==Kind.AUCTIONS&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
         int body=w-32-rail-(detail>0?detail+14:0);
+        if(kind==Kind.AUCTIONS&&detail>0&&body<270){
+            body+=detail+14;detail=0;
+        }
         int columns=switch(kind){
             case UPGRADES -> body>=405?3:body>=266?2:1;
             case BALTOP, PRESTIGE, AUCTIONS -> 1;
