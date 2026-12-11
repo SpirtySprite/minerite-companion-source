@@ -239,6 +239,32 @@ public final class RpgMenuSmoke {
                     System.out.println("RPG_HUD_REDESIGN_PASSED compact web/native idle, native/web drop expansion, and 24-day calendar fixture");
                     kiru.swing.modules.ModuleWorkbench.open("auto",new kiru.swing.modules.HubScreen());
                 }
+                if(age==258){
+                    inspectorCheck("current.module.id==='auto'&&document.querySelectorAll('.vector-essentials .setting-row').length>0");
+                    inspector("document.querySelector('[data-vector-sections]').click()");
+                }
+                if(age==264){
+                    inspectorCheck("document.querySelectorAll('[data-vector-pick-kind=section]').length===current.sections.length");
+                    capture(api,"inspector-rubriques");
+                    inspector("document.querySelectorAll('[data-vector-pick-kind=section]')[current.sections.length-1].click()");
+                }
+                if(age==270){
+                    inspectorCheck("vectorSettingsView.mode==='all'&&document.querySelector('details:last-of-type').open");
+                    inspector("var pane=document.getElementById('vector-module-fields');pane.scrollTop=pane.scrollHeight;var savedTop=pane.scrollTop,savedGroups=Array.from(pane.querySelectorAll('details[open]')).map(n=>n.dataset.section).join();");
+                    inspectorCheck("savedTop>0");
+                    inspector("function typeQuery(q){var input=document.getElementById('settings-search');input.focus({preventScroll:true});input.value=q;input.dispatchEvent(new Event('input',{bubbles:true}));} typeQuery('horizontale direction')");
+                    inspectorCheck("!!document.querySelector('details:not([hidden]) .setting-row:not([hidden])')");
+                }
+                if(age==274){
+                    capture(api,"inspector-search");
+                    inspector("typeQuery('missing_zzqq');");
+                    inspectorCheck("!document.querySelector('.settings-empty').hidden");
+                    inspector("document.querySelector('[data-vector-clear]').click()");
+                    inspectorCheck("Math.abs(pane.scrollTop-savedTop)<2&&Array.from(pane.querySelectorAll('details[open]')).map(n=>n.dataset.section).join()===savedGroups");
+                    inspector("document.querySelector('[data-vector-mode=essential]').click();document.querySelector('[data-vector-mode=all]').click()");
+                    inspectorCheck("Math.abs(document.getElementById('vector-module-fields').scrollTop-savedTop)<2");
+                    System.out.println("MODULE_SEARCH_RETURN_PASSED section jump, multi-word search, empty search and restored groups and depth");
+                }
                 if(age==278){capture(api,"module-inspector");mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUTOSELL));}
                 if(age==288){capture(api,"autosell");((ServerPreview)mc.gui.screen()).verifyEntry(9);mc.gui.setScreen(new ServerPreview(MenuRules.Kind.PRESTIGE));}
                 if(age==298){capture(api,"prestige");((ServerPreview)mc.gui.screen()).verifyEntry(9);mc.gui.setScreen(new ServerPreview(MenuRules.Kind.ORES));}
@@ -586,6 +612,37 @@ public final class RpgMenuSmoke {
                         if(age==725+types.size()*6){
                             if(mc.player.getInventory().countItem(Items.LAPIS_BLOCK)<initialLapisBlocks+2)throw new AssertionError("Batch craft failed to deliver two server results");
                             System.out.println("CRAFTING_CATALOGUE_PASSED live server book, search and scale restoration, last row across refresh, server placement and batch transfer");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                            var auction=new ServerPreview(MenuRules.Kind.MY_AUCTIONS);
+                            for(int slot=15;slot<45;slot++)auction.fixture.getSlot(slot).set(auction.fixture.getSlot(9+slot%6).getItem().copyWithCount(slot));
+                            mc.gui.setScreen(auction);
+                        }
+                        if(age==733+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            var layout=MenuRules.fit(auction.width,auction.height,MenuRules.Kind.MY_AUCTIONS);
+                            if(layout.columns()<4)throw new AssertionError("Personal auction grid too narrow "+layout);
+                            auction.scrollCatalogueToEnd();
+                        }
+                        if(age==740+types.size()*6)((ServerPreview)mc.gui.screen()).view.search.setValue("diamant");
+                        if(age==745+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            if(auction.catalogueScroll().motion.position()>1)throw new AssertionError("Personal auction search did not start at the top");
+                            auction.view.search.setValue("");
+                        }
+                        if(age==750+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            var scroll=auction.catalogueScroll().motion;
+                            if(scroll.max()<=0||Math.abs(scroll.position()-scroll.max())>1)throw new AssertionError("Personal auctions lost the last row");
+                            auction.verifyEntry(44);
+                            capture(api,"my-auctions-grid");
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==756+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            var scroll=auction.catalogueScroll().motion;
+                            if(scroll.max()<=0||Math.abs(scroll.position()-scroll.max())>1)throw new AssertionError("Personal auctions lost the last row on resize");
+                            capture(api,"my-auctions-grid-compact");
+                            System.out.println("PERSONAL_AUCTION_GRID_PASSED density, last row after search and resize, live slot action");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -598,6 +655,13 @@ public final class RpgMenuSmoke {
                 }
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
+    }
+    private static String inspector(String script)throws Exception{
+        var field=kiru.swing.web.WebUi.class.getDeclaredField("view");field.setAccessible(true);
+        return ((kiru.swing.web.UltralightView)field.get(null)).evaluate(script);
+    }
+    private static void inspectorCheck(String expression)throws Exception{
+        if(!"true".equals(inspector(expression)))throw new AssertionError("Module inspector: "+expression);
     }
     private static Object craftField(KiruCraftingScreen table,String name)throws Exception{
         var field=KiruCraftingScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(table);

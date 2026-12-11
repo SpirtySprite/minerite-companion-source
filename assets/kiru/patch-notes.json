@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.38",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Rubriques et annonces personnelles",
+      "summary": "Retrouvez votre place après une recherche dans les réglages et dans vos enchères.",
+      "sections": [
+        {
+          "title": "Navigation",
+          "items": [
+            "Les réglages des modules proposent un accès direct à chaque rubrique et une recherche par mots.",
+            "Mes enchères affiche des annonces plus compactes avec leur quantité et leur prix."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.37",
       "github": false,
       "date": "2026-12-11",

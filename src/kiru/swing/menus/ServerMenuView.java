@@ -50,6 +50,7 @@ public final class ServerMenuView {
     private static final List<MenuRules.Kind> DESTINATIONS=List.of(MenuRules.Kind.SERVERS,MenuRules.Kind.SHOP,
         MenuRules.Kind.AUCTIONS,MenuRules.Kind.UPGRADES,MenuRules.Kind.ORES,MenuRules.Kind.BALTOP,MenuRules.Kind.ENDER_CHEST);
     private kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();
+    private MenuRules.Layout previousGrid;
     private int page,selected=-1,detailScroll,mouseButton,modifiers;
     private String lastQuery="";
     private String oreCategory="";
@@ -71,6 +72,7 @@ public final class ServerMenuView {
     private boolean firstShopPage=true;
     private record ShopPlace(kiru.swing.ui.ListScroll.Position scroll,int slot,ItemStack selection){}
     private ShopPlace beforeSearch;
+    private kiru.swing.ui.ListScroll.Position listingsBeforeSearch;
     private List<Slot> shopProducts=List.of();
     private static String shopGroup(ItemStack stack){
         if(stack.isDamageableItem())return "Outils";
@@ -109,6 +111,7 @@ public final class ServerMenuView {
             auctionBrowser=AuctionBrowser.attach(menu,title,kind,click);
             selected=auctionBrowser.selected();detailScroll=auctionBrowser.detailScroll();
             search.setValue(auctionBrowser.query());search.setFocused(auctionBrowser.focused());page=auctionBrowser.localPage();lastQuery=MenuRules.normalize(search.getValue());listScroll=auctionBrowser.scroll();
+            listingsBeforeSearch=auctionBrowser.searchOrigin();
         }
         boolean active=choosing||(kind!=null&&ServerMenus.settings().enabled(kind))||ServerMenus.loading(menu.containerId);
         search.visible=active&&!choosing&&kind!=null&&!kind.transaction()&&(navigating||kind!=MenuRules.Kind.SHOP||shopSearch);search.active=search.visible;
@@ -274,12 +277,18 @@ public final class ServerMenuView {
         if(!categories.isEmpty())categoryTabs(g,categories,all,mx,my);
         String query=MenuRules.normalize(search.getValue());
         ShopPlace returning=null;
+        kiru.swing.ui.ListScroll.Position restoreScroll=null;
         if(!lastQuery.equals(query)){
             if(kind==MenuRules.Kind.PRESTIGE)prestigePage=-1;
             if(shop){
                 if(lastQuery.isEmpty())beforeSearch=new ShopPlace(listScroll.position(),shopSlot,shopSelection);
                 if(query.isEmpty()){returning=beforeSearch;beforeSearch=null;}
                 firstShopPage=returning==null;
+                if(returning!=null)restoreScroll=returning.scroll();
+            }else if(kind.auction()){
+                if(lastQuery.isEmpty())listingsBeforeSearch=listScroll.position();
+                if(query.isEmpty()){restoreScroll=listingsBeforeSearch;listingsBeforeSearch=null;}
+                if(auctionBrowser!=null)auctionBrowser.searchOrigin(listingsBeforeSearch);
             }
             page=0;lastQuery=query;listScroll.reset();
         }
@@ -322,7 +331,7 @@ public final class ServerMenuView {
             prestigePage=page;
             prestigeSheet.select(prestigeSlot==null?-1:prestigeSlot.index);
             if(prestigeSlot!=null)prestige(g,prestigeSlot,l,mx,my);
-        }else renderGrid(g,groups,returning,viewport,mx,my);
+        }else renderGrid(g,groups,restoreScroll,viewport,mx,my);
         if(groups.isEmpty()){
             if((kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE)&&!query.isEmpty()){
                 libraryLabel(g,kind==MenuRules.Kind.PRESTIGE?"Aucun palier trouvé":"Aucun minerai trouvé",l.bodyX()+6,l.bodyY()+2,l.bodyWidth()-12,1f,UiTheme.MUTED);
@@ -407,11 +416,15 @@ public final class ServerMenuView {
         kiru.swing.i18n.FrenchUI.draw(g,mc.font,(page+1)+" / "+pages,x+w-85,y+h-20,UiTheme.MUTED,false);
         button(g,x+w-40,y+h-26,24,20,"›",()->{listScroll.pageButton();page++;},mx,my);
     }
-    private void renderGrid(GuiGraphicsExtractor g,List<List<Slot>> groups,ShopPlace returning,int viewport,int mx,int my){
+    private void renderGrid(GuiGraphicsExtractor g,List<List<Slot>> groups,kiru.swing.ui.ListScroll.Position restoreScroll,int viewport,int mx,int my){
         var l=layout;
+        if(restoreScroll==null&&previousGrid!=null&&(previousGrid.columns()!=l.columns()
+            ||previousGrid.rows()!=l.rows()||previousGrid.cardHeight()!=l.cardHeight()))
+            restoreScroll=listScroll.position();
+        previousGrid=l;
         int offset=listScroll.prepare(page,groups.size(),l.columns(),l.cardHeight()+7,viewport);
-        if(returning!=null){
-            page=listScroll.restore(returning.scroll());offset=(int)Math.round(listScroll.motion.position());
+        if(restoreScroll!=null){
+            page=listScroll.restore(restoreScroll);offset=(int)Math.round(listScroll.motion.position());
         }
         int first=Math.max(0,offset/(l.cardHeight()+7))*l.columns();var visible=groups.subList(Math.min(first,groups.size()),Math.min(groups.size(),first+(l.rows()+2)*l.columns()));
         int hitsStart=hits.size(),safeMy=my>=l.bodyY()&&my<l.bodyY()+viewport?my:Integer.MIN_VALUE;
@@ -992,22 +1005,14 @@ public final class ServerMenuView {
         var terms=auctionTerms(stack);
         libraryTile(g,x,y,w,h,false,over);
         String price=terms.price().isEmpty()?"Prix —":terms.price();
-        if(h<52){
-            int mid=y+h/2;
-            boolean showTime=h>=40&&!terms.remaining().isEmpty();
-            item(g,stack,x+7,mid-9,1.12f);
-            styled(g,stack.getHoverName(),x+32,mid-(showTime?16:11),w-40,1f);
-            if(showTime)small(g,"Expire dans "+terms.remaining(),x+32,mid-4,w-40);
-            libraryLabel(g,"× "+stack.getCount()+"  ·  "+price,x+32,mid+(showTime?8:2),w-40,.92f,UiTheme.TEXT);
-        }else{
-            item(g,stack,x+9,y+7,1.3f);
-            styled(g,stack.getHoverName(),x+37,y+7,w-45,1f);
-            if(!terms.remaining().isEmpty())small(g,"Expire dans "+terms.remaining(),x+37,y+19,w-45);
-            int foot=y+h-19;
-            g.fill(x+8,foot-4,x+w-8,foot-3,UiOptions.current.line());
-            libraryLabel(g,"× "+stack.getCount(),x+9,foot+1,36,.9f,UiTheme.MUTED);
-            libraryLabel(g,price,x+49,foot+1,w-57,.95f,UiTheme.TEXT);
-        }
+        int mid=y+h/2;
+        boolean showTime=h>=34&&!terms.remaining().isEmpty();
+        item(g,stack,x+6,mid-10,1f);
+        libraryLabel(g,"×"+stack.getCount(),x+4,mid+7,27,.76f,UiTheme.MUTED);
+        int textX=x+32,textWidth=w-38;
+        styled(g,stack.getHoverName(),textX,mid-(showTime?16:10),textWidth,.94f);
+        libraryLabel(g,price,textX,mid+(showTime?-3:3),textWidth,.93f,UiTheme.TEXT);
+        if(showTime)small(g,"Expire · "+terms.remaining(),textX,mid+7,textWidth);
         hits.add(new Hit(x,y,w,h,()->activate(slot),slot));hover(g,slot,over,mx,my);
     }
     private static int auctionPriceWidth(int w){return Math.max(70,w/4);}

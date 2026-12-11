@@ -100,6 +100,17 @@ function settingRows(model){return '<div class="settings-list">'+(model.rows||[]
     else control='<span class="value vector-information">'+esc(r.value)+'</span>';
     return '<div class="setting-row vector-setting-row" data-setting-row="'+id+'" data-type="'+esc(r.type)+'"><div class="copy"><h3>'+esc(r.label)+'</h3>'+(r.help?'<p>'+esc(r.help)+'</p>':'')+'</div><div class="vector-setting-control">'+control+'</div></div>';
 }).join('')+'</div>';}
+function vectorProjection(model,query){
+    return model.module.view!=='appearance'&&model.module.view!=='hud'&&vectorSettingsView.mode==='essential'&&!searchable(query)?'essential':'sections';
+}
+function vectorBookmark(fields){
+    return {top:fields.scrollTop,open:Array.from(fields.querySelectorAll('details[open]')).map(function(group){return group.dataset.section;})};
+}
+function vectorRestore(fields,bookmark){
+    if(!bookmark)return;
+    fields.querySelectorAll('details').forEach(function(group){group.open=bookmark.open.indexOf(group.dataset.section)!==-1;});
+    fields.scrollTop=bookmark.top;
+}
 function vectorModuleFields(model,searching){
     var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
     if(view==='options'&&vectorSettingsView.mode==='essential'&&!searching){
@@ -110,7 +121,7 @@ function vectorModuleFields(model,searching){
 }
 function moduleEditor(model){
     var m=model.module,view=m.view||'options',key=m.id+'|'+view;
-    if(vectorSettingsView.key!==key){vectorSettingsView={key:key,mode:'essential',section:model.section};}
+    if(vectorSettingsView.key!==key){vectorSettingsView={key:key,mode:'essential',section:model.section,places:{},beforeSearch:null};}
     else if(model.section!==vectorSettingsView.section){vectorSettingsView.section=model.section;vectorSettingsView.mode='all';}
     var tabs=[{id:'options',label:'Réglages',enabled:m.options!==false},{id:'appearance',label:'Apparence',enabled:m.canCustomize},{id:'hud',label:'HUD',enabled:m.hasHud}].filter(function(a){return a.enabled});
     return '<div class="vector-shell vector-module-simple inspector-window"><aside class="inspector-rail">'+libraryWordmark(model)+
@@ -121,29 +132,103 @@ function moduleEditor(model){
         '<header class="inspector-head"><h2>'+esc((tabs.find(function(a){return a.id===view})||tabs[0]||{}).label||'Réglages')+'</h2>'+
         '<button data-action="module:favourite" aria-label="Favori" aria-pressed="'+!!m.favourite+'">'+(m.favourite?'★':'☆')+'</button>'+
         '<button data-action="module:toggle" role="switch" aria-checked="'+!!m.enabled+'"'+(m.allowed===false?' disabled':'')+'>'+(m.enabled?'Activé':'Désactivé')+'</button></header>'+
-        '<div class="vector-body"><main class="vector-main"><div class="vector-module-intro">'+(view==='options'?'<div class="vector-mode-tabs" role="group" aria-label="Niveau de réglage"><button data-vector-mode="essential" aria-pressed="'+(vectorSettingsView.mode==='essential')+'">Essentiel</button><button data-vector-mode="all" aria-pressed="'+(vectorSettingsView.mode==='all')+'">Tous les réglages</button></div>':'')+settingsSearch()+'</div><div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorSettingsView.mode+'|'+!!settingsQuery+'">'+vectorModuleFields(model,!!settingsQuery)+'</div></main></div>'+
+        '<div class="vector-body"><main class="vector-main"><div class="vector-module-intro">'+(view==='options'?'<div class="vector-mode-tabs" role="group" aria-label="Niveau de réglage"><button data-vector-mode="essential" aria-pressed="'+(vectorSettingsView.mode==='essential')+'">Essentiel</button><button data-vector-mode="all" aria-pressed="'+(vectorSettingsView.mode==='all')+'">Tous les réglages</button></div>':'')+settingsSearch()+
+        ((model.sections||[]).length>1?'<button class="vector-section-jump" data-vector-sections>Rubriques ⌄</button>':'')+'</div>'+
+        '<div class="vector-search-feedback" hidden><span role="status" aria-live="polite"></span><button data-vector-clear>Effacer</button></div><div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorProjection(model,settingsQuery)+'">'+vectorModuleFields(model,!!searchable(settingsQuery))+'</div></main></div>'+
         '<footer class="vector-foot">'+button({id:'module:catalog',label:'‹ '+(m.returnLabel||'Modules')},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span>'+button({id:'back',label:view==='options'?'Terminé':'Retour'},'primary')+'</footer></div>';
 }
 var vectorLegacyFilterSettings=filterSettings;
 filterSettings=function(query){
     if(!current||!current.module||!document.querySelector('.vector-module-simple'))return vectorLegacyFilterSettings(query);
     var fields=document.getElementById('vector-module-fields');if(!fields)return;
-    var normalized=searchable(query),source=vectorSettingsView.mode+'|'+!!normalized;
-    if(fields.getAttribute('data-vector-source')!==source){fields.innerHTML=vectorModuleFields(current,!!normalized);fields.setAttribute('data-vector-source',source);}
-    var shown=0;fields.querySelectorAll('.settings-section').forEach(function(section){
-        var count=0;if(normalized&&!section.hasAttribute('data-vector-before-search'))section.setAttribute('data-vector-before-search',section.open?'open':'closed');
-        section.querySelectorAll('.setting-row').forEach(function(row){var match=!normalized||searchable(row.textContent).indexOf(normalized)!==-1;row.hidden=!match;if(match)count++;});
-        section.hidden=!count;if(normalized&&count)section.open=true;
-        if(!normalized&&section.hasAttribute('data-vector-before-search')){section.open=section.getAttribute('data-vector-before-search')==='open';section.removeAttribute('data-vector-before-search');}shown+=count;
-    });var empty=fields.querySelector('.settings-empty');if(empty)empty.hidden=shown>0;
+    var normalized=searchable(query),source=vectorProjection(current,query);
+    if(normalized&&!vectorSettingsView.beforeSearch)vectorSettingsView.beforeSearch=vectorBookmark(fields);
+    if(fields.dataset.vectorSource!==source){
+        fields.innerHTML=vectorModuleFields(current,!!normalized);
+        fields.dataset.vectorSource=source;
+    }
+    var words=normalized.split(/\s+/),shown=0;
+    fields.querySelectorAll('.settings-section').forEach(function(section){
+        var heading=section.querySelector('summary span').textContent,count=0;
+        section.querySelectorAll('.setting-row').forEach(function(row){
+            var field=row.querySelector('input[type=text]');
+            var text=searchable(heading+' '+row.textContent+' '+(field?field.value:''));
+            var match=!normalized||words.every(function(word){return text.indexOf(word)!==-1;});
+            row.hidden=!match;
+            if(match)count++;
+        });
+        section.hidden=!count;
+        if(normalized&&count)section.open=true;
+        shown+=count;
+    });
+    var empty=fields.querySelector('.settings-empty');
+    if(empty)empty.hidden=shown>0;
+    var feedback=document.querySelector('.vector-search-feedback');
+    feedback.hidden=!normalized;
+    if(normalized)feedback.querySelector('span').textContent=shown+' réglage'+(shown===1?'':'s');
+    if(!normalized&&vectorSettingsView.beforeSearch){
+        vectorRestore(fields,vectorSettingsView.beforeSearch);
+        vectorSettingsView.beforeSearch=null;
+    }
 };
 function vectorRerenderSettings(){document.getElementById('root').innerHTML=render(current);filterSettings(settingsQuery);}
+function vectorChangeMode(mode){
+    var fields=document.getElementById('vector-module-fields');
+    vectorSettingsView.places[vectorSettingsView.mode]=vectorSettingsView.beforeSearch||vectorBookmark(fields);
+    vectorSettingsView.beforeSearch=null;
+    vectorSettingsView.mode=mode;
+    settingsQuery='';
+    vectorRerenderSettings();
+    vectorRestore(document.getElementById('vector-module-fields'),vectorSettingsView.places[mode]);
+}
+function vectorJumpSection(id){
+    if(vectorProjection(current,'')==='essential')vectorChangeMode('all');
+    else if(settingsQuery)vectorClearSearch();
+    var fields=document.getElementById('vector-module-fields');
+    var group=Array.from(fields.querySelectorAll('details')).find(function(node){return node.dataset.section===id;});
+    if(!group)return;
+    group.open=true;
+    fields.scrollTop+=group.getBoundingClientRect().top-fields.getBoundingClientRect().top;
+    group.querySelector('summary').focus({preventScroll:true});
+    send(id,'');
+}
+function vectorClearSearch(){
+    var input=document.getElementById('settings-search');
+    settingsQuery=input.value='';
+    filterSettings('');
+    input.focus({preventScroll:true});
+}
 function vectorCloseDialog(){var dialog=document.getElementById('vector-picker-dialog');if(dialog)dialog.remove();if(vectorDialogReturn&&document.contains(vectorDialogReturn))vectorDialogReturn.focus({preventScroll:true});vectorDialogReturn=null;}
 function vectorOpenDialog(kind,row){
     vectorCloseDialog();vectorDialogReturn=document.activeElement;
-    var entries=kind==='module'?(current.module.siblings||[]):(row.choices||[]).map(function(label,index){return {id:String(index),label:label};});
-    var layer=document.createElement('div');layer.id='vector-picker-dialog';layer.className='vector-picker-overlay';
-    layer.innerHTML='<section class="vector-picker" role="dialog" aria-modal="true" aria-labelledby="vector-picker-title"><header><div><small>'+esc(kind==='module'?'VOTRE BIBLIOTHÈQUE':'CHOIX DIRECT')+'</small><h2 id="vector-picker-title">'+esc(kind==='module'?'Changer de module':row.label)+'</h2></div><button data-vector-close aria-label="Fermer">×</button></header><label class="vector-picker-search">'+moduleIcon('zoom')+'<input id="vector-picker-search" placeholder="Rechercher…" aria-label="Rechercher dans les choix"></label><div class="vector-picker-grid">'+entries.map(function(item){var selected=kind==='module'?item.id===current.module.id:Number(item.id)===row.selected;return '<button data-vector-pick="'+esc(item.id)+'" data-vector-pick-kind="'+kind+'"'+(row?' data-vector-row="'+esc(row.id)+'"':'')+' aria-pressed="'+selected+'">'+(kind==='module'?moduleIcon(item.id):'')+'<span>'+esc(item.label)+'</span>'+(selected?'<span class="vector-picked-mark" aria-hidden="true">✓</span>':'')+'</button>';}).join('')+'</div><p class="vector-picker-empty" hidden>Aucun résultat.</p></section>';
+    var sections=kind==='section',modules=kind==='module',entries,title;
+    if(sections){
+        title='Rubriques';
+        entries=current.sections.map(function(group){return {id:group.id,label:group.title,count:group.rows.length};});
+    }else if(modules){
+        title='Changer de module';
+        entries=current.module.siblings||[];
+    }else{
+        title=row.label;
+        entries=row.choices.map(function(label,index){return {id:String(index),label:label};});
+    }
+    var options=entries.map(function(item){
+        var selected=modules?item.id===current.module.id:!sections&&Number(item.id)===row.selected;
+        var attributes='data-vector-pick="'+esc(item.id)+'" data-vector-pick-kind="'+kind+'"';
+        if(row)attributes+=' data-vector-row="'+esc(row.id)+'"';
+        if(!sections)attributes+=' aria-pressed="'+selected+'"';
+        var suffix=selected?'<span class="vector-picked-mark" aria-hidden="true">✓</span>':'';
+        if(sections)suffix='<small>'+item.count+' réglage'+(item.count===1?'':'s')+'</small>';
+        return '<button '+attributes+'>'+(modules?moduleIcon(item.id):'')+'<span>'+esc(item.label)+'</span>'+suffix+'</button>';
+    }).join('');
+    var layer=document.createElement('div');
+    layer.id='vector-picker-dialog';
+    layer.className='vector-picker-overlay';
+    var caption=sections?'':'<small>'+(modules?'VOTRE BIBLIOTHÈQUE':'CHOIX DIRECT')+'</small>';
+    layer.innerHTML='<section class="vector-picker'+(sections?' vector-section-picker':'')+'" role="dialog" aria-modal="true" aria-labelledby="vector-picker-title">'+
+        '<header><div>'+caption+'<h2 id="vector-picker-title">'+esc(title)+'</h2></div><button data-vector-close aria-label="Fermer">×</button></header>'+
+        '<label class="vector-picker-search">'+moduleIcon('zoom')+'<input id="vector-picker-search" placeholder="Rechercher…" aria-label="Rechercher dans les choix"></label>'+
+        '<div class="vector-picker-grid">'+options+'</div><p class="vector-picker-empty" hidden>Aucun résultat.</p></section>';
     document.body.appendChild(layer);document.getElementById('vector-picker-search').focus();
 }
 document.addEventListener('click',function(event){
@@ -152,9 +237,11 @@ document.addEventListener('click',function(event){
     if(!target){var toggleRow=event.target.closest('.vector-setting-row[data-type=toggle]');if(toggleRow){var toggle=toggleRow.querySelector('button[role=switch]');if(toggle&&!toggle.disabled)toggle.click();}}
     if(event.target.id==='vector-picker-dialog'){vectorCloseDialog();return;}if(!target||target.disabled)return;
     if(target.hasAttribute('data-vector-close')){vectorCloseDialog();return;}
+    if(target.hasAttribute('data-vector-clear')){vectorClearSearch();return;}
+    if(target.hasAttribute('data-vector-sections')){vectorOpenDialog('section');return;}
     if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
-    if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
-    if(target.hasAttribute('data-vector-mode')){vectorSettingsView.mode=target.dataset.vectorMode;settingsQuery='';vectorRerenderSettings();revealSection(current);return;}
+    if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();if(kind==='section'){vectorJumpSection(id);return;}send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
+    if(target.hasAttribute('data-vector-mode')){vectorChangeMode(target.dataset.vectorMode);document.querySelector('[data-vector-mode="'+target.dataset.vectorMode+'"]').focus({preventScroll:true});revealSection(current);return;}
     var rows=current&&current.kind==='settings'?vectorRows(current):[],row;
     if(target.hasAttribute('data-vector-choice-open')){row=rows.find(function(r){return r.id===target.dataset.vectorChoiceOpen});if(row&&!row.disabled)vectorOpenDialog('choice',row);return;}
     if(target.hasAttribute('data-vector-choice')){row=rows.find(function(r){return r.id===target.dataset.vectorChoice});if(row&&!row.disabled)send(row.id,target.dataset.option);return;}
@@ -227,7 +314,10 @@ function revealSection(model){
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
     var sectionChanged=same&&activeSection(current)!==activeSection(model);
-    if(current&&!same)vectorCloseDialog();
+    if(current&&!same){
+        vectorCloseDialog();
+        vectorSettingsView.key='';
+    }
     var result=vectorOriginalUpdatePage(model);
     if(sectionChanged)revealSection(model);
     return result;

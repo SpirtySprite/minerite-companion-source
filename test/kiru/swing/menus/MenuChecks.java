@@ -191,7 +191,7 @@ public final class MenuChecks {
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
         require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
-        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==3,"Personal listings should use three columns when names and prices fit");
+        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==4,"Wide personal listings should fit four item tiles");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
         require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
         require(MenuRules.fit(480,300,Kind.ORES,true).capacity()>=12,"Compact ore browser leaves room for another row");
@@ -201,7 +201,8 @@ public final class MenuChecks {
         require(compactAutosell.columns()==1&&compactAutosell.bodyY()>=compactAutosell.y()+115,"Compact autosell filters overlap rules");
         require(wideShop.columns()>=5 && wideShop.capacity()>=30,"The wide shop should show five products across and six rows");
         require(wideShop.columns()*(wideShop.cardWidth()+8)-8<=wideShop.bodyWidth()-6,"Shop scrollbar overlaps products");
-        require(MenuRules.fit(320,240,Kind.MY_AUCTIONS).columns()==1,"Compact personal listings need room for price and quantity");
+        var personal=MenuRules.fit(320,240,Kind.MY_AUCTIONS);
+        require(personal.columns()==2&&personal.cardWidth()>=108,"Compact personal listings need two readable tiles per row");
         var defaults=new Gson().fromJson("{}",ServerMenus.Settings.class);
         require(defaults.sell&&defaults.baltop&&defaults.autosell&&defaults.enderChest&&defaults.prestige&&defaults.crafting,"New layout defaults missing on existing configs");
         require(defaults.enabled&&defaults.servers&&defaults.shop&&defaults.ores&&defaults.upgrades&&defaults.auctions&&defaults.myAuctions&&defaults.bindings.isEmpty(),"Settings migration");

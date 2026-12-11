@@ -27,6 +27,9 @@ public final class AuctionBrowser {
     private int localPage,selected=-1,detailScroll;
     private boolean focused;
     private final kiru.swing.ui.ListScroll scroll=new kiru.swing.ui.ListScroll();
+    private kiru.swing.ui.ListScroll.Position searchOrigin;
+    public kiru.swing.ui.ListScroll.Position searchOrigin(){return searchOrigin;}
+    public void searchOrigin(kiru.swing.ui.ListScroll.Position position){searchOrigin=position;}
     private AuctionBrowser(String context){this.context=context;}
     public static AuctionBrowser attach(ChestMenu menu,String title,MenuRules.Kind kind,ServerMenuView.Click click){
         var mc=Minecraft.getInstance();

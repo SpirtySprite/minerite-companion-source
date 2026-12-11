@@ -166,7 +166,7 @@ public final class MenuRules {
         int columns=switch(kind){
             case UPGRADES -> body>=405?3:body>=266?2:1;
             case BALTOP, PRESTIGE, AUCTIONS -> 1;
-            case MY_AUCTIONS -> Math.max(1,(body+8)/156);
+            case MY_AUCTIONS -> Math.max(1,(body+2)/116);
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
             case ORES -> Math.max(1,(body+2)/103);
@@ -181,7 +181,7 @@ public final class MenuRules {
         int target=switch(kind){
             case SHOP -> 102;
             case AUCTIONS -> 43;
-            case MY_AUCTIONS -> 68;
+            case MY_AUCTIONS -> 53;
             case ORES -> 47;
             case AUTOSELL -> 54;
             case UPGRADES -> 114;
