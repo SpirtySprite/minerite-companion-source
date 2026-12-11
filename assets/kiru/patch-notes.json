@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.27",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Menus de la mine",
+      "summary": "Quatre vues dédiées pour les règles de vente, les paliers, les minerais et les annonces personnelles.",
+      "sections": [
+        {
+          "title": "Navigation et interface",
+          "items": [
+            "État de vente par objet, parcours de prestige, index par monde et étagère des annonces personnelles.",
+            "Inventaire des ateliers, choix directs dans les réglages et placement automatique du HUD autour du viseur et de la barre rapide."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.16",
       "github": false,
       "date": "2026-12-11",

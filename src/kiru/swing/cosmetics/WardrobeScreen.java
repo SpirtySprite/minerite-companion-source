@@ -16,7 +16,8 @@ public final class WardrobeScreen extends SettingsScreen {
         action("Aperçu sur mon joueur","Observer la tenue de face ou de dos",()->"Voir",()->minecraft.gui.setScreen(new WardrobePreviewScreen(this)));
         action("Modèle d’ailes","Parcourir les cinq paires et choisir celle à porter",()->s.currentWing().label,()->initialGroup(1));
         toggle("Afficher les ailes","Porter le modèle sélectionné dans le dos",()->s.nocturne,()->{s.nocturne=!s.nocturne;ModuleSettings.save();});
-        action("Compagnon d’épaule","Choisir le dragon, la méduse ou le fennec",()->LocalCosmetics.label(s.companionStyle),()->{s.nextCompanion();ModuleSettings.save();});
+        choice("Compagnon d’épaule","Choisir un modèle à porter",CosmeticSettings.COMPANIONS.stream().map(LocalCosmetics::label).toList(),
+            ()->CosmeticSettings.COMPANIONS.indexOf(s.companionStyle),i->{s.companionStyle=CosmeticSettings.COMPANIONS.get(i);s.braise=true;ModuleSettings.save();});
         toggle("Afficher le compagnon","Porter le compagnon sélectionné",()->s.braise,()->{s.braise=!s.braise;ModuleSettings.save();});
         slider("Taille","Ajuster l’envergure des ailes et la taille du compagnon",()->s.size,.65,1.25,"×",value->{s.size=value;ModuleSettings.save();});
         group("Ailes");
@@ -31,11 +32,16 @@ public final class WardrobeScreen extends SettingsScreen {
         }
         group("Accessoires");
         action("Aperçu de la tenue","Voir les accessoires équipés sur votre joueur",()->"Voir",()->minecraft.gui.setScreen(new WardrobePreviewScreen(this)));
-        action("Ceinture","Alterner entre l’astrolabe et l’obi aux lanternes",()->LocalCosmetics.label(s.beltStyle),()->{s.nextBelt();ModuleSettings.save();});
+        choice("Ceinture","Choisir un modèle à porter",CosmeticSettings.BELTS.stream().map(LocalCosmetics::label).toList(),
+            ()->CosmeticSettings.BELTS.indexOf(s.beltStyle),i->{s.beltStyle=CosmeticSettings.BELTS.get(i);s.orrery=true;ModuleSettings.save();});
         toggle("Afficher la ceinture","Porter la ceinture sélectionnée à la taille",()->s.orrery,()->{s.orrery=!s.orrery;ModuleSettings.save();});
         for (var slot : CosmeticSettings.Slot.values()) {
-            action(slot.label, "Faire défiler les modèles ou retirer cet accessoire",
-                () -> LocalCosmetics.label(s.equipped(slot)), () -> {s.nextAccessory(slot);ModuleSettings.save();});
+            var labels=new java.util.ArrayList<String>();labels.add("Retirer");
+            labels.addAll(slot.styles.stream().map(LocalCosmetics::label).toList());
+            choice(slot.label,"Choisir un modèle pour cet emplacement",labels,()->s.equipped(slot)==null?0:1+slot.styles.indexOf(s.equipped(slot)),i->{
+                if(i==0)s.accessories.remove(slot.key);else s.accessories.put(slot.key,slot.styles.get(i-1));
+                ModuleSettings.save();
+            });
         }
         group("Animations");
         if (LocalCosmetics.hasSignature()) {

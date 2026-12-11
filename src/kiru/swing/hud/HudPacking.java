@@ -8,22 +8,32 @@ public final class HudPacking {
         List<PanelLayout.Bounds> original = List.of();
         for (int percent = 100; percent >= 40; percent -= 10) {
             var placed = new ArrayList<PanelLayout.Bounds>(requests.size());
+            var occupied = playArea(width,height);
             boolean fits = true;
             for (var request : requests) {
                 var box = request.bounds();
                 if (!request.positioned()) {
                     if (percent < 100 && !request.status()) box = shrink(box, width, height, percent / 100f);
                     int bottom = request.status() ? Math.min(height, box.y() + box.height() + 4) : height;
-                    box = avoid(box, placed, width, bottom);
-                    for (var other : placed) if (overlaps(box, other, 0)) { fits = false; break; }
+                    var obstacles=request.status()?placed:occupied;
+                    box = avoid(box, obstacles, width, bottom);
+                    for (var other : obstacles) if (overlaps(box, other, 0)) { fits = false; break; }
                 }
                 placed.add(box);
+                occupied.add(box);
             }
             if (fits) return List.copyOf(placed);
             if (percent == 100) original = List.copyOf(placed);
         }
         // Manual panels can cover the entire screen. Keep the requested sizes in that case.
         return original;
+    }
+
+    static ArrayList<PanelLayout.Bounds> playArea(int width,int height){
+        var occupied=new ArrayList<PanelLayout.Bounds>();
+        occupied.add(new PanelLayout.Bounds(width/2-12,height/2-12,24,24,1));
+        occupied.add(new PanelLayout.Bounds(width/2-92,height-23,184,23,1));
+        return occupied;
     }
 
     private static PanelLayout.Bounds shrink(PanelLayout.Bounds box, int width, int height, float factor) {

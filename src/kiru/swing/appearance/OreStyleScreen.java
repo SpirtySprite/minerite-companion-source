@@ -15,12 +15,15 @@ public final class OreStyleScreen extends SettingsScreen {
   action("Back to blocks","Review the list and apply your changes",()->"Back",this::onClose);
  }
  private void style(OreStyle style,String channel){
-  action("Texture style","Server, original, solid, bordered or tint",()->style.mode.name(),()->style.mode=OreStyle.Mode.values()[(style.mode.ordinal()+1)%OreStyle.Mode.values().length]);
+  choice("Texture style","Choose the source or appearance",List.of("Pack serveur","Original","Uni","Bordure","Teinte"),
+      ()->style.mode.ordinal(),index->style.mode=OreStyle.Mode.values()[index]);
   action("Fill colour","Choose a colour with the visual picker",()->"#"+style.color,()->minecraft.gui.setScreen(new ColourPickerScreen(this,style.color,v->style.color=v)));
   field("Fill hex","Six hexadecimal digits",()->style.color,v->{if(v.replace("#","").matches("[0-9a-fA-F]{6}"))style.color=OreStyle.hex(v,style.color);});
   action("Border colour","Used by the bordered block style",()->"#"+style.border,()->minecraft.gui.setScreen(new ColourPickerScreen(this,style.border,v->style.border=v)));
   field("Border hex","Six hexadecimal digits",()->style.border,v->{if(v.replace("#","").matches("[0-9a-fA-F]{6}"))style.border=OreStyle.hex(v,style.border);});
-  action("Colour preset","Cycle blue, pink, gold and grey",()->"Choose",()->{String[] fills={"65D9F2","EE78BF","F5CB62","55585E"},edges={"9BECFC","FFA5DA","FFE5A4","696D74"};int i=0;for(int n=0;n<4;n++)if(fills[n].equals(style.color))i=(n+1)%4;style.color=fills[i];style.border=edges[i];});
+  var fills=List.of("65D9F2","EE78BF","F5CB62","55585E");var borders=List.of("9BECFC","FFA5DA","FFE5A4","696D74");
+  action("Colour preset","Appliquer une paire de couleurs",()->"Choisir",()->minecraft.gui.setScreen(
+      new kiru.swing.ui.SettingChoiceScreen(this,"Palette","Remplissage et bordure",List.of("Bleu","Rose","Or","Gris"),fills.indexOf(style.color),i->{style.color=fills.get(i);style.border=borders.get(i);})));
  }
  @Override public void onClose(){minecraft.gui.setScreen(parent);}
  @Override protected String backLabel(){return "Retour aux minerais";}

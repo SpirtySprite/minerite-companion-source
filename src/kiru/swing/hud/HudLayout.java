@@ -87,6 +87,11 @@ public final class HudLayout {
         if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
         if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
         var result = panel.bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY,multiplier);
+        if(nativePass && !panel.positioned && widget!=Widget.STATUS){
+            var occupied=HudPacking.playArea(graphics.guiWidth(),graphics.guiHeight());
+            occupied.addAll(bounds.values());
+            result=HudPacking.avoid(result,occupied,graphics.guiWidth(),graphics.guiHeight());
+        }
         bounds.put(widget, result);
         return result;
     }
@@ -101,7 +106,8 @@ public final class HudLayout {
             var ui=kiru.swing.ui.UiOptions.current;
             int plate=ui.theme==kiru.swing.ui.UiOptions.Theme.VECTOR?kiru.swing.ui.ClientSkin.LIBRARY_TILE:ui.tint(kiru.swing.ui.ClientSkin.PANEL);
             int fill=UiTheme.alpha(plate,(float)settings.opacity*fade*.92f);
-            int radius=settings.rounded?6:0;
+            boolean compactReadout=widget==Widget.FPS||widget==Widget.BPS||widget==Widget.BALANCE||widget==Widget.GEMS||widget==Widget.PRESTIGE;
+            int radius=settings.rounded?(compactReadout?Math.min(14,height/2):7):0;
             if(settings.border){
                 int edge=UiTheme.alpha(ui.highContrast?ui.muted():ui.line(),(float)settings.opacity*fade);
                 UiTheme.roundedRaw(g,0,0,width,height,edge,radius);
@@ -122,7 +128,13 @@ public final class HudLayout {
             lastLiveWidgets.clear();lastLiveWidgets.addAll(bounds.keySet());
         }
     }
+    private static boolean nativePass;
     private static void drawNative(GuiGraphicsExtractor graphics,boolean preview){
+        nativePass=!kiru.swing.web.WebHud.collecting();
+        try { drawPanels(graphics,preview); }
+        finally { nativePass=false; }
+    }
+    private static void drawPanels(GuiGraphicsExtractor graphics,boolean preview){
         if(settings.pvpOverlay && !preview){
             UtilityHud.draw(graphics,false);
             return;

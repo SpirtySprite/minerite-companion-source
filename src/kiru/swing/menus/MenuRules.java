@@ -18,6 +18,7 @@ public final class MenuRules {
         public final String title, subtitle;
         Kind(String title,String subtitle){this.title=title;this.subtitle=subtitle;}
         public boolean auction(){return this==AUCTIONS||this==MY_AUCTIONS;}
+        public boolean library(){return auction()||this==SHOP||this==UPGRADES||this==AUTOSELL||this==PRESTIGE||this==ORES;}
         public boolean transaction(){return this==PURCHASE_CONFIRM||this==QUANTITY;}
     }
     public static String normalize(String value){
@@ -132,7 +133,7 @@ public final class MenuRules {
     }
     public static Layout fit(int sw,int sh,Kind kind,boolean categories,int upgradeCount){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
-        boolean market=kind==Kind.SHOP||kind.auction()||kind==Kind.UPGRADES;
+        boolean market=kind.library();
         if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
         if(kind==Kind.SHOP){
             int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
@@ -146,21 +147,23 @@ public final class MenuRules {
         var mode=kiru.swing.ui.UiOptions.current.layout;
         boolean inspector=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS && w>=620 && h>=300;
         int detail=inspector?switch(kind){
-            case UPGRADES, PRESTIGE, SERVERS, BALTOP -> 0;
+            case UPGRADES, PRESTIGE, SERVERS, BALTOP, AUTOSELL, MY_AUCTIONS -> 0;
             case SHOP, ORES -> 184;
-            case AUCTIONS, MY_AUCTIONS -> 194;
+            case AUCTIONS -> 194;
             default -> 212;
         }:0;
-        int rail=market&&w>=470?w/4:0;
-        if(kind.auction()&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
+        int rail=market&&kind!=Kind.ORES&&w>=470&&h>=270?w/4:0;
+        if(kind==Kind.AUCTIONS&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
         int body=w-32-rail-(detail>0?detail+14:0);
         int columns=switch(kind){
             case UPGRADES -> body>=405?3:body>=266?2:1;
-            case BALTOP, PRESTIGE, AUCTIONS, MY_AUCTIONS -> 1;
+            case BALTOP, PRESTIGE, AUCTIONS -> 1;
+            case MY_AUCTIONS -> body>=320?2:1;
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
-            case ORES -> Math.max(1,body/100);
-            case AUTOSELL, SELL -> Math.max(1,body/174);
+            case ORES -> Math.max(1,body/145);
+            case AUTOSELL -> 1;
+            case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
         };
         if(kind==Kind.UPGRADES && upgradeCount>=0){
@@ -169,15 +172,17 @@ public final class MenuRules {
         }
         int target=switch(kind){
             case SHOP -> 102;
-            case AUCTIONS, MY_AUCTIONS -> 43;
+            case AUCTIONS -> 43;
+            case MY_AUCTIONS -> 72;
+            case AUTOSELL -> 68;
             case UPGRADES -> 114;
-            case PRESTIGE -> Math.max(68,h-134);
+            case PRESTIGE -> 100;
             case SERVERS -> 96;
             case BALTOP -> 68;
             default -> 76;
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT && kind!=Kind.PRESTIGE)target-=6;
-        int top=kind.auction()?111:91;
+        int top=kind==Kind.AUCTIONS?111:91;
         int available=h-top-43-categoryHeight;
         int minimum=kind.auction()?34:kind==Kind.UPGRADES?46:categories?48:60;
         target=Math.max(minimum+7,target);

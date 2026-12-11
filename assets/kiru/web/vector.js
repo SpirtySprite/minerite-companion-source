@@ -173,6 +173,16 @@ document.addEventListener('input',function(event){
 document.addEventListener('keydown',function(event){
     var dialog=document.getElementById('vector-picker-dialog');if(!dialog)return;
     if(event.key==='Escape'){event.preventDefault();vectorCloseDialog();return;}
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+        var options=Array.from(dialog.querySelectorAll('[data-vector-pick]')).filter(function(n){return !n.hidden&&!n.disabled;});
+        if(options.length){
+            event.preventDefault();
+            var index=options.indexOf(document.activeElement);
+            var next=index<0?(event.key==='ArrowDown'?0:options.length-1):(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;
+            options[next].focus();
+        }
+        return;
+    }
     if(event.key==='Enter'&&event.target.id==='vector-picker-search'){var choice=Array.from(dialog.querySelectorAll('[data-vector-pick]')).find(function(n){return !n.hidden});if(choice){event.preventDefault();choice.click();}return;}
     if(event.key==='Tab'){var controls=Array.from(dialog.querySelectorAll('button,input')).filter(function(n){return !n.hidden&&!n.disabled&&n.getClientRects().length});var first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
 });

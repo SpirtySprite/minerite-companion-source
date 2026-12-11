@@ -162,7 +162,7 @@ public final class MenuChecks {
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
             require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==MenuRules.Kind.SHOP?32:kind==MenuRules.Kind.UPGRADES?46:60),"Unusable card geometry");
-            if(kind.auction())require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
+            if(kind==Kind.AUCTIONS)require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
             int right=l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+l.cardWidth();
             int bottom=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight();
             require(right<=l.bodyX()+l.bodyWidth()&&bottom<=l.y()+l.height()-33,"Cards overlap footer or inspector");
@@ -178,6 +178,7 @@ public final class MenuChecks {
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
         require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
+        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==2,"Personal listings should form a two-column shelf");
         var defaults=new Gson().fromJson("{}",ServerMenus.Settings.class);
         require(defaults.sell&&defaults.baltop&&defaults.autosell&&defaults.enderChest&&defaults.prestige&&defaults.crafting,"New layout defaults missing on existing configs");
         require(defaults.enabled&&defaults.servers&&defaults.shop&&defaults.ores&&defaults.upgrades&&defaults.auctions&&defaults.myAuctions&&defaults.bindings.isEmpty(),"Settings migration");

@@ -186,7 +186,59 @@ public final class RpgMenuSmoke {
                     System.out.println("RPG_HUD_REDESIGN_PASSED compact web/native idle, native/web drop expansion, and 24-day calendar fixture");
                     kiru.swing.modules.ModuleWorkbench.open("auto",new kiru.swing.modules.HubScreen());
                 }
-                if(age==278){capture(api,"module-inspector");done=true;mc.stop();}
+                if(age==278){capture(api,"module-inspector");mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUTOSELL));}
+                if(age==288){capture(api,"autosell");((ServerPreview)mc.gui.screen()).verifyEntry(9);mc.gui.setScreen(new ServerPreview(MenuRules.Kind.PRESTIGE));}
+                if(age==298){capture(api,"prestige");((ServerPreview)mc.gui.screen()).verifyEntry(9);mc.gui.setScreen(new ServerPreview(MenuRules.Kind.ORES));}
+                if(age==308){capture(api,"ore-index");((ServerPreview)mc.gui.screen()).verifyEntry(9);mc.gui.setScreen(new ServerPreview(MenuRules.Kind.MY_AUCTIONS));}
+                if(age==318){
+                    capture(api,"my-auctions");((ServerPreview)mc.gui.screen()).verifyEntry(9);
+                    var inventory=mc.player.getInventory();
+                    var furnace=new FurnaceMenu(45,inventory);
+                    furnace.getSlot(0).set(new ItemStack(Items.RAW_GOLD,7));
+                    furnace.getSlot(1).set(new ItemStack(Items.COAL,12));
+                    furnace.getSlot(2).set(new ItemStack(Items.GOLD_INGOT,3));
+                    mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.FurnaceScreen(furnace,inventory,Component.translatable("container.furnace")));
+                }
+                if(age==328){
+                    capture(api,"workstation");
+                    var editor=new kiru.swing.hud.HudEditor();
+                    var examples=editor.getClass().getDeclaredField("showExamples");
+                    examples.setAccessible(true);examples.setBoolean(editor,true);
+                    mc.gui.setScreen(editor);
+                }
+                if(age==350){
+                    capture(api,"hud-layout");
+                    mc.options.guiScale().set(3);mc.resizeGui();
+                }
+                if(age==370){capture(api,"hud-layout-compact");mc.gui.setScreen(null);}
+                if(age>=375){
+                    var types=List.of(MenuType.ANVIL,MenuType.BREWING_STAND,MenuType.ENCHANTMENT,MenuType.GRINDSTONE,MenuType.LOOM,MenuType.MERCHANT,MenuType.SMITHING,MenuType.STONECUTTER);
+                    var names=List.of("Anvil","Brewing stand","Enchanting","Grindstone","Loom","Trading","Smithing","Stonecutter");
+                    int sample=(age-375)/6;
+                    if(sample>=types.size()){
+                        if(age==375+types.size()*6){
+                            mc.player.containerMenu=mc.player.inventoryMenu;
+                            mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);
+                            mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),false));
+                        }
+                        if(age==380+types.size()*6){
+                            capture(api,"creative");
+                            var screen=new InventoryButtonOptionsScreen(mc.gui.screen(),new InventoryButtonSettings.Shortcut());
+                            var group=kiru.swing.hud.SettingsScreen.class.getDeclaredMethod("initialGroup",int.class);
+                            group.setAccessible(true);group.invoke(screen,1);
+                            mc.gui.setScreen(screen);
+                        }
+                        if(age==404+types.size()*6){
+                            capture(api,"shortcut-settings");System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
+                        }
+                        return;
+                    }
+                    if((age-375)%6==0)net.minecraft.client.gui.screens.MenuScreens.create(types.get(sample),mc,700+sample,Component.literal(names.get(sample)));
+                    if((age-375)%6==5){
+                        if(!WorkstationSkin.supported(mc.gui.screen()))throw new AssertionError("Workstation failed to open: "+names.get(sample));
+                        capture(api,"station-"+sample);
+                    }
+                }
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
     }
@@ -208,6 +260,18 @@ public final class RpgMenuSmoke {
                 follow.setAccessible(true);follow.invoke(view,route);
                 if(clicked!=53)throw new AssertionError("Navigation did not dispatch the original return slot");
             }finally{mc.player.containerMenu=previous;}
+        }
+        private void verifyEntry(int slotIndex)throws Exception{
+            var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
+            for(Object hit:(List<?>)hits.get(view)){
+                var slot=hit.getClass().getDeclaredMethod("slot");slot.setAccessible(true);
+                if(slot.invoke(hit)!=fixture.getSlot(slotIndex))continue;
+                var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);
+                ((Runnable)action.invoke(hit)).run();
+                if(clicked!=slotIndex)throw new AssertionError("Wrong server slot: "+clicked);
+                return;
+            }
+            throw new AssertionError("Missing hit target for slot "+slotIndex);
         }
         ServerPreview(MenuRules.Kind kind)throws Exception{
             super(Component.literal(kind.title));
@@ -233,6 +297,28 @@ public final class RpgMenuSmoke {
                     menu.slots.get(slot).set(item(Items.NETHERITE_PICKAXE,names[i],0xCFDBE6));
                     menu.slots.get(slot+4).set(item(Items.EMERALD,"Améliorer",0x83CCAC,i==2?"Maximum atteint":"Coût : "+(i+1)*25+" niveaux"));
                 }
+            }
+            if(kind==MenuRules.Kind.AUTOSELL||kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE||kind==MenuRules.Kind.MY_AUCTIONS){
+                for(int i=0;i<54;i++)menu.slots.get(i).set(ItemStack.EMPTY);
+                var ores=List.of(Items.DIAMOND,Items.EMERALD,Items.AMETHYST_SHARD,Items.GOLD_INGOT,Items.COPPER_INGOT,Items.IRON_INGOT);
+                String[] names={"Diamant","Émeraude","Améthyste","Lingot d’or","Cuivre","Fer"};
+                if(kind==MenuRules.Kind.ORES){
+                    String[] worlds={"Overworld","Nether","End","Heavens"};
+                    var icons=List.of(Items.GRASS_BLOCK,Items.NETHERRACK,Items.END_STONE,Items.QUARTZ_BLOCK);
+                    for(int i=0;i<4;i++)menu.getSlot(i*2+1).set(item(icons.get(i),worlds[i],0xdad7ff));
+                }
+                int count=kind==MenuRules.Kind.PRESTIGE?3:ores.size();
+                for(int i=0;i<count;i++){
+                    var stack=switch(kind){
+                        case PRESTIGE -> item(List.of(Items.COPPER_INGOT,Items.GOLD_INGOT,Items.NETHER_STAR).get(i),"Prestige "+(i+1),0xffda8b,"Coût : "+(10+i*10)+" M","Expérience : "+(100+i*50)+" niveaux");
+                        case AUTOSELL -> item(ores.get(i),names[i],0xe8e5ff,i%3==0?"Vente désactivée":"Vente activée");
+                        case ORES -> item(ores.get(i),names[i],0xcac8ff,"Monde : Overworld","Rareté : "+(i%2==0?"Rare":"Commun"));
+                        default -> item(ores.get(i),names[i],0xe5e2ff,"Prix : "+(i+1)+" 250 $","Vendeur : Vector");
+                    };
+                    if(kind==MenuRules.Kind.MY_AUCTIONS)stack.setCount((i+1)*4);
+                    menu.getSlot(9+i).set(stack);
+                }
+                menu.getSlot(53).set(item(Items.BARRIER,"Retour",0xe4ddff));
             }
             fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->clicked=index,()->{});
             var field=ServerMenuView.class.getDeclaredField("kind");field.setAccessible(true);field.set(view,kind);

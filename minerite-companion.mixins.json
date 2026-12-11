@@ -21,6 +21,8 @@
     "ItemInHandRendererMixin",
     "HudMixin",
     "CustomTabMixin",
+    "WorkstationInventoryMixin",
+    "WorkstationTextureMixin",
     "CompanionInventoryMixin",
     "FrenchItemLanguageMixin",
     "CustomHotbarMixin",
