@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.44",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Atelier d’améliorations",
+      "summary": "Comparez la progression et le coût de chaque amélioration dans une liste alignée.",
+      "sections": [
+        {
+          "title": "Améliorations",
+          "items": [
+            "Le prix conserve les unités indiquées par le serveur. Les conditions et les niveaux requis sont affichés séparément.",
+            "Utilisez les flèches pour sélectionner une amélioration et Entrée pour utiliser son action serveur.",
+            "Effacer une recherche restaure la position précédente dans l’atelier."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.43",
       "github": false,
       "date": "2026-12-11",

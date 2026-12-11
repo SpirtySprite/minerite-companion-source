@@ -173,7 +173,9 @@ public final class RpgMenuSmoke {
                 }
                 if(age==106){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
                 if(age==111){
-                    capture(api,"upgrades");
+                    if(Boolean.getBoolean("companion.uilab.disposable")){
+                        if(!((ServerPreview)mc.gui.screen()).reviewUpgrades(api,mc)){age--;return;}
+                    }else capture(api,"upgrades");
                     System.out.println("RPG_MENU_SMOKE_PASSED inventory, equipment lore, shulker, enderchest, shop and auction presentation; native slot coordinates retained");
                     if(!Boolean.getBoolean("companion.uilab.disposable")){done=true;mc.stop();return;}
                     UiOptions.current.webUi=true;
@@ -963,6 +965,58 @@ public final class RpgMenuSmoke {
         private int clicked=-1;
         private AuctionBrowser cachedAuction;
         private int listingReview;
+        private int workshopReview,reviewWidth,reviewHeight;
+        private boolean reviewUpgrades(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(workshopReview++){
+                case 0 -> {
+                    capture(api,"upgrades");reviewWidth=mc.getWindow().getWidth();reviewHeight=mc.getWindow().getHeight();
+                    mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+                }
+                case 5 -> workshopKey(InputConstants.KEY_END);
+                case 10 -> {
+                    if(catalogueScroll().motion.max()<=0||catalogueScroll().motion.position()!=catalogueScroll().motion.max())throw new AssertionError("Workshop last row outside viewport");
+                    var previous=mc.player.containerMenu;mc.player.containerMenu=fixture;
+                    try{workshopKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);}finally{mc.player.containerMenu=previous;}
+                    if(clicked!=-1)throw new AssertionError("Maximum rank activated a server slot");
+                    view.search.setValue("gemmes vitesse");
+                }
+                case 15 -> {view.search.setFocused(true);workshopKey(InputConstants.KEY_DOWN);}
+                case 20 -> {
+                    capture(api,"upgrades-filtered-compact");
+                    var previous=mc.player.containerMenu;mc.player.containerMenu=fixture;
+                    var main=fixture.getSlot(19);var original=main.getItem();var action=fixture.getSlot(23);var price=action.getItem();
+                    try{
+                        main.set(new ItemStack(Items.STONE));
+                        workshopKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Upgrade changed while its action stayed the same");
+                        main.set(original);action.set(new ItemStack(Items.EMERALD));
+                        workshopKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Changed cost still actionable");
+                        action.set(price);workshopKey(InputConstants.KEY_RETURN);
+                        if(clicked!=23)throw new AssertionError("Upgrade did not use original server slot");
+                        clicked=-1;workshopKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Holding Enter repeated upgrade");
+                    }finally{main.set(original);action.set(price);mc.player.containerMenu=previous;}
+                    view.search.setValue("Introuvable");
+                }
+                case 25 -> view.search.setValue("");
+                case 30 -> {
+                    var focus=ServerMenuView.class.getDeclaredField("focusedUpgrade");focus.setAccessible(true);
+                    if(focus.getInt(view)!=28||catalogueScroll().motion.position()!=catalogueScroll().motion.max())throw new AssertionError("Workshop search lost selection or list depth");
+                    var previous=mc.player.containerMenu;mc.player.containerMenu=fixture;
+                    try{clickEntry(26);}finally{mc.player.containerMenu=previous;}
+                    if(clicked!=26)throw new AssertionError("Reapply utility lost its original slot");
+                    mc.getWindow().setWindowed(reviewWidth,reviewHeight);mc.options.guiScale().set(2);mc.resizeGui();
+                    System.out.println("UPGRADE_WORKSHOP_PASSED live costs, compact search return, max rank, changed icon and price, held key, server upgrade and utility slots");
+                    return true;
+                }
+            }
+            return false;
+        }
+        private void workshopKey(int key)throws Exception{
+            var method=ServerMenuView.class.getDeclaredMethod("workshopKey",int.class);method.setAccessible(true);
+            if(!(boolean)method.invoke(view,key))throw new AssertionError("Workshop ignored "+key);
+        }
         private boolean reviewListing(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
             switch(listingReview++){
                 case 0 -> {capture(api,"auction-listings");listingKey(InputConstants.KEY_END);}
@@ -1210,9 +1264,11 @@ public final class RpgMenuSmoke {
                 String[] names={"Distance de minage","Vitesse de minage","Vitesse de déplacement"};
                 for(int i=0;i<3;i++){
                     int slot=10+i*9;
-                    menu.slots.get(slot).set(item(Items.NETHERITE_PICKAXE,names[i],0xCFDBE6));
-                    menu.slots.get(slot+4).set(item(Items.EMERALD,"Améliorer",0x83CCAC,i==2?"Maximum atteint":"Coût : "+(i+1)*25+" niveaux"));
+                    menu.slots.get(slot).set(item(Items.NETHERITE_PICKAXE,names[i],0xCFDBE6,"Niveau actuel : "+(i==0?3:i==1?6:10)+"/10"));
+                    menu.slots.get(slot+4).set(i==1?item(Items.EMERALD,"Améliorer",0x83CCAC,"Coût : 1 250 gemmes","Condition : Prestige II"):
+                        item(Items.EMERALD,"Améliorer",0x83CCAC,i==2?"Maximum atteint":"Coût : 25 niveaux"));
                 }
+                menu.getSlot(26).set(item(Items.NETHER_STAR,"Réappliquer les statistiques",0xe6cc87));
             }
             if(kind==MenuRules.Kind.AUTOSELL||kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE||kind==MenuRules.Kind.MY_AUCTIONS){
                 for(int i=0;i<54;i++)menu.slots.get(i).set(ItemStack.EMPTY);

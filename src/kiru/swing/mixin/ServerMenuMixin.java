@@ -74,6 +74,10 @@ public abstract class ServerMenuMixin extends Screen implements kiru.swing.menus
             else ci.setReturnValue(true);
         }
     }
+    @Override public boolean keyReleased(KeyEvent event){
+        if(kiru$menuView!=null)kiru$menuView.releaseKey(event.key());
+        return super.keyReleased(event);
+    }
     @Inject(method="mouseScrolled",at=@At("HEAD"),cancellable=true)
     private void kiru$menuScroll(double x,double y,double horizontal,double vertical,CallbackInfoReturnable<Boolean> ci){
         if(kiru$menuView!=null&&kiru$menuView.scroll(x,y,vertical))ci.setReturnValue(true);

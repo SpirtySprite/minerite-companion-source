@@ -154,6 +154,13 @@ public final class MenuChecks {
         require(UpgradeRules.label(upgradeRows.getLast().action()).equals("Niveau max atteint"),"Max-level label");
         require(!UpgradeRules.maxed(new PurchaseRules.Cell(6,"minecraft:paper","Améliorer",List.of("Niveau maximum : 100","Niveau actuel : 10"))),"Maximum stat mistaken for completed upgrade");
         require(UpgradeRules.rows(List.of(star),"").isEmpty(),"Utility-only row became an upgrade");
+        var detailed=List.of(new PurchaseRules.Cell(10,"minecraft:diamond_pickaxe","Distance de minage",List.of("Niveau actuel : 3/10")),
+            new PurchaseRules.Cell(14,"minecraft:emerald","Améliorer",List.of("Niveau requis : 25 niveaux","» Prix : 1 250 $ + 3 gemmes")));
+        var distance=UpgradeRules.rows(detailed,"gemmes distance").getFirst();
+        require(distance.rank().equals(new UpgradeRules.Rank(3,10,false))&&distance.cost().equals("1 250 $ + 3 gemmes")&&distance.condition().equals("Niveau requis : 25 niveaux"),"Rank, cost units or requirement lost");
+        require(UpgradeRules.cost(new PurchaseRules.Cell(14,"minecraft:emerald","Améliorer",List.of("Niveau requis : 25 niveaux"))).isEmpty(),"Required player level mistaken for a price");
+        var rankInTitle=UpgradeRules.rows(List.of(new PurchaseRules.Cell(10,"minecraft:diamond_pickaxe","Portée – 4/12",List.of()),detailed.getLast()),"").getFirst();
+        require(rankInTitle.rank().equals(new UpgradeRules.Rank(4,12,true)),"Server rank suffix missing");
         var batch=new BatchCraftFlow();batch.start(true);
         require(batch.next(4,0,true,true,true)==BatchCraftFlow.Action.TAKE_MAX,"Craft max did not collect prepared grid");
         require(batch.next(4,1,true,true,true)==BatchCraftFlow.Action.NONE,"Craft repeated before server acknowledgement");
@@ -192,7 +199,7 @@ public final class MenuChecks {
         var shop=MenuRules.fit(640,400,Kind.SHOP);
         require(shop.rail()>0 && shop.bodyX()>shop.x()+shop.rail(),"Shop category rail overlaps the products");
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
-        require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
+        require(workshop.columns()==1 && workshop.rows()==3 && workshop.capacity()==3,"Workshop should compare three upgrades in aligned rows");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
         require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==4,"Wide personal listings should fit four item tiles");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);

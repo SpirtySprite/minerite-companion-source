@@ -167,7 +167,7 @@ public final class MenuRules {
             body+=detail+14;detail=0;
         }
         int columns=switch(kind){
-            case UPGRADES -> body>=405?3:body>=266?2:1;
+            case UPGRADES -> 1;
             case BALTOP, PRESTIGE, AUCTIONS -> 1;
             case MY_AUCTIONS -> Math.max(1,(body+2)/116);
             case SHOP -> Math.max(1,body/132);
@@ -179,7 +179,7 @@ public final class MenuRules {
         };
         if(kind==Kind.UPGRADES && upgradeCount>=0){
             int bands=Math.max(1,(upgradeCount+columns-1)/columns);
-            h=Math.min(h,134+bands*114);
+            h=Math.min(h,134+bands*56);
         }
         int target=switch(kind){
             case SHOP -> 102;
@@ -187,7 +187,7 @@ public final class MenuRules {
             case MY_AUCTIONS -> 53;
             case ORES -> 47;
             case AUTOSELL -> 54;
-            case UPGRADES -> 114;
+            case UPGRADES -> 56;
             case SERVERS -> 96;
             case BALTOP -> 68;
             default -> 76;
@@ -201,7 +201,7 @@ public final class MenuRules {
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),rowBudget/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,rowBudget/rows-7));
-        int gridWidth=kind.auction()||kind==Kind.AUTOSELL||kind==Kind.ORES?body-6:body;
+        int gridWidth=kind.auction()||kind==Kind.AUTOSELL||kind==Kind.ORES||kind==Kind.UPGRADES?body-6:body;
         return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }
