@@ -51,7 +51,7 @@ public final class ServerMenuView {
     private String oreCategory="";
     private String autosellFilter="";
     private boolean closing;
-    private String shopFilter="Minerais";
+    private String shopFilter="Tous";
     private boolean shopSearch;
     private ItemStack shopSelection=ItemStack.EMPTY;
     private int shopSlot=-1;
@@ -122,7 +122,7 @@ public final class ServerMenuView {
                 for(var slot:nativeEntries(""))if(isServerBack(slot)){follow(slotRoute(slot));return true;}
             }
             if(control && key==InputConstants.KEY_F){
-                if(kind==MenuRules.Kind.SHOP)shopSearch=true;
+                if(kind==MenuRules.Kind.SHOP)setShopSearch(true);
                 search.visible=true;search.active=true;search.setFocused(true);
                 return true;
             }
@@ -132,6 +132,7 @@ public final class ServerMenuView {
         }
         if(!active())return false;
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_F6){AuctionBrowser.close();original=true;search.setFocused(false);return true;}
+        if(key==InputConstants.KEY_ESCAPE&&kind==MenuRules.Kind.SHOP&&shopSearch){setShopSearch(false);return true;}
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&search.isFocused()){search.setFocused(false);return true;}
         if(!search.isFocused()&&(key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP||key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN)){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());page+=key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP?-1:1;return true;}
         return false;
@@ -224,7 +225,7 @@ public final class ServerMenuView {
             small(g,"Only assign layouts to server menus. F8 closes this chooser.",x+16,y+h-22,w-32);return;
         }
         if(kind.transaction()){transaction(g,mx,my);return;}
-        int searchWidth=kind==MenuRules.Kind.SHOP?Math.min(105,w/4):Math.min(l.bodyWidth(),250);
+        int searchWidth=shop?(rail>0?Math.min(150,w/3):w-157):Math.min(l.bodyWidth(),250);
         if(kind==MenuRules.Kind.AUTOSELL){
             int chipWidth=Math.min(65,(w-130)/3);
             int start=x+w-16-3*(chipWidth+4)+4;
@@ -237,8 +238,9 @@ public final class ServerMenuView {
                 },mx,my,autosellFilter.equals(filter));i++;
             }
         }
-        if(kind==MenuRules.Kind.SHOP){
-            shopTabs(g,l,mx,my);
+        var all=nativeEntries("");
+        if(shop){
+            shopTabs(g,l,mx,my,all);
         }
         if(!shop || shopSearch){
             int fieldX=shop?(rail>0?x+w-searchWidth-75:x+16):x+16,fieldY=shop?y+13:y+64;
@@ -249,9 +251,8 @@ public final class ServerMenuView {
         }
         if(!categories.isEmpty())categoryTabs(g,categories,mx,my);
         String query=MenuRules.normalize(search.getValue());if(!lastQuery.equals(query)){page=0;lastQuery=query;listScroll.reset();}
-        var all=nativeEntries("");
         var navigation=all.stream().filter(s->!categories.contains(s)).filter(this::navigation).toList();
-        var entries=auctionBrowser!=null?auctionBrowser.entries(query):nativeEntries(query).stream().filter(s->!navigation.contains(s)&&!categories.contains(s)).toList();
+        var entries=auctionBrowser!=null?auctionBrowser.entries(query):(query.isEmpty()?all:nativeEntries(query)).stream().filter(s->!navigation.contains(s)&&!categories.contains(s)).toList();
         if(kind==MenuRules.Kind.AUTOSELL&&!autosellFilter.isEmpty())
             entries=entries.stream().filter(slot->autosellFilter.equals(autosellState(slot.getItem()))).toList();
         if(kind==MenuRules.Kind.SHOP && query.isEmpty() && !shopFilter.equals("Tous"))
@@ -632,21 +633,44 @@ public final class ServerMenuView {
             button(g,x+w-111,y+12,65,20,"Navigation",this::openNavigation,mx,my);
         }
         int titleWidth=w-rail-(rail>0?70:135);
-        libraryLabel(g,kind.title,cx+16,y+12,titleWidth,1.65f,ui.text());
+        if(kind==MenuRules.Kind.SHOP){
+            titleWidth=rail>0?w-rail-92-(shopSearch?Math.min(150,(w-rail)/3):0):w-162;
+        }
+        if(kind!=MenuRules.Kind.SHOP||rail>0||!shopSearch)
+            libraryLabel(g,kind.title,cx+16,y+12,titleWidth,1.65f,ui.text());
         String sub=kind==MenuRules.Kind.SHOP?kiru.swing.hud.ServerCounters.wallet():kind==MenuRules.Kind.UPGRADES&&mc.player!=null?
             mc.player.getMainHandItem().getHoverName().getString():kind.subtitle;
         libraryLabel(g,sub,cx+16,y+33,titleWidth,.94f,ui.muted());
         if(kind==MenuRules.Kind.SHOP){
             int sx=rail>0?x+w-61:x+w-138;
-            kiru.swing.ui.ModuleIdentity.draw(g,"zoom",sx,y+15,16);
-            hits.add(new Hit(sx-3,y+10,22,25,()->{shopSearch=!shopSearch;search.active=search.visible=shopSearch;search.setFocused(shopSearch);if(!shopSearch)search.setValue("");},null));
+            boolean over=inside(mx,my,sx-3,y+10,22,25);
+            libraryTile(g,sx-3,y+10,22,25,shopSearch,over);
+            if(shopSearch)UiTheme.icon(g,"nav_close",sx,y+15,16,ui.text());
+            else kiru.swing.ui.ModuleIdentity.draw(g,"zoom",sx,y+15,16);
+            if(over)g.setTooltipForNextFrame(Component.literal(shopSearch?"Fermer la recherche":"Rechercher dans la boutique · Ctrl + F"),mx,my);
+            hits.add(new Hit(sx-3,y+10,22,25,()->setShopSearch(!shopSearch),null));
         }
         button(g,x+w-36,y+10,22,22,"×",close,mx,my);
     }
-    private void shopTabs(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
+    private void setShopSearch(boolean open){
+        shopSearch=open;search.visible=open;search.active=open;search.setFocused(open);
+        if(open)search.setHint(Component.literal("Rechercher un article…"));
+        else search.setValue("");
+    }
+    private void shopTabs(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my,List<Slot> all){
         var icons=new java.util.LinkedHashMap<String,ItemStack>();
-        for(var slot:nativeEntries(""))if(!navigation(slot))icons.putIfAbsent(shopGroup(slot.getItem()),slot.getItem());
-        if(!icons.containsKey(shopFilter))shopFilter=icons.keySet().stream().findFirst().orElse("Tous");
+        var totals=new java.util.LinkedHashMap<String,Integer>();
+        icons.put("Tous",ItemStack.EMPTY);
+        int total=0;
+        for(var slot:all){
+            if(navigation(slot))continue;
+            String group=shopGroup(slot.getItem());
+            icons.putIfAbsent(group,slot.getItem());
+            totals.merge(group,1,Integer::sum);
+            total++;
+        }
+        totals.put("Tous",total);
+        if(!icons.containsKey(shopFilter))shopFilter="Tous";
         boolean rail=l.rail()>0;
         int count=Math.max(1,icons.size()),gap=5,width=rail?l.rail()-20:(l.width()-32-gap*(count-1))/count;
         int x=l.x()+(rail?10:16),y=l.y()+56;
@@ -655,14 +679,22 @@ public final class ServerMenuView {
             y+=22;
 
         }
+        int step=rail?Math.min(32,(l.height()-85-78)/count):32;
+        int tabHeight=step-4;
+        String current=search.getValue().isBlank()?shopFilter:"Tous";
         for(var tab:icons.entrySet()){
-            String name=tab.getKey();boolean on=name.equals(shopFilter);
-            libraryTile(g,x,y,width,28,on,inside(mx,my,x,y,width,28));
-            int icon=width>=75?17:0;
-            if(icon>0)item(g,tab.getValue(),x+8,y+6,1);
-            label(g,name,x+7+icon,y+8,width-13-icon,width>=85?1.22f:1f,UiTheme.TEXT,true);
-            hits.add(new Hit(x,y,width,28,()->{shopFilter=name;search.setValue("");page=0;listScroll.reset();firstShopPage=true;},null));
-            if(rail)y+=32;else x+=width+gap;
+            String name=tab.getKey();
+            libraryTile(g,x,y,width,tabHeight,name.equals(current),inside(mx,my,x,y,width,tabHeight));
+            int icon=width>=75?17:0,mid=y+tabHeight/2;
+            if(icon>0){
+                if(tab.getValue().isEmpty())UiTheme.icon(g,"nav_grid",x+8,mid-8,16,UiTheme.TEXT);
+                else item(g,tab.getValue(),x+8,mid-8,1);
+            }
+            int counter=rail?26:0;
+            label(g,name,x+7+icon,mid-5,width-13-icon-counter,1f,UiTheme.TEXT,true);
+            if(rail)libraryLabel(g,Integer.toString(totals.get(name)),x+width-counter,mid-4,counter-3,.9f,UiOptions.current.muted());
+            hits.add(new Hit(x,y,width,tabHeight,()->{shopFilter=name;search.setValue("");page=0;listScroll.reset();firstShopPage=true;},null));
+            if(rail)y+=step;else x+=width+gap;
         }
         if(rail)shortcuts(g,l,y+4,mx,my);
     }

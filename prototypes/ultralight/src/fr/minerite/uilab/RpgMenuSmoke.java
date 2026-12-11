@@ -97,7 +97,19 @@ public final class RpgMenuSmoke {
                     var preview=(ServerPreview)mc.gui.screen();
                     preview.scrollShopToEnd();
                 }
-                if(age==84)((ServerPreview)mc.gui.screen()).checkShopEnd();
+                if(age==84){
+                    var preview=(ServerPreview)mc.gui.screen();preview.checkShopEnd();
+                    mc.options.guiScale().set(3);mc.resizeGui();
+                    var open=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
+                    open.setAccessible(true);open.invoke(preview.view,true);
+                    preview.view.search.setValue("Diamant");
+                }
+                if(age==85){
+                    var field=((ServerPreview)mc.gui.screen()).view.search;
+                    if(field.getX()+field.getWidth()>=mc.gui.screen().width-138)throw new AssertionError("Compact search overlaps toolbar");
+                    capture(api,"shop-compact-search");
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                }
                 if(age==85)mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUCTIONS));
                 if(age==88){
                     capture(api,"auctions");

@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.29",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Navigation de la boutique",
+      "summary": "Tous les articles à l’ouverture et recherche adaptée aux petites fenêtres.",
+      "sections": [
+        {
+          "title": "Boutique",
+          "items": [
+            "Rayons avec compteur d’articles dans la barre latérale.",
+            "Recherche dans tout le catalogue, fermeture avec Échap et retour au rayon choisi."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.28",
       "github": false,
       "date": "2026-12-11",
