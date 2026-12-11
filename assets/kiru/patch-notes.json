@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.51",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Bibliothèque de modules",
+      "summary": "Ouvrez les réglages d’un module par clic droit sur sa carte.",
+      "sections": [
+        {
+          "title": "Modules",
+          "items": [
+            "Dans le thème Vector sombre, chaque icône reprend la couleur du module. L’interrupteur sous l’icône indique si le module est actif.",
+            "Une épingle pleine identifie les favoris dans la bibliothèque."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.50",
       "github": false,
       "date": "2026-12-12",

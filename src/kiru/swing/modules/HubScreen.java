@@ -436,6 +436,18 @@ public final class HubScreen extends Screen {
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         int top=layout.listTop(),bottom=top+layout.listHeight();
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT
+            &&event.y()>=top&&event.y()<bottom&&(!compactDetail||layout.split())){
+            int offset=(int)Math.round(scroll.position());
+            for(int i=0;i<displayed.size();i++){
+                int x=layout.cardX(i),y=layout.cardY(i)-offset;
+                if(event.x()>=x&&event.x()<x+layout.cardWidth()&&event.y()>=y&&event.y()<y+layout.cardHeight()){
+                    var module=displayed.get(i);
+                    if(RemoteModules.allowed(module.id()))configure(module);
+                    return true;
+                }
+            }
+        }
         if(event.y()>=top&&event.y()<bottom)return super.mouseClicked(event,twice);
         var visible=new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();for(var widget:scrollWidgets.keySet())if(widget.visible){widget.visible=false;visible.add(widget);}
         try{return super.mouseClicked(event,twice);}finally{visible.forEach(widget->widget.visible=true);}

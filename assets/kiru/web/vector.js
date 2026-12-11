@@ -44,17 +44,34 @@ function vectorDirectoryRow(c,searching){
     function tool(action,name,icon,attributes){
         return '<button data-action="'+action+':'+id+'" title="'+name+'" aria-label="'+name+' · '+label+'" '+(attributes||'')+off+'>'+icon+'</button>';
     }
-    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 3h10v2h-2v5l3 3v2H6v-2l3-3V5H7zM11 15h2v6l-1 2-1-2z"/></svg>';
+    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path class="pin-head" d="M7 3h10v2h-2v5l3 3v2H6v-2l3-3V5H7z"/><path d="M12 15v7"/></svg>';
     var gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 3 1-1h4l1 3 3 1 3 1v4l-2 2-1 3 1 3-3 2-3-1-3 1-3-2 1-3-2-2-2-1V8l3-1 2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
     var state=c.disabled?'Indisponible':c.checked?'Activé':'Désactivé';
     return '<article class="module-card vector-tile compact-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
-        '<button class="tile-identity" role="switch" aria-checked="'+!!c.checked+'" data-action="toggle:'+id+'" title="'+state+' · '+label+'" aria-label="Activer '+label+'"'+off+'>'+
-        (c.showIcon===false?(c.checked?'✓':'○'):'<span>'+moduleIcon(c.id)+'</span>')+'</button>'+
+        '<button class="tile-identity" role="switch" aria-checked="'+!!c.checked+'" data-action="toggle:'+id+'" title="'+state+' · '+label+'" aria-label="'+label+'"'+off+'>'+
+        (c.showIcon===false?'':'<span>'+moduleIcon(c.id)+'</span>')+'<i class="tile-switch" aria-hidden="true"></i></button>'+
         '<div class="tile-details">'+(searching?'<small class="result-category">'+esc(c.category)+'</small>':'')+
         '<button class="tile-name" data-action="open:'+id+'" title="'+hint+'"'+off+'>'+label+'</button>'+
         (searching?(hint?'<span class="result-help">'+hint+'</span>':'')+'</div>':'')+
         '<div class="tile-tools">'+tool('pin','Favori',pin,'aria-pressed="'+!!c.favourite+'"')+tool('open','Réglages',gear)+'</div>'+(searching?'':'</div>')+'</article>';
 }
+var directoryRightPress=null;
+document.addEventListener('mousedown',function(event){
+    directoryRightPress=event.button===2?event.target.closest('.library-grid .compact-tile'):null;
+});
+document.addEventListener('contextmenu',function(event){
+    if(event.target.closest('.library-grid .compact-tile'))event.preventDefault();
+});
+document.addEventListener('mouseup',function(event){
+    var tile=directoryRightPress;
+    directoryRightPress=null;
+    if(event.button!==2||!tile||tile!==event.target.closest('.library-grid .compact-tile'))return;
+    var settings=tile.querySelector('.tile-name');
+    if(settings&&!settings.disabled){
+        settings.focus({preventScroll:true});
+        settings.click();
+    }
+});
 function moduleDirectory(model){
     vectorLastDirectory=model;renderedModuleFilter=moduleFilter;
     var list=filteredCards(model);

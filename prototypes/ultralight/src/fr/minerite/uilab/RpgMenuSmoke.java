@@ -1220,6 +1220,7 @@ public final class RpgMenuSmoke {
         return false;
     }
     private static int directoryReview,directoryWidth,directoryHeight;
+    private static boolean directoryFps;
     private static kiru.swing.modules.HubScreen directory,nativeDirectory;
     private static boolean reviewDirectory(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
         switch(directoryReview++){
@@ -1299,9 +1300,47 @@ public final class RpgMenuSmoke {
                 var category=kiru.swing.modules.HubScreen.class.getDeclaredMethod("chooseCategory",int.class);category.setAccessible(true);
                 category.invoke(nativeDirectory,1);category.invoke(nativeDirectory,0);
                 if(motion.position()!=motion.max())throw new AssertionError("Native category switch lost last row");
+                ((net.minecraft.client.gui.components.EditBox)hubField("search")).setValue("zoom");
+                var geometry=(kiru.swing.hud.HubGeometry)hubField("layout");
+                var right=new net.minecraft.client.input.MouseButtonEvent(geometry.cardX(0)+6,geometry.cardY(0)+6,
+                    new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));
+                nativeDirectory.mouseClicked(right,false);
+                if(!(mc.gui.screen() instanceof kiru.swing.hud.SettingsScreen))throw new AssertionError("Native module right-click missed its settings");
+                mc.gui.screen().onClose();
+                if(mc.gui.screen()!=nativeDirectory)throw new AssertionError("Native right-click lost the parent catalogue");
                 mc.options.guiScale().set(2);mc.resizeGui();UiOptions.current.webUi=true;mc.gui.setScreen(directory);
             }
             case 67 -> {
+                directoryFps=kiru.swing.hud.HudLayout.settings.fps.visible;
+                inspector("hubQuery('fps')");
+            }
+            case 74 -> {
+                inspectorCheck("document.querySelector('[data-action=\"toggle:fps\"] .tile-switch').getBoundingClientRect().width>0");
+                inspector("document.querySelector('[data-action=\"toggle:fps\"]').click()");
+            }
+            case 80 -> {
+                if(kiru.swing.hud.HudLayout.settings.fps.visible==directoryFps)throw new AssertionError("FPS icon did not switch HUD visibility");
+                inspectorCheck("document.querySelector('[data-action=\"toggle:fps\"]').getAttribute('aria-checked')==='"+!directoryFps+"'");
+                inspector("document.querySelector('[data-action=\"toggle:fps\"]').click()");
+            }
+            case 86 -> {
+                if(kiru.swing.hud.HudLayout.settings.fps.visible!=directoryFps)throw new AssertionError("FPS icon did not restore HUD visibility");
+                inspector("var switchBox=document.querySelector('[data-action=\"toggle:fps\"]').getBoundingClientRect()");
+                double x=directory.width*Double.parseDouble(inspector("(switchBox.x+switchBox.width/2)/innerWidth"));
+                double y=directory.height*Double.parseDouble(inspector("(switchBox.y+switchBox.height/2)/innerHeight"));
+                kiru.swing.web.WebUi.mouse(directory,0,x,y,-1);
+                kiru.swing.web.WebUi.mouse(directory,1,x,y,InputConstants.MOUSE_BUTTON_RIGHT);
+                kiru.swing.web.WebUi.mouse(directory,2,x,y,InputConstants.MOUSE_BUTTON_RIGHT);
+            }
+            case 93 -> {
+                inspectorCheck("current.kind==='settings'&&current.module.id==='fps'");
+                if(kiru.swing.hud.HudLayout.settings.fps.visible!=directoryFps)throw new AssertionError("Right-click changed module state");
+                mc.gui.screen().onClose();
+            }
+            case 99 -> {
+                inspectorCheck("current.query==='fps'&&document.activeElement.dataset.action==='open:fps'");
+                inspector("hubQuery('')");
+                System.out.println("DIRECTORY_CONTROLS_PASSED live switch, native settings shortcut, Ultralight right-click on switch and focused search return");
                 System.out.println("MODULE_DIRECTORY_RETURN_PASSED web keyboard settings, search and filter return, shortcuts parent, native resize and category bookmarks");
                 return true;
             }
