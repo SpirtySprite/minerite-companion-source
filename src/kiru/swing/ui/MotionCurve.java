@@ -10,5 +10,6 @@ public final class MotionCurve {
         if(next!=target){start=value(now);target=next;since=now;duration=millis;}
         return value(now);
     }
+    public static double blend(double t){t=Math.clamp(t,0,1);return t*t*(3-2*t);}
     public static double ease(double t){t=Math.clamp(t,0,1);return 1-Math.pow(1-t,3);}
 }

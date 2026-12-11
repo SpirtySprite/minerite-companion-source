@@ -92,7 +92,12 @@ public final class RpgMenuSmoke {
                 }
                 if(age==65)capture(api,"enderchest");
                 if(age==70){mc.options.guiScale().set(2);mc.resizeGui();mc.gui.setScreen(new ServerPreview(MenuRules.Kind.SHOP));}
-                if(age==80)capture(api,"shop");
+                if(age==80){
+                    capture(api,"shop");
+                    var preview=(ServerPreview)mc.gui.screen();
+                    preview.scrollShopToEnd();
+                }
+                if(age==84)((ServerPreview)mc.gui.screen()).checkShopEnd();
                 if(age==85)mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUCTIONS));
                 if(age==88){
                     capture(api,"auctions");
@@ -229,7 +234,20 @@ public final class RpgMenuSmoke {
                             mc.gui.setScreen(screen);
                         }
                         if(age==404+types.size()*6){
-                            capture(api,"shortcut-settings");System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
+                            capture(api,"shortcut-settings");
+                            UiOptions.current.animations=true;UiOptions.current.menuAnimations=true;
+                            UiOptions.current.switchMillis=350;
+                            mc.gui.setScreen(new kiru.swing.modules.HubScreen());
+                        }
+                        if(age==406+types.size()*6){
+                            mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));
+                            var image=MenuTransitions.class.getDeclaredField("image");image.setAccessible(true);
+                            if(image.get(null)==null)throw new AssertionError("Rapid menu switch lost its composited frame");
+                        }
+                        if(age==418+types.size()*6){mc.gui.setScreen(null);}
+                        if(age==425+types.size()*6){
+                            System.out.println("MENU_MOTION_PASSED rapid screen switch and return to gameplay");
+                            System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
                     }
@@ -261,6 +279,21 @@ public final class RpgMenuSmoke {
                 if(clicked!=53)throw new AssertionError("Navigation did not dispatch the original return slot");
             }finally{mc.player.containerMenu=previous;}
         }
+        private kiru.swing.ui.ListScroll catalogueScroll()throws Exception{
+            var field=ServerMenuView.class.getDeclaredField("listScroll");field.setAccessible(true);
+            return (kiru.swing.ui.ListScroll)field.get(view);
+        }
+        private void scrollShopToEnd()throws Exception{
+            var scroll=catalogueScroll();
+            var page=ServerMenuView.class.getDeclaredField("page");page.setAccessible(true);
+            page.setInt(view,scroll.wheel(-100));
+            if(scroll.motion.max()<=0)throw new AssertionError("Catalogue fixture needs overflow");
+        }
+        private void checkShopEnd()throws Exception{
+            var scroll=catalogueScroll().motion;
+            if(scroll.position()!=scroll.max()||scroll.target()!=scroll.max())throw new AssertionError("Catalogue snapped back after refresh");
+            System.out.println("CATALOGUE_END_STABLE "+scroll.position());
+        }
         private void verifyEntry(int slotIndex)throws Exception{
             var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
             for(Object hit:(List<?>)hits.get(view)){
@@ -281,7 +314,10 @@ public final class RpgMenuSmoke {
             if(kind==MenuRules.Kind.SHOP){
                 for(int i=0;i<54;i++)menu.slots.get(i).set(ItemStack.EMPTY);
                 var products=List.of(item(Items.DIAMOND,"Diamant",0xffffff,"Prix : 1 250 $"),item(Items.EMERALD,"Émeraude",0xffffff,"Prix : 850 $"),item(Items.GOLD_INGOT,"Lingot d’or",0xffffff,"Prix : 320 $"),item(Items.IRON_INGOT,"Fer",0xffffff,"Prix : 120 $"),new ItemStack(Items.DIAMOND_PICKAXE),new ItemStack(Items.STONE));
-                for(int i=0;i<products.size();i++)menu.slots.get(9+i).set(products.get(i));
+                for(int i=0;i<36;i++){
+                    var stack=products.get(i%products.size()).copy();stack.setCount(1+i/products.size());
+                    menu.slots.get(9+i).set(stack);
+                }
             }
             if(kind==MenuRules.Kind.AUCTIONS){
                 menu.slots.get(46).set(item(Items.CHEST,"Mes objets",0xdbd6ff));

@@ -71,6 +71,10 @@ public final class WebUi {
         model.addProperty("kind", kind);
         model.addProperty("title", title);
         model.addProperty("subtitle", kiru.swing.i18n.FrenchUI.text(subtitle));
+        model.addProperty("gameTransitions",true);
+        model.addProperty("switchMillis",ui.switchMillis);
+        model.addProperty("controlMillis",ui.animations&&ui.controlAnimations?ui.controlMillis:0);
+        model.addProperty("motionStyle",ui.motion.name());
         model.addProperty("motion", ui.animations && ui.menuAnimations);
         model.addProperty("layout", ui.layout.name());
         model.addProperty("surface", ui.cardStyle.name());
@@ -95,7 +99,7 @@ public final class WebUi {
     public static void initialize(){
         WebRuntime.initialize();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client->{var screen=client.gui.screen();if(!active(screen))return;try{prepare(screen);dispatch(screen);if(client.gui.screen()==screen)sync(screen);}catch(Exception|LinkageError failure){fail(failure);}});
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{WebHud.close();close();});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{kiru.swing.ui.MenuTransitions.shutdown();WebHud.close();close();});
     }
     private static void dispatch(Screen screen){var client=Minecraft.getInstance();String pending=view.evaluate("window.takeEvents?window.takeEvents():'[]'");if(pending.equals("[]"))return;var events=JsonParser.parseString(pending).getAsJsonArray();if(events.size()>128)throw new IllegalStateException("Too many UI events");var panel=owner;for(var element:events){if(client.gui.screen()!=screen||panel(screen)!=panel)break;var event=element.getAsJsonObject();String id=event.get("id").getAsString(),value=event.get("value").getAsString();if(id.length()<=512&&value.length()<=1024){panel.action.accept(id,value);lastSync=0;}}}
     private static void sync(Screen screen){if(!previous.isEmpty()&&System.nanoTime()-lastSync<100_000_000L)return;lastSync=System.nanoTime();var model=panel(screen).model.get();if(screen instanceof kiru.swing.clicker.ClickerScreen){var needed=kiru.swing.clicker.ClickerArtwork.required(model.getAsJsonObject("node").get("zone").getAsString(),model.get("tab").getAsString());needed.removeAll(loadedClickerArt);if(!needed.isEmpty()){view.evaluate(kiru.swing.clicker.ClickerArtwork.script(needed));loadedClickerArt.addAll(needed);}}if(model.has("hidden")){boolean hidden=model.get("hidden").getAsBoolean();if(hidden!=lastHidden){restore=true;lastHidden=hidden;}}String json=model.toString();if(!json.equals(previous)&&view.evaluate("typeof window.updatePage").equals("function")){view.evaluate("window.updatePage("+json+")");previous=json;}}

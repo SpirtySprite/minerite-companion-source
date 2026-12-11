@@ -137,10 +137,11 @@ public final class MenuRules {
         if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
         if(kind==Kind.SHOP){
             int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
-            int cols=w>=280?2:1;
+            int body=w-32-rail;
+            int cols=Math.clamp((body+8)/108,1,6);
             int space=h-top-83;
-            int rowCount=space>=104?2:1;
-            int cardHeight=Math.max(32,(space-(rowCount-1)*7)/rowCount);
+            int rowCount=Math.max(1,(space+7)/54);
+            int cardHeight=Math.clamp((space-(rowCount-1)*7)/rowCount,32,55);
             return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-rail-(cols-1)*8)/cols,cardHeight,0,rail,top);
         }
         int categoryHeight=categories&&kind==Kind.ORES?32:0;
@@ -158,10 +159,10 @@ public final class MenuRules {
         int columns=switch(kind){
             case UPGRADES -> body>=405?3:body>=266?2:1;
             case BALTOP, PRESTIGE, AUCTIONS -> 1;
-            case MY_AUCTIONS -> body>=320?2:1;
+            case MY_AUCTIONS -> Math.max(1,(body+8)/156);
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
-            case ORES -> Math.max(1,body/145);
+            case ORES -> Math.max(1,(body+8)/120);
             case AUTOSELL -> 1;
             case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
@@ -173,7 +174,7 @@ public final class MenuRules {
         int target=switch(kind){
             case SHOP -> 102;
             case AUCTIONS -> 43;
-            case MY_AUCTIONS -> 72;
+            case MY_AUCTIONS, ORES -> 68;
             case AUTOSELL -> 68;
             case UPGRADES -> 114;
             case PRESTIGE -> 100;

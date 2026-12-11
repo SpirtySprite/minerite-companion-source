@@ -451,3 +451,12 @@ body.high-contrast #root .library-grid .compact-tile{border-color:var(--muted);}
  #root .inspector-window .vector-main{padding:6px;}
 }
 @media(max-width:475px){#root .library-grid{grid-template-columns:1fr;}#root .inspector-rail nav svg{display:none;}}
+
+/* Whole screens are composited by the game. Keep in-page movement local to the changing surface. */
+body.game-transitions #root>.shell.enter,body.game-transitions #root>.entry-screen.enter,
+body.game-transitions #root .page-arrive{animation:none;}
+#root .vector-setting-toggle i:after,#root .vector-power i:after{
+ transition:transform var(--control-duration,120ms) cubic-bezier(.2,.7,.25,1);
+}
+body:not(.no-motion) .vector-picker{animation:vector-picker-arrive var(--route-duration,150ms) cubic-bezier(.2,.65,.25,1);}
+@keyframes vector-picker-arrive{from{opacity:.55;}to{opacity:1;}}

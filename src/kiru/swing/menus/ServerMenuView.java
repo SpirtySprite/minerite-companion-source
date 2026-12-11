@@ -286,7 +286,7 @@ public final class ServerMenuView {
         for(int i=hits.size()-1;i>=hitsStart;i--){var hit=hits.get(i);int top=Math.max(hit.y,l.bodyY()),bottom=Math.min(hit.y+hit.h,l.bodyY()+viewport);if(bottom<=top)hits.remove(i);else hits.set(i,new Hit(hit.x,top,hit.w,bottom-top,hit.action,hit.slot));}
         if(groups.isEmpty())small(g,kind==MenuRules.Kind.AUTOSELL&&!autosellFilter.isEmpty()?"Aucune règle correspondante":query.isEmpty()?(kind.auction()?"Aucune annonce disponible":"En attente des objets du serveur…"):"Aucun objet correspondant",l.bodyX()+10,l.bodyY()+18,l.bodyWidth()-20);
         if(kind==MenuRules.Kind.SHOP){
-            Slot chosen=visible.stream().flatMap(List::stream).filter(slot->slot.index==shopSlot && ItemStack.matches(slot.getItem(),shopSelection)).findFirst().orElse(null);
+            Slot chosen=entries.stream().filter(slot->slot.index==shopSlot && ItemStack.matches(slot.getItem(),shopSelection)).findFirst().orElse(null);
             if(chosen==null){shopSlot=-1;shopSelection=ItemStack.EMPTY;}
             int barY=y+h-74;
             g.fill(x+1,barY-5,x+w-1,barY-4,UiTheme.LINE);
@@ -493,12 +493,13 @@ public final class ServerMenuView {
         if(page+1<contentPages)available.add(new Route("Page de résultats suivante","Page ↓",null,ItemStack.EMPTY,"@next"));
         available.add(new Route("Rechercher dans ce menu","Ctrl + F",null,ItemStack.EMPTY,"@search"));
         available.add(new Route("Vue originale","F6",null,ItemStack.EMPTY,"@original"));
-        if(!navigating)savedQuery=search.getValue();
+        if(!navigating){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());savedQuery=search.getValue();}
         routes=allRoutes=List.copyOf(available);routeIndex=0;navigating=true;routeQuery="";
         search.setValue("");search.setHint(Component.literal("Trouver une destination ou une action…"));
         search.visible=true;search.active=true;search.setFocused(true);hits.clear();
     }
     public void closeNavigation(){
+        if(navigating)kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());
         navigating=false;routes=allRoutes=List.of();hits.clear();
         search.setValue(savedQuery);search.setHint(kiru.swing.i18n.FrenchUI.component("Search items…"));search.setFocused(false);
     }
@@ -671,20 +672,17 @@ public final class ServerMenuView {
             boolean picked=slot.index==shopSlot && ItemStack.matches(shopSelection,stack);
             libraryTile(g,x,y,w,h,picked,hover);
             String price=listingPrice(stack).replaceFirst("(?i)^prix *: *","");
-            if(h>=64){
-                int band=24;
-                float scale=Math.min(3f,(h-band-8)/16f);
-                int size=Math.round(scale*16);
-                item(g,stack,x+(w-size)/2,y+(h-band-size)/2,scale);
-                g.fill(x+6,y+h-band,x+w-6,y+h-band+1,UiTheme.LINE);
-                int priceWidth=Math.min(w/2,mc.font.width(price)+9);
-                styled(g,stack.getHoverName(),x+8,y+h-16,w-priceWidth-18,1.08f);
-                label(g,price,x+w-priceWidth-5,y+h-16,priceWidth,1.05f,UiTheme.TEXT,true);
-            }else{
-                item(g,stack,x+6,y+(h-18)/2,1.1f);
-                styled(g,stack.getHoverName(),x+30,y+h/2-11,w-36,1f);
-                small(g,price,x+30,y+h/2+3,w-36);
-            }
+            int size=Math.min(22,h-10);
+            g.pose().pushMatrix();
+            try{
+                g.pose().translate(x+6,y+(h-size)/2);
+                g.pose().scale(size/16f,size/16f);
+                g.item(stack,0,0);
+                g.itemDecorations(mc.font,stack,0,0);
+            }finally{g.pose().popMatrix();}
+            int textX=x+size+11,textWidth=w-size-16;
+            styled(g,stack.getHoverName(),textX,y+h/2-10,textWidth,.92f);
+            small(g,price,textX,y+h/2+3,textWidth);
             hits.add(new Hit(x,y,w,h,()->{
                 if(mouseButton!=0||kiru.swing.compat.NativeInput.shift(modifiers)){activate(slot);return;}
                 shopSlot=slot.index;shopSelection=stack.copy();

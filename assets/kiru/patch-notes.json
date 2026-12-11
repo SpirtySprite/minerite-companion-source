@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.28",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Transitions et catalogue compact",
+      "summary": "Navigation plus fluide et davantage d’articles visibles en boutique.",
+      "sections": [
+        {
+          "title": "Interface",
+          "items": [
+            "Transitions de menu continues, y compris lors des changements rapides.",
+            "Cartes compactes en boutique et maintien de la position de défilement en fin de liste."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.27",
       "github": false,
       "date": "2026-12-11",

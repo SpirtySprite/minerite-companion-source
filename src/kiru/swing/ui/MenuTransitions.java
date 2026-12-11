@@ -25,7 +25,7 @@ public final class MenuTransitions {
     private static Screen logical,presented,extracting;
     private static Bounds bounds,presentedBounds;
     private static boolean hasPresented,presentedOverlay,drawnOverlay,failed;
-    private static Snapshot image;
+    private static Snapshot image,spare;
     private static Screen destination;
     private static long since;
     private static int duration,guiWidth,guiHeight;
@@ -38,20 +38,26 @@ public final class MenuTransitions {
         if(screen instanceof kiru.swing.hud.HudEditor)return false;
         if(screen.getClass().getName().startsWith("kiru.swing."))return true;
         if((screen instanceof TitleScreen||screen instanceof PauseScreen)&&kiru.swing.front.FrontSettings.get().enabled)return true;
+        if(kiru.swing.menus.WorkstationSkin.supported(screen)&&kiru.swing.hud.PlayUiSettings.get().inventory)return true;
         return screen instanceof kiru.swing.menus.StyledMenuAccess access&&access.kiru$styledActive();
     }
     public static void beginScreen(Screen screen,int width,int height){
         extracting=screen;bounds=new Bounds(0,0,width,height);
     }
     public static boolean enter(GuiGraphicsExtractor g,Screen screen){
-        if(!enabled()||!opening||destination!=screen||(image==null&&!veil)||style==UiOptions.Motion.FADE)return false;
-        double progress=Math.clamp((System.nanoTime()-since)/(duration*1_000_000.0),0,1);
+        if(!enabled()||closing||destination!=screen||(image==null&&!veil)||style==UiOptions.Motion.FADE)return false;
+        double progress=since==0?0:progress();
         if(progress>=1)return false;
-        float left=(float)(1-MotionCurve.ease(progress));
+        float left=(float)(1-MotionCurve.blend(progress));
         g.pose().pushMatrix();
-        if(style==UiOptions.Motion.GLIDE)g.pose().translate(0,left*6);
+        if(style==UiOptions.Motion.GLIDE)g.pose().translate(0,left*(opening?6:3));
         else{float scale=1-left*.012f;g.pose().translate(g.guiWidth()/2f,g.guiHeight()/2f);g.pose().scale(scale,scale);g.pose().translate(-g.guiWidth()/2f,-g.guiHeight()/2f);}
         return true;
+    }
+    private static double progress(){
+        long now=System.nanoTime();
+        if(since==0)since=now;
+        return Math.clamp((now-since)/(Math.max(1,duration)*1_000_000.0),0,1);
     }
     public static void bounds(int x,int y,int width,int height){
         if(extracting!=null)bounds=new Bounds(x-5,y-3,width+10,height+11);
@@ -59,9 +65,8 @@ public final class MenuTransitions {
     public static void changed(Screen next){
         Screen old=logical;logical=next;
         if(old==next)return;
-        boolean canCapture=hasPresented&&presented==old&&!presentedOverlay;
+        boolean canCapture=hasPresented&&(presented==old||presentedOverlay||image!=null||veil);
         cancel();
-        if(next!=null&&kiru.swing.web.WebUi.active(next))return;
         if(kiru.swing.menus.AuctionBrowser.backgroundTransition(old,next))return;
         if(!enabled()||Minecraft.getInstance().gui.overlay()!=null)return;
         if(next!=null&&!eligible(next)||next==null&&!eligible(old))return;
@@ -70,18 +75,18 @@ public final class MenuTransitions {
         style=UiOptions.current.motion;
 
         boolean liveChange=next!=null&&(old instanceof AbstractContainerScreen<?>||next instanceof AbstractContainerScreen<?>)&&!opening;
-        if(canCapture&&!liveChange)capture(opening?null:presentedBounds);
+        if(canCapture&&!liveChange)capture(opening||presentedOverlay?null:presentedBounds);
         else if(next!=null)veil=true;
-        since=System.nanoTime();
+        since=0;
     }
     public static void contentChanged(Screen owner){
         if(owner==null||owner!=Minecraft.getInstance().gui.screen()||!enabled()||kiru.swing.web.WebUi.active(owner))return;
-        if(destination==owner&&(image!=null||veil)&&System.nanoTime()-since<5_000_000L)return;
-        boolean canCapture=hasPresented&&presented==owner&&!presentedOverlay;
+        if(destination==owner&&(image!=null||veil)&&(since==0||System.nanoTime()-since<5_000_000L))return;
+        boolean canCapture=hasPresented&&presented==owner;
         cancel();destination=owner;closing=opening=false;
         duration=UiOptions.current.switchMillis;style=UiOptions.current.motion;
-        if(canCapture&&!(owner instanceof AbstractContainerScreen<?>))capture(presentedBounds);else veil=true;
-        since=System.nanoTime();
+        if(canCapture&&!(owner instanceof AbstractContainerScreen<?>))capture(presentedOverlay?null:presentedBounds);else veil=true;
+        since=0;
     }
     private static void capture(Bounds area){
         GpuTexture texture=null;GpuTextureView view=null;
@@ -92,10 +97,17 @@ public final class MenuTransitions {
             int width=source.getWidth(0),height=source.getHeight(0);
             guiWidth=mc.getWindow().getGuiScaledWidth();guiHeight=mc.getWindow().getGuiScaledHeight();
             if(width<=0||height<=0||guiWidth<=0||guiHeight<=0)return;
-            texture=device.createTexture("Minerite menu transition",GpuTexture.USAGE_COPY_DST|GpuTexture.USAGE_TEXTURE_BINDING,source.getFormat(),width,height,1,1);
-
+            if(spare!=null){
+                if(spare.width==width&&spare.height==height&&spare.texture.getFormat()==source.getFormat()){
+                    texture=spare.texture;view=spare.view;
+                }else spare.close();
+                spare=null;
+            }
+            if(texture==null){
+                texture=device.createTexture("Vector menu transition",GpuTexture.USAGE_COPY_DST|GpuTexture.USAGE_TEXTURE_BINDING,source.getFormat(),width,height,1,1);
+                view=device.createTextureView(texture);
+            }
             device.createCommandEncoder().copyTextureToTexture(source,texture,0,0,0,0,0,width,height);
-            view=device.createTextureView(texture);
             Bounds crop=area==null?new Bounds(0,0,guiWidth,guiHeight):clip(area,guiWidth,guiHeight);
             image=new Snapshot(texture,view,width,height,crop);
         }catch(RuntimeException|LinkageError failure){
@@ -110,9 +122,9 @@ public final class MenuTransitions {
         drawnOverlay=false;
         if(!enabled()||mc.gui.overlay()!=null||mc.gui.screen()!=destination){cancel();return;}
         if(image==null&&!veil)return;
-        double progress=Math.clamp((System.nanoTime()-since)/(duration*1_000_000.0),0,1);
+        double progress=progress();
         if(progress>=1){cancel();return;}
-        float left=(float)(1-MotionCurve.ease(progress));
+        float left=(float)(1-MotionCurve.blend(progress));
         g.nextStratum();
         if(image==null){
             if(veil){Bounds b=bounds==null?new Bounds(0,0,g.guiWidth(),g.guiHeight()):clip(bounds,g.guiWidth(),g.guiHeight());
@@ -137,11 +149,21 @@ public final class MenuTransitions {
     }
     public static void presented(){
 
-        for(var old:retired)old.close();retired.clear();
+        for(var old:retired){
+            if(spare!=null)spare.close();
+            spare=old;
+        }
+        retired.clear();
         var mc=Minecraft.getInstance();
         presented=extracting;presentedBounds=bounds;hasPresented=true;presentedOverlay=drawnOverlay;
         if(mc.gui.screen()==null){presented=null;presentedBounds=null;}
         extracting=null;bounds=null;drawnOverlay=false;
+    }
+    public static void shutdown(){
+        cancel();
+        for(var old:retired)old.close();
+        retired.clear();
+        if(spare!=null){spare.close();spare=null;}
     }
     public static void navigationButton(String label){
         if(UiOptions.current.smoothScrolling)return;

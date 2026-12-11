@@ -178,7 +178,9 @@ public final class MenuChecks {
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
         require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
-        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==2,"Personal listings should form a two-column shelf");
+        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==3,"Personal listings should use three columns when names and prices fit");
+        require(MenuRules.fit(720,450,Kind.SHOP).capacity()>=16,"The wide shop should show at least sixteen products");
+        require(MenuRules.fit(320,240,Kind.MY_AUCTIONS).columns()==1,"Compact personal listings need room for price and quantity");
         var defaults=new Gson().fromJson("{}",ServerMenus.Settings.class);
         require(defaults.sell&&defaults.baltop&&defaults.autosell&&defaults.enderChest&&defaults.prestige&&defaults.crafting,"New layout defaults missing on existing configs");
         require(defaults.enabled&&defaults.servers&&defaults.shop&&defaults.ores&&defaults.upgrades&&defaults.auctions&&defaults.myAuctions&&defaults.bindings.isEmpty(),"Settings migration");

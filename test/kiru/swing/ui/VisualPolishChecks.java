@@ -39,6 +39,16 @@ public final class VisualPolishChecks {
         var orbit=new PreviewOrbit();orbit.drag(100,20);float target=orbit.yaw;orbit.view(start,true);var view=orbit.view(start+20_000_000L,true);require(view.yaw()>-25&&view.yaw()<target&&orbit.yaw==target,"Preview camera jumped or changed the input target");require(orbit.view(start+40_000_000L,false).yaw()==target,"Reduced-motion preview still animated");
         var defaults=new com.google.gson.Gson().fromJson("{}",UiOptions.class);defaults.sanitize();require(defaults.smoothScrolling&&defaults.hudResize&&defaults.styledTooltips&&defaults.softSurfaces,"Existing configs did not receive visual defaults");
         for(int count:new int[]{7,10,16}){
+            for(int gap:new int[]{2,4,6,7,12}){
+                var catalogue=new ListScroll();
+                int viewport=5*51-gap;
+                catalogue.prepare(0,count*3,3,51,viewport);
+                int last=catalogue.wheel(-1000);
+                require(last==Math.ceilDiv(count,5)-1,"Catalogue wheel and pager disagree");
+                double bottom=catalogue.motion.target();
+                for(int refresh=0;refresh<8;refresh++)catalogue.prepare(last,count*3,3,51,viewport);
+                require(bottom==catalogue.motion.max()&&bottom==catalogue.motion.target(),"Refresh pulled the catalogue back up");
+            }
             var list=new ListScroll();list.prepare(0,count,1,24,114);int page=list.wheel(-100);require(page==(count+4)/5-1,"Wheel at bottom reports the wrong page");
             list.pageButton();list.prepare(1,count,1,24,114);require(list.motion.target()==Math.min(120,list.motion.max()),"Page button drifted into the preceding row");
         }
