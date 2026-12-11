@@ -142,6 +142,7 @@ public final class ServerMenuView {
     public boolean choosing(){return choosing;}
     public boolean key(int key,boolean control,boolean alt){
         if(!active() && key!=InputConstants.KEY_F8)return false;
+        if(kind!=null&&kind.transaction()&&!choosing&&checkout.key(key))return true;
         if(readingProduct){
             if(key==InputConstants.KEY_F6||key==InputConstants.KEY_F7||key==InputConstants.KEY_F8)showProduct(false);
             else return productKey(key);
@@ -223,6 +224,7 @@ public final class ServerMenuView {
     }
     public boolean scroll(double x,double y,double amount){
         if(!active())return false;
+        if(kind!=null&&kind.transaction()&&!choosing){checkout.scroll(amount);return true;}
         if(inspectedListing!=null||readingProduct){
             if(amount!=0)detailScroll=Math.max(0,detailScroll+(amount>0?-2:2));
             return true;
@@ -268,6 +270,7 @@ public final class ServerMenuView {
         if(pointerX!=mx||pointerY!=my){holdAuctionFocus=false;pointerX=mx;pointerY=my;}
         if(inspectedListing!=null){listingSheet(g,width,height,mx,my);return;}
         if(readingProduct){productSheet(g,width,height,mx,my);return;}
+        if(!choosing&&kind!=null&&kind.transaction()){transaction(g,mx,my,width,height);return;}
         int x=l.x()+rail,y=l.y(),w=l.width()-rail,h=l.height();
         boolean shop=kind==MenuRules.Kind.SHOP&&!choosing;
         if(navigating){renderNavigation(g,l,mx,my,dt);return;}
@@ -309,7 +312,6 @@ public final class ServerMenuView {
             }
             small(g,"Only assign layouts to server menus. F8 closes this chooser.",x+16,y+h-22,w-32);return;
         }
-        if(kind.transaction()){transaction(g,mx,my);return;}
         int searchWidth=shop?(rail>0?Math.min(150,w/3):w-157):Math.min(l.bodyWidth(),250);
         if(kind==MenuRules.Kind.AUTOSELL)searchWidth=l.bodyWidth();
         var all=nativeEntries("");
@@ -607,45 +609,16 @@ public final class ServerMenuView {
         for(int i=0;i<menu.getRowCount()*9;i++)if(menu.slots.get(i).hasItem())cells.add(purchaseCell(menu.slots.get(i)));
         return cells;
     }
-    private void transaction(GuiGraphicsExtractor g,int mx,int my){
-        var l=layout;var controls=PurchaseRules.controls(purchaseCells(),menu.getRowCount()*9);
-        var product=controls.product();if(product==null&&controls.confirm()!=null&&!controls.confirm().item().contains("stained_glass"))product=controls.confirm();
-        int x=l.bodyX(),y=l.y()+72,w=l.bodyWidth(),h=l.height()-116;
-        if(market())libraryTile(g,x,y,w,h,false,false);else RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
-        if(product!=null){
-            Slot slot=menu.slots.get(product.slot());selected=slot.index;
-            item(g,slot.getItem(),x+12,y+12,2);styled(g,slot.getItem().getHoverName(),x+54,y+13,w-68,.95f);
-            small(g,summary(slot.getItem()),x+54,y+30,w-68);
-            if(inside(mx,my,x,y,w,48))g.setTooltipForNextFrame(mc.font,slot.getItem(),mx,my);
-        }else small(g,"Waiting for purchase details…",x+12,y+17,w-24);
-        if(controls.quantity()){
-            String amount=PurchaseRules.quantityText(product);
-            if(h>=135)small(g,amount.isEmpty()?(product==null?"Choose an amount":"Item stack: ×"+menu.slots.get(product.slot()).getItem().getCount()):"Quantity: "+amount,x+12,y+58,w-24);
-            int gap=5,count=controls.amounts().size(),bw=Math.max(24,(w-24-(count-1)*gap)/Math.max(1,count)),ay=y+(h>=135?77:53);
-            for(int i=0;i<count;i++){
-                var cell=controls.amounts().get(i);transactionButton(g,cell,x+12+i*(bw+gap),ay,bw,cell.name(),mx,my);
-            }
-        }
-        int by=y+h-30,bw=(w-29)/2;
-        var confirm=controls.confirm()!=null?controls.confirm():controls.quantity()?product:null;
-        var cancel=controls.cancel()!=null?controls.cancel():controls.extras().stream().filter(c->c.item().equals("minecraft:arrow")||c.item().equals("minecraft:barrier")).findFirst().orElse(null);
-        if(cancel!=null)transactionButton(g,cancel,x+12,by,bw,controls.cancel()!=null?"Cancel":"Back",mx,my);
-        if(confirm!=null)transactionButton(g,confirm,x+17+bw,by,bw,controls.quantity()?"Buy":"Confirm purchase",mx,my);
-        else small(g,"Use the server controls below",x+12,by+8,w-24);
-        int fx=l.x()+16,fy=l.y()+l.height()-28;
-        var extras=controls.extras().stream().filter(c->c!=cancel).toList();
-        for(int i=0;i<extras.size();i++){
-            var cell=extras.get(i);int ax=fx+i*25;
-            if(ax+22>l.x()+l.width()-16)break;
-            Slot slot=menu.slots.get(cell.slot());UiTheme.rounded(g,ax,fy,22,21,inside(mx,my,ax,fy,22,21)?ClientSkin.RAISED:ClientSkin.PANEL);
-            item(g,slot.getItem(),ax+3,fy+2,1);hits.add(new Hit(ax,fy,22,21,()->activate(slot),slot));
-            if(inside(mx,my,ax,fy,22,21))g.setTooltipForNextFrame(mc.font,slot.getItem(),mx,my);
-        }
-        if(l.detail()>0)details(g,mx,my);
+    private final PurchaseSheet checkout=new PurchaseSheet();
+    private void transaction(GuiGraphicsExtractor g,int mx,int my,int width,int height){
+        var controls=PurchaseRules.controls(purchaseCells(),menu.getRowCount()*9);
+        checkout.render(this,g,menu,controls,width,height,mx,my,()->{AuctionBrowser.close();original=true;},close);
     }
-    private void transactionButton(GuiGraphicsExtractor g,PurchaseRules.Cell cell,int x,int y,int w,String label,int mx,int my){
-        Slot slot=menu.slots.get(cell.slot());button(g,x,y,w,21,label,()->{if(purchaseCell(slot).equals(cell))activate(slot);},mx,my,label.equals("Buy")||label.equals("Confirm purchase"));
-        if(inside(mx,my,x,y,w,21))g.setTooltipForNextFrame(mc.font,slot.getItem(),mx,my);
+    void checkoutAction(Slot slot,ItemStack expected,Slot product,ItemStack displayed,boolean keyboard){
+        if(mc.player==null||mc.player.containerMenu!=menu||!ItemStack.matches(expected,slot.getItem()))return;
+        if(product!=null&&!ItemStack.matches(displayed,product.getItem()))return;
+        if(keyboard){mouseButton=0;modifiers=0;}
+        activate(slot);
     }
     private void label(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color,boolean heading){
         if(market()&&!choosing)libraryLabel(g,text,x,y,w,scale,color);
@@ -793,11 +766,11 @@ public final class ServerMenuView {
             button(g,x+w-40,y+h-29,23,20,"›",()->moveRoute(routeRows),mx,my);
         }
     }
-    private boolean market(){return kind!=null&&kind.library();}
-    private void libraryLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color){
+    private boolean market(){return kind!=null&&(kind.library()||kind.transaction());}
+    void libraryLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color){
         RpgSurfaces.clientLabel(g,Component.literal(kiru.swing.i18n.FrenchUI.text(text)),x,y,w,scale,color);
     }
-    private void libraryTile(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean active,boolean over){
+    void libraryTile(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean active,boolean over){
         var ui=UiOptions.current;
         if(ui.cardStyle!=kiru.swing.ui.SurfaceStyle.SOLID){RpgSurfaces.card(g,x,y,w,h,over,active,ui.accentColor());return;}
         int radius=Math.max(2,ui.radius+4);
@@ -807,7 +780,7 @@ public final class ServerMenuView {
         UiTheme.roundedRaw(g,x,y,w,h,edge,radius);
         UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,fill,radius-1);
     }
-    private void marketFrame(GuiGraphicsExtractor g,int x,int y,int w,int h){
+    void marketFrame(GuiGraphicsExtractor g,int x,int y,int w,int h){
         var ui=UiOptions.current;
         kiru.swing.ui.MenuTransitions.bounds(x,y,w,h);
         g.fill(0,0,g.guiWidth(),g.guiHeight(),UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
@@ -1302,6 +1275,7 @@ public final class ServerMenuView {
         return true;
     }
     public void releaseKey(int key){
+        checkout.release(key);
         if(key==heldUpgradeKey)heldUpgradeKey=-1;
         if(key==heldShopAction)heldShopAction=-1;
     }
@@ -1549,7 +1523,7 @@ public final class ServerMenuView {
         default -> "INVENTAIRE";
     };}
     private void button(GuiGraphicsExtractor g,int x,int y,int w,int h,String label,Runnable action,int mx,int my){button(g,x,y,w,h,label,action,mx,my,false);}
-    private void button(GuiGraphicsExtractor g,int x,int y,int w,int h,String label,Runnable action,int mx,int my,boolean primary){
+    void button(GuiGraphicsExtractor g,int x,int y,int w,int h,String label,Runnable action,int mx,int my,boolean primary){
         float hover=kiru.swing.ui.UiMotion.value(this,"button:"+x+":"+y,inside(mx,my,x,y,w,h)?1:0);
         boolean purchase=primary && kind==MenuRules.Kind.SHOP && label.startsWith("Acheter");
         if(market()&&!choosing)libraryTile(g,x,y,w,h,primary,hover>.1f);
@@ -1557,11 +1531,11 @@ public final class ServerMenuView {
         String navigationLabel=label;
         label=kiru.swing.i18n.FrenchUI.text(label);
         int textWidth=mc.font.width(market()?RpgSurfaces.clientComponent(Component.literal(label)):RpgSurfaces.caption(label));float scale=Math.min(purchase?1.4f:.9f,(w-12f)/Math.max(1,textWidth));
-        label(g,label,x+(int)((w-textWidth*scale)/2),y+(h-Math.round(9*scale))/2,w-8,scale,purchase?0xffffffff:primary?RpgSurfaces.GOLD:UiTheme.TEXT,false);
+        label(g,label,x+(int)((w-textWidth*scale)/2),y+(h-Math.round(9*scale))/2,w-8,scale,purchase||primary&&kind!=null&&kind.transaction()?0xffffffff:primary?RpgSurfaces.GOLD:UiTheme.TEXT,false);
         hits.add(new Hit(x,y,w,h,()->{kiru.swing.ui.MenuTransitions.navigationButton(navigationLabel);action.run();},null));
     }
-    private void item(GuiGraphicsExtractor g,ItemStack stack,int x,int y,float scale){g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);g.item(stack,0,0);g.pose().popMatrix();}
-    private void styled(GuiGraphicsExtractor g,Component text,int x,int y,int w,float max){
+    void item(GuiGraphicsExtractor g,ItemStack stack,int x,int y,float scale){g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);g.item(stack,0,0);g.pose().popMatrix();}
+    void styled(GuiGraphicsExtractor g,Component text,int x,int y,int w,float max){
         if(w<=0)return;
         float scale=Math.max(.8f,max);var styled=market()?RpgSurfaces.clientComponent(text):RpgSurfaces.dossierComponent(text);
         net.minecraft.network.chat.FormattedText shown=styled;

@@ -175,6 +175,7 @@ public final class RpgMenuSmoke {
                     view.search.setValue("");
                     System.out.println("SERVER_NAVIGATION_PASSED live slots, route filter, saved listing query");
                 }
+                if(age==105&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewCheckout(api,mc)){age--;return;}
                 if(age==106){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
                 if(age==111){
                     if(Boolean.getBoolean("companion.uilab.disposable")){
@@ -906,6 +907,80 @@ public final class RpgMenuSmoke {
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
     }
+    private static int checkoutReview,checkoutWidth,checkoutHeight,checkoutScale;
+    private static boolean reviewCheckout(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        if(checkoutReview++==0){
+            checkoutWidth=mc.getWindow().getWidth();checkoutHeight=mc.getWindow().getHeight();checkoutScale=mc.options.guiScale().get();
+            mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+            mc.gui.setScreen(new ServerPreview(MenuRules.Kind.QUANTITY));
+            return false;
+        }
+        var preview=(ServerPreview)mc.gui.screen();
+        int w=Math.min(410,preview.width-12),x=(preview.width-w)/2;
+        var field=ServerMenuView.class.getDeclaredField("checkout");field.setAccessible(true);
+        var sheet=field.get(preview.view);
+        var key=sheet.getClass().getDeclaredMethod("key",int.class);key.setAccessible(true);
+        var previous=mc.player.containerMenu;
+        try{
+            mc.player.containerMenu=preview.fixture;
+            switch(checkoutReview){
+                case 6 -> {
+                    capture(api,"checkout-quantity");
+                    int top=(preview.height-199)/2;
+                    preview.clickAt(x+20,top+199-36-33+9);
+                    if(preview.clicked!=28)throw new AssertionError("Amount control missed server slot -64");
+                    int before=preview.shopActivations;
+                    var product=preview.fixture.getSlot(31);var shown=product.getItem();
+                    product.set(shown.copyWithCount(2));
+                    preview.clickAt(x+w-45,top+199-23);
+                    if(preview.shopActivations!=before)throw new AssertionError("Accepted purchase after quantity changed");
+                    product.set(shown);key.invoke(sheet,InputConstants.KEY_RETURN);preview.view.releaseKey(InputConstants.KEY_RETURN);
+                    if(preview.shopActivations!=before)throw new AssertionError("Enter purchased without selecting an action");
+                    key.invoke(sheet,InputConstants.KEY_LEFT);key.invoke(sheet,InputConstants.KEY_RETURN);key.invoke(sheet,InputConstants.KEY_RETURN);
+                    preview.view.releaseKey(InputConstants.KEY_RETURN);
+                    if(preview.clicked!=35||preview.shopActivations!=before+1)throw new AssertionError("Incorrect or repeated confirmation");
+                    for(int i=0;i<13;i++)preview.fixture.getSlot(i).set(item(Items.PAPER,"Option "+(i+1),0xffffff));
+                }
+                case 10,12,14,16 -> key.invoke(sheet,InputConstants.KEY_PAGEDOWN);
+                case 20 -> {
+                    int top=(preview.height-199)/2;
+                    var slot=sheet.getClass().getDeclaredField("page");slot.setAccessible(true);
+                    if(slot.getInt(sheet)<2)throw new AssertionError("Overflow server actions inaccessible");
+                    // The last action on the final page is the last original extra.
+                    var fieldActions=sheet.getClass().getDeclaredField("actions");fieldActions.setAccessible(true);
+                    var actions=(List<?>)fieldActions.get(sheet);
+                    boolean found=false;
+                    for(var action:actions){
+                        var id=action.getClass().getDeclaredMethod("id");id.setAccessible(true);
+                        if((int)id.invoke(action)!=12)continue;
+                        var use=action.getClass().getDeclaredMethod("keyboard");use.setAccessible(true);((Runnable)use.invoke(action)).run();found=true;
+                    }
+                    if(!found||preview.clicked!=12)throw new AssertionError("Final server option lost its original slot");
+                    preview.clickAt(x+w-50,top+57);
+                }
+                case 24 -> {
+                    key.invoke(sheet,InputConstants.KEY_END);
+                    var offset=sheet.getClass().getDeclaredField("offset");offset.setAccessible(true);
+                    var maximum=sheet.getClass().getDeclaredField("maxOffset");maximum.setAccessible(true);
+                    if(offset.getInt(sheet)==0||offset.getInt(sheet)!=maximum.getInt(sheet))throw new AssertionError("Server description did not reach its last line");
+                    key.invoke(sheet,InputConstants.KEY_ESCAPE);
+                    mc.getWindow().setWindowed(checkoutWidth,checkoutHeight);mc.options.guiScale().set(checkoutScale);mc.resizeGui();
+                    mc.gui.setScreen(new ServerPreview(MenuRules.Kind.PURCHASE_CONFIRM));
+                }
+                case 30 -> {
+                    capture(api,"checkout-confirm");
+                    int top=(preview.height-163)/2;
+                    preview.clickAt(x+40,top+163-21);
+                    if(preview.clicked!=15)throw new AssertionError("Cancel missed original red pane");
+                    preview.clickAt(x+w-45,top+163-21);
+                    if(preview.clicked!=11)throw new AssertionError("Confirm missed original green pane");
+                    System.out.println("CHECKOUT_SHEET_PASSED live unit and total prices, keyboard confirm, changed quantity, compact overflow and original confirm/cancel slots");
+                    return true;
+                }
+            }
+        }finally{mc.player.containerMenu=previous;}
+        return false;
+    }
     private static int autoReview,originalSlot;
     private static int drillTick=-1;
     private static boolean drillStarted;
@@ -1546,7 +1621,21 @@ public final class RpgMenuSmoke {
                 }
                 menu.getSlot(53).set(item(Items.BARRIER,"Retour",0xe4ddff));
             }
-            fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->{clicked=index;if(kind==MenuRules.Kind.SHOP)shopActivations++;},()->{});
+            if(kind.transaction()){
+                for(int i=0;i<54;i++)menu.getSlot(i).set(ItemStack.EMPTY);
+                if(kind==MenuRules.Kind.QUANTITY){
+                    menu.getSlot(31).set(item(Items.AMETHYST_SHARD,"Éclats de la galerie",0xe0d5ff,"Quantité : 64","Prix unitaire : 25 jetons","Cristaux récoltés dans les galeries inférieures.","Collection : Cristaux anciens","Origine : Améthyste","Rareté : Épique","Échangeable","Usage : Fabrication","Renouvelé chaque semaine").copyWithCount(64));
+                    int[] slots={28,29,33,34};String[] amounts={"-64","-1","+1","+64"};
+                    for(int i=0;i<4;i++)menu.getSlot(slots[i]).set(item(i<2?Items.CONCRETE.red():Items.CONCRETE.lime(),amounts[i],0xffffff));
+                    menu.getSlot(35).set(item(Items.STAINED_GLASS_PANE.lime(),"Acheter",0xbbffbb,"Total : 1 540 jetons"));
+                    menu.getSlot(45).set(item(Items.ARROW,"Retour",0xffffff));
+                }else{
+                    menu.getSlot(13).set(item(Items.DYED_SHULKER_BOX.yellow(),"Boîte de stockage renforcée",0xffde83,"Prix de vente : 24 500 $","Capacité : 27 emplacements"));
+                    menu.getSlot(11).set(item(Items.STAINED_GLASS_PANE.lime(),"Confirmer",0xffffff));
+                    menu.getSlot(15).set(item(Items.STAINED_GLASS_PANE.red(),"Annuler",0xffffff));
+                }
+            }
+            fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->{clicked=index;if(kind==MenuRules.Kind.SHOP||kind.transaction())shopActivations++;},()->{});
             var field=ServerMenuView.class.getDeclaredField("kind");field.setAccessible(true);field.set(view,kind);
             view.search.visible=true;view.search.active=true;
             if(kind==MenuRules.Kind.SHOP){var selection=ServerMenuView.class.getDeclaredField("selected");selection.setAccessible(true);selection.set(view,12);}

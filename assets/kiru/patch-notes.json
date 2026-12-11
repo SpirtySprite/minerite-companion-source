@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.48",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Quantités et confirmation d’achat",
+      "summary": "Vérifiez l’article, la quantité et les prix annoncés avant de confirmer.",
+      "sections": [
+        {
+          "title": "Boutique et enchères",
+          "items": [
+            "Les ajustements de quantité et les actions supplémentaires du serveur sont accessibles au clavier et à la souris. Détails affiche le texte de l’objet.",
+            "Le récapitulatif distingue le prix unitaire et le total lorsqu’ils sont fournis par le serveur."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.47",
       "github": false,
       "date": "2026-12-11",

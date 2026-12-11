@@ -6,6 +6,29 @@ import java.util.List;
 public final class PurchaseRules {
     public record Cell(int slot,String item,String name,List<String> lore){}
     public record Controls(Cell product,Cell confirm,Cell cancel,List<Cell> amounts,List<Cell> extras,boolean quantity){}
+    public record Prices(String unit,String total,String quoted){}
+    public static Prices prices(Cell product,Cell confirm){
+        String unit="",total="",quoted="";
+        for(var cell:new Cell[]{product,confirm}){
+            if(cell==null)continue;
+            for(String line:cell.lore()){
+                int split=line.replace('：',':').indexOf(':');
+                if(split<=0)continue;
+                String key=MenuRules.normalize(line.substring(0,split)).replaceFirst("^[^a-z]+","").strip();
+                String value=line.substring(split+1).strip();
+                switch(key){
+                    case "prix unitaire","prix a l'unite","prix a l’unite","unit price","price each" -> {if(unit.isEmpty())unit=value;}
+                    case "total","prix total","cout total","total price","total cost" -> {if(total.isEmpty())total=value;}
+                    case "prix","prix de vente","price","sale price" -> {if(quoted.isEmpty())quoted=value;}
+                }
+            }
+        }
+        if(unit.isEmpty()&&total.isEmpty()&&quoted.isEmpty()){
+            if(product!=null)quoted=AuctionRules.terms(product.lore()).price();
+            if(quoted.isEmpty()&&confirm!=null)quoted=AuctionRules.terms(confirm.lore()).price();
+        }
+        return new Prices(unit,total,quoted);
+    }
     public static int delta(String name){
         String value=MenuRules.normalize(name).replace('−','-').replace(" ","");
         if(!value.matches("[+-][1-9][0-9]{0,6}"))return 0;

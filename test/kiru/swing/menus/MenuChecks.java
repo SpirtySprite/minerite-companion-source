@@ -88,6 +88,11 @@ public final class MenuChecks {
         require(tntControls.quantity()&&tntControls.product()==tnt&&tntControls.amounts().stream().map(PurchaseRules.Cell::slot).toList().equals(List.of(28,29,33,34)),"Quantity selection lost actual controls");
         require(tntControls.confirm()==null&&tntControls.cancel()==null,"Quantity adjustment treated as a purchase");
         require(PurchaseRules.quantityText(tnt).equals("64")&&PurchaseRules.delta("+ 64")==64&&PurchaseRules.delta("Unit price 25$")==0,"Server quantity parsing");
+        var checkoutPrices=PurchaseRules.prices(tnt,new PurchaseRules.Cell(35,"minecraft:lime_concrete","Acheter",List.of("» Coût total： 1 540 jetons")));
+        require(checkoutPrices.unit().equals("25$")&&checkoutPrices.total().equals("1 540 jetons"),"Unit price or quoted total lost its real currency");
+        require(PurchaseRules.prices(tnt,null).total().isEmpty(),"Unquoted purchase total inferred");
+        var plainQuote=PurchaseRules.prices(new PurchaseRules.Cell(13,"minecraft:paper","Bon",List.of("1 250 $")),null);
+        require(plainQuote.quoted().equals("1 250 $")&&plainQuote.total().isEmpty(),"Unlabelled price omitted or presented as a total");
         var ahProduct=new PurchaseRules.Cell(22,"minecraft:netherite_scrap","Fragment",List.of("Price: 500$"));
         var ahConfirm=PurchaseRules.controls(List.of(new PurchaseRules.Cell(10,green.item(),"",List.of()),new PurchaseRules.Cell(19,green.item(),"",List.of()),ahProduct,new PurchaseRules.Cell(15,red.item(),"",List.of())),45);
         require(ahConfirm.product()==ahProduct&&ahConfirm.confirm().slot()==10&&ahConfirm.cancel().slot()==15,"AH coloured confirmation zones");
