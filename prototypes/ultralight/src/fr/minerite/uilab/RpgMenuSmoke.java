@@ -330,6 +330,35 @@ public final class RpgMenuSmoke {
                         if(age==418+types.size()*6){mc.gui.setScreen(null);}
                         if(age==425+types.size()*6){
                             System.out.println("MENU_MOTION_PASSED rapid screen switch and return to gameplay");
+                            UiOptions.current.animations=false;
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                            var auction=new ServerPreview(MenuRules.Kind.AUCTIONS);
+                            mc.gui.setScreen(auction);
+                            ServerMenus.contents(auction.fixture.containerId);
+                        }
+                        if(age==431+types.size()*6)((ServerPreview)mc.gui.screen()).loadAuctionPage(mc);
+                        if(age==434+types.size()*6){
+                            capture(api,"auction-listings");
+                            ((ServerPreview)mc.gui.screen()).view.search.setValue("Cristal");
+                        }
+                        if(age==437+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            auction.checkAuctionSelection(1010);
+                            auction.view.search.setValue("Introuvable");
+                        }
+                        if(age==440+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            auction.checkAuctionSelection(-1);
+                            auction.view.search.setValue("");
+                            auction.cachedAuction.select(auction.fixture.getSlot(46));
+                            if(!auction.cachedAuction.status().contains("actualis"))throw new AssertionError("Missing refresh notice");
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==444+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            capture(api,"auction-compact-notice");
+                            auction.checkPersonalShortcut(mc);
+                            System.out.println("AUCTION_BROWSING_PASSED live and cached listings, filtered inspector, compact notice and original personal listings action");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -353,6 +382,39 @@ public final class RpgMenuSmoke {
         private final ServerMenuView view;
         private ChestMenu fixture;
         private int clicked=-1;
+        private AuctionBrowser cachedAuction;
+        private void loadAuctionPage(net.minecraft.client.Minecraft mc)throws Exception{
+            var previous=mc.player.containerMenu;
+            try{
+                mc.player.containerMenu=fixture;
+                String title="Hôtel des ventes (1 / 1)";
+                cachedAuction=AuctionBrowser.attach(fixture,title,MenuRules.Kind.AUCTIONS,(slot,index,button,type)->clicked=index);
+                cachedAuction.tick(title);
+                if(cachedAuction.entries("").size()!=12)throw new AssertionError("Fixture auction page did not load");
+                var browser=ServerMenuView.class.getDeclaredField("auctionBrowser");
+                browser.setAccessible(true);browser.set(view,cachedAuction);
+            }finally{mc.player.containerMenu=previous;}
+        }
+        private void checkAuctionSelection(int expected)throws Exception{
+            var selected=ServerMenuView.class.getDeclaredField("selected");selected.setAccessible(true);
+            if(selected.getInt(view)!=expected)throw new AssertionError("Auction inspector retained a different listing");
+        }
+        private void checkPersonalShortcut(net.minecraft.client.Minecraft mc)throws Exception{
+            var previous=mc.player.containerMenu;
+            try{
+                mc.player.containerMenu=fixture;
+                var layout=MenuRules.fit(width,height,MenuRules.Kind.AUCTIONS);
+                var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
+                for(var hit:(List<?>)hits.get(view)){
+                    var contains=hit.getClass().getDeclaredMethod("contains",double.class,double.class);contains.setAccessible(true);
+                    if(!(boolean)contains.invoke(hit,(double)(layout.bodyX()+4),(double)(layout.y()+layout.height()-19)))continue;
+                    var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);
+                    ((Runnable)action.invoke(hit)).run();
+                    break;
+                }
+                if(clicked!=46)throw new AssertionError("Personal listings shortcut did not activate original slot 46");
+            }finally{mc.player.containerMenu=previous;AuctionBrowser.close();}
+        }
         private void verifyReturnSlot(net.minecraft.client.Minecraft mc,Object route)throws Exception{
             var previous=mc.player.containerMenu;
             try{
@@ -433,6 +495,14 @@ public final class RpgMenuSmoke {
                 }
             }
             if(kind==MenuRules.Kind.AUCTIONS){
+                var listings=List.of(item(Items.NETHERITE_INGOT,"Lingot · LÉGENDAIRE",0xFFD065,"» Prix : 499 000 $","» Vendeur : Nacre","» Expire dans : 1j 18h"),
+                    item(Items.DIAMOND,"Cristal · PRIMORDIAL",0x9BCBFF,"» Prix : 1 250 000 $","» Vendeur : Oriel","» Expire dans : 4h 10m"),
+                    item(Items.AMETHYST_SHARD,"Fragment · MYTHIQUE",0xD092FF,"» Prix : 75 000 $","» Vendeur : Silex"),pickaxe);
+                for(int i=0;i<12;i++){
+                    var stack=listings.get(i%4).copy();
+                    if(!stack.isDamageableItem())stack.setCount(1+i/4);
+                    menu.getSlot(9+i).set(stack);
+                }
                 menu.slots.get(46).set(item(Items.CHEST,"Mes objets",0xdbd6ff));
                 menu.slots.get(48).set(item(Items.ARROW,"Page précédente",0xdbd6ff));
                 menu.slots.get(50).set(item(Items.ARROW,"Page suivante",0xdbd6ff));
@@ -462,7 +532,7 @@ public final class RpgMenuSmoke {
                         case PRESTIGE -> item(List.of(Items.COPPER_INGOT,Items.GOLD_INGOT,Items.NETHER_STAR).get(i),"Prestige "+(i+1),0xffda8b,"Coût : "+(10+i*10)+" M","Expérience : "+(100+i*50)+" niveaux");
                         case AUTOSELL -> item(ores.get(i),names[i],0xe8e5ff,i%3==0?"Vente désactivée":"Vente activée");
                         case ORES -> item(ores.get(i),names[i],0xcac8ff,"Monde : Overworld","Rareté : "+(i%2==0?"Rare":"Commun"));
-                        default -> item(ores.get(i),names[i],0xe5e2ff,"Prix : "+(i+1)+" 250 $","Vendeur : Vector");
+                        default -> item(ores.get(i),names[i],0xe5e2ff,"Prix : "+(i+1)+" 250 $","Vendeur : Vector","Expire dans : "+(1+i)+"h 20m");
                     };
                     if(kind==MenuRules.Kind.MY_AUCTIONS)stack.setCount((i+1)*4);
                     menu.getSlot(9+i).set(stack);

@@ -56,7 +56,14 @@ public final class AuctionBrowser {
     public void view(String query,int localPage,boolean focused){this.query=query;this.localPage=localPage;this.focused=focused;}
     public Slot slot(int id){var listing=listings.get(id);return listing==null?null:listing.snapshot;}
     public boolean owns(Slot slot){return slot.index>=1000;}
-    public String status(){return notice.isEmpty()?pages.loaded()+" / "+pages.total()+" pages"+(pages.stopped()?" \u00b7 cache partiel":""):notice;}
+    public String status(){
+        if(!notice.isEmpty())return notice;
+        if(pages.loaded()==0)return "Chargement des annonces…";
+        int count=allSlots.size();
+        String label=count+(count==1?" annonce chargée":" annonces chargées");
+        if(pages.loaded()>=pages.total())return label;
+        return label+" · "+pages.loaded()+" / "+pages.total()+" pages serveur"+(pages.stopped()?" · liste partielle":"");
+    }
     public void interact(){pages.interact(System.nanoTime());}
     public void select(Slot slot){
         Listing listing=listings.get(slot.index);

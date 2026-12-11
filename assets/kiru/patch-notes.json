@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.32",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Parcourir les enchères",
+      "summary": "Comparez le prix et le vendeur directement dans la liste des annonces.",
+      "sections": [
+        {
+          "title": "Hôtel des ventes",
+          "items": [
+            "La fiche suit les résultats de recherche et réserve davantage de place à la description originale.",
+            "Les messages de vérification figurent dans l’en-tête. Le bouton Mes objets ouvre l’action fournie par le serveur.",
+            "Les annonces personnelles affichent le temps restant lorsque le serveur le fournit."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.31",
       "github": false,
       "date": "2026-12-11",

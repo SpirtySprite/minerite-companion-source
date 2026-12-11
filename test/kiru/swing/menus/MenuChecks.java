@@ -25,6 +25,11 @@ public final class MenuChecks {
         require(AuctionRules.expiry("\u00bb Expire dans : 1j 18h 15m 59s")&&AuctionRules.expiry("Expires in: 4h 1s"),"Live expiry countdown not recognised");
         require(!AuctionRules.expiry("Prix : 499,000")&&!AuctionRules.expiry("Vendeur : Expire dans")&&!AuctionRules.expiry("Expire dans : 1j Prix : 499,000"),"Listing identity discarded transaction data");
         var scan=new AuctionPages<String>();
+        var terms=AuctionRules.terms(List.of("§7» Vendeur : §bAri","Solde : 9 000 $","$30","» Prix : 1 250 $","» Expire dans : 2h 8m"));
+        require(terms.equals(new AuctionRules.Terms("1 250 $","Ari","2h 8m")),"Listing fields lost formatting-independent values or confused price with wallet");
+        require(AuctionRules.terms(List.of("Price：499,000","Sold by: Lin","Time remaining: 3h")).equals(new AuctionRules.Terms("499,000","Lin","3h")),"English auction metadata");
+        require(AuctionRules.terms(List.of("Click to view price","Frais : 50 $")).price().isEmpty(),"Non-price lore presented as a listing price");
+        require(AuctionRules.terms(List.of("12 000 €")).price().equals("12 000 €"),"Unlabelled listing amount lost");
         scan.accept(2,4,List.of("two"),0);
         require(scan.direction(0,200_000_000L)==-1,"Scanner must visit unseen first page");
         scan.requested(-1,200_000_000L);

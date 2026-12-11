@@ -189,6 +189,7 @@ public final class MenuRules {
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,available/rows-7));
-        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
+        int gridWidth=kind.auction()?body-6:body;
+        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }
