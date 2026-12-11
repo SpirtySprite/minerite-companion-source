@@ -98,7 +98,7 @@ public final class HudLayout {
         drawing=widget;
         var settings=panel(widget);if(!settings.background)return;
         if(style(widget)==kiru.swing.ui.SurfaceStyle.SOLID){
-            int plate=kiru.swing.ui.UiOptions.current.light()?0xfff8faf9:0xff152029;
+            int plate=kiru.swing.ui.UiOptions.current.light()?0xfff8faf9:kiru.swing.ui.ClientSkin.PANEL;
             int fill=UiTheme.alpha(plate,(float)settings.opacity*fade*.92f);
             if(settings.rounded){
                 g.fill(1,0,width-1,height,fill);

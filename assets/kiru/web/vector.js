@@ -21,39 +21,42 @@ function vectorHeader(model,mode){
 }
 function vectorSidebar(model){
     var footer=model.footer||[],available=function(id){return footer.find(function(a){return a.id===id})};
-    return '<aside class="vector-sidebar"><button data-module-filter="all" aria-pressed="'+(moduleFilter==='all')+'">'+moduleIcon('tab')+'Tous les modules</button>'+
+    return '<aside class="vector-sidebar">'+vectorBrand(model)+'<button data-module-filter="all" aria-pressed="'+(moduleFilter==='all')+'">'+moduleIcon('tab')+'Tous les modules</button>'+
         '<button data-module-filter="favourites" aria-pressed="'+(moduleFilter==='favourites')+'">'+moduleIcon('objectives')+'Favoris</button>'+
         '<button data-module-filter="active" aria-pressed="'+(moduleFilter==='active')+'">'+moduleIcon('fps')+'Modules actifs</button>'+
-        '<div class="vector-sidebar-tools">'+['quickActions','wiki','addons','shortcuts'].map(function(id){var a=available(id);return a?button(a,'vector-link'):''}).join('')+'</div>'+
-        '<div class="vector-sidebar-space"></div>'+button({id:'hud',label:'Modifier le HUD'},'vector-hud-link')+'</aside>';
+        '<div class="vector-sidebar-tools">'+['quickActions','wiki','addons','shortcuts'].map(function(id){var a=available(id);return a?'<button class="vector-link" data-action="'+esc(a.id)+'">'+moduleIcon(({wiki:'servermenus',quickActions:'zoom',addons:'crafting',shortcuts:'overlay'})[id])+'<span>'+esc(a.label)+'</span></button>':''}).join('')+'</div>'+
+        '<div class="vector-sidebar-space"></div>'+button({id:'settings',label:'Réglages'},'vector-hud-link')+button({id:'hud',label:'Modifier le HUD'},'vector-hud-link')+'</aside>';
 }
 function directoryRow(c){
     var identity=window.vectorIdentities&&window.vectorIdentities[c.id],color=c.customAccent||(identity&&identity.color);
     var id=esc(c.id),label=esc(c.label),off=c.disabled?' disabled':'',accent=color?' style="--module-accent:#'+esc(color)+'"':'';
-    return '<article class="module-card vector-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
-        '<div class="vector-art"><button class="mod-face" data-action="open:'+id+'" aria-label="Configurer '+label+'"'+off+'>'+
-        (c.showIcon===false?'':'<span class="mod-symbol">'+moduleIcon(c.id)+'</span>')+'</button>'+
-        '<button class="vector-star" data-action="pin:'+id+'" aria-label="Favori : '+label+'" aria-pressed="'+!!c.favourite+'"'+off+'>'+(c.favourite?'★':'☆')+'</button></div>'+
-        '<div class="vector-tile-copy"><h3><button data-action="open:'+id+'"'+off+'>'+label+'</button></h3><p>'+esc(c.disabled?c.reason:c.showDescription===false?'':c.help)+'</p></div>'+
-        '<div class="vector-tile-actions"><button class="vector-options" data-action="open:'+id+'"'+off+'>'+moduleIcon('overlay')+'Options</button>'+
-        '<button class="vector-style" data-action="customize:'+id+'" aria-label="Apparence de '+label+'" title="Personnaliser ce module"'+off+'>⋯</button>'+
-        '<button class="switch vector-power '+(c.checked?'on':'')+'" data-action="toggle:'+id+'" role="switch" aria-checked="'+!!c.checked+'" aria-label="Activer '+label+'"'+off+'><i aria-hidden="true"></i><span class="module-state">'+(c.disabled?'Indisponible':c.checked?'Activé':'Désactivé')+'</span></button></div>'+
-        (c.hasHud?'<button class="vector-panel-link" data-action="panel:'+id+'"'+off+'>Position du HUD ↗</button>':'')+'</article>';
+    var hint=esc(c.disabled?c.reason:c.showDescription===false?'':c.help);
+    function tool(action,name,icon,attributes){
+        return '<button data-action="'+action+':'+id+'" title="'+name+'" aria-label="'+name+' · '+label+'" '+(attributes||'')+off+'>'+icon+'</button>';
+    }
+    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7"/></svg>';
+    var gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 3 1-1h4l1 3 3 1 3 1v4l-2 2-1 3 1 3-3 2-3-1-3 1-3-2 1-3-2-2-2-1V8l3-1 2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var state=c.disabled?'Indisponible':c.checked?'Activé':'Désactivé';
+    return '<article class="module-card vector-tile compact-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
+        '<button class="tile-identity" role="switch" aria-checked="'+!!c.checked+'" data-action="toggle:'+id+'" title="'+state+' · '+label+'" aria-label="Activer '+label+'"'+off+'>'+
+        (c.showIcon===false?(c.checked?'✓':'○'):'<span>'+moduleIcon(c.id)+'</span>')+'</button>'+
+        '<div class="tile-details"><button class="tile-name" data-action="open:'+id+'" title="'+hint+'"'+off+'>'+label+'</button>'+
+        '<div class="tile-tools">'+tool('pin','Favori',pin,'aria-pressed="'+!!c.favourite+'"')+tool('open','Réglages',gear)+'</div></div></article>';
 }
 function moduleDirectory(model){
     vectorLastDirectory=model;renderedModuleFilter=moduleFilter;
     var list=filteredCards(model);
     return '<div class="shell module-shell mod-library vector-shell vector-directory enter">'+vectorHeader(model,'modules')+
-        '<div class="vector-body">'+vectorSidebar(model)+'<main class="vector-main"><div class="vector-titlebar"><div><h1>Modules <small>'+esc(model.total||list.length)+'</small></h1></div>'+
+        '<div class="vector-body">'+vectorSidebar(model)+'<main class="vector-main"><div class="vector-titlebar"><div><h1>Modules</h1><p>Configurer les modules du client</p></div>'+
         '<label class="module-search vector-search">'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Rechercher un module…" value="'+esc(model.query||'')+'"></label></div>'+
         '<nav class="vector-categories" aria-label="Catégories">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'">'+esc(a.label)+'</button>'}).join('')+'</nav>'+
         '<div class="vector-compact-filters">'+[['all','Tous'],['active','Actifs'],['favourites','Favoris']].map(function(a){return '<button data-module-filter="'+a[0]+'" aria-pressed="'+(moduleFilter===a[0])+'">'+a[1]+'</button>';}).join('')+button({id:'quickActions',label:'Outils'},'quiet')+'</div>'+
         '<div class="scroll directory-results module-scroll">'+(list.length?'<div class="vector-grid mod-matrix">'+list.map(directoryRow).join('')+'</div>':'<div role="status" class="empty">Aucun résultat. Essayez une autre catégorie ou une recherche plus courte.</div>')+'</div>'+
-        '<div class="vector-results module-heading"><p>'+activeCount(model)+'</p><span>Options pour régler · interrupteur pour activer</span></div></main></div>'+
+        '<div class="vector-results module-heading"><p>'+activeCount(model)+'</p></div></main></div>'+
         '<footer class="vector-foot"><span>Configuration enregistrée automatiquement</span>'+button({id:'back',label:'Retour au jeu'},'quiet')+'</footer></div>';
 }
 function vectorSectionNavigation(model){
-    return '<aside class="vector-sections" aria-label="Rubriques des réglages">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'"><strong>'+esc(a.label)+'</strong>'+(a.advanced?'<small>Avancé</small>':'')+'</button>';}).join('')+'</aside>';
+    return '<aside class="vector-sections" aria-label="Rubriques des réglages">'+vectorBrand(model)+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'"><strong>'+esc(a.label)+'</strong>'+(a.advanced?'<small>Avancé</small>':'')+'</button>';}).join('')+'<div class="rail-settings-links">'+button({id:'client:modules',label:'Modules'})+button({id:'client:hud',label:'Éditeur HUD'})+'</div></aside>';
 }
 function settingsBody(model){
     var sections=model.sections||[{id:'group:0',title:model.section||'Réglages',rows:model.rows||[],selected:true}];

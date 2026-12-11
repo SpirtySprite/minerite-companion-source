@@ -99,6 +99,12 @@ public final class RpgMenuSmoke {
                     System.out.println("RPG_MENU_SMOKE_PASSED inventory, equipment lore, shulker, enderchest, shop and auction presentation; native slot coordinates retained");
                     if(!Boolean.getBoolean("companion.uilab.disposable")){done=true;mc.stop();return;}
                     UiOptions.current.webUi=true;
+                    mc.gui.setScreen(new kiru.swing.modules.HubScreen());
+                }
+                if(age==132){capture(api,"vector-modules");mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));}
+                if(age==164){
+                    capture(api,"vector-settings");
+                    kiru.swing.hud.HudLayout.settings.pvpOverlay=false;
                     UiOptions.current.webHud=true;
                     UiOptions.current.hudResize=false;
                     var panel=kiru.swing.hud.HudLayout.settings.session;
@@ -106,7 +112,7 @@ public final class RpgMenuSmoke {
                     kiru.swing.stats.MiningStats.book.active=new kiru.swing.stats.SessionBook.Session();
                     mc.gui.setScreen(null);
                 }
-                if(age==124){
+                if(age==188){
                     compactBounds=sessionBounds();
                     if(!"true".equals(sessionDom("!!document.querySelector('#SESSION .session-idle')&&!document.querySelector('#SESSION .session-earned')")))
                         throw new AssertionError("Idle web session still renders earnings or drops");
@@ -116,9 +122,10 @@ public final class RpgMenuSmoke {
                     capture(api,"hud-idle-web");
                     UiOptions.current.webHud=false;
                 }
-                if(age==137){
+                if(age==201){
                     var box=sessionBounds();
-                    if(box.height()>32||Math.abs(box.width()-compactBounds.width())>2)throw new AssertionError("Compact native session bounds "+box);
+                    // Compare content width in GUI units. HUD packing may choose a different scale for each renderer.
+                    if(box.height()>32||Math.abs(box.width()/box.scale()-compactBounds.width()/compactBounds.scale())>2)throw new AssertionError("Compact native session bounds "+box);
                     System.out.println("IDLE_NATIVE_BOUNDS "+box);
                     capture(api,"hud-idle-native");
                     var session=kiru.swing.stats.MiningStats.book.active;
@@ -126,24 +133,24 @@ public final class RpgMenuSmoke {
                     session.drops.put("diamond",new kiru.swing.stats.SessionBook.Drop("minecraft:diamond","","Diamant"));
                     session.drops.get("diamond").count=32;
                 }
-                if(age==151){
+                if(age==215){
                     if(sessionBounds().height()<=compactBounds.height()*2)throw new AssertionError("Native session did not expand");
                     capture(api,"hud-active-native");
                     UiOptions.current.webHud=true;
                 }
-                if(age==159){
+                if(age==223){
                     capture(api,"hud-full");
                     kiru.swing.hud.HudLayout.settings.pvpOverlay=true;
                     var session=kiru.swing.stats.MiningStats.book.active;
                     kiru.swing.hud.SessionHud.gained(session,session.drops.get("diamond"),1);
                     kiru.swing.web.WebHud.invalidate();
                 }
-                if(age==166){
+                if(age==230){
                     capture(api,"pvp-hud");
                     kiru.swing.hud.HudLayout.settings.pvpOverlay=false;
                     kiru.swing.web.WebHud.invalidate();
                 }
-                if(age==172){
+                if(age==236){
                     if(!"true".equals(sessionDom("!!document.querySelector('#SESSION .row')&&!document.querySelector('#SESSION .session-idle')")))
                         throw new AssertionError("New drops did not expand the web session");
                     capture(api,"hud-active-web");
@@ -156,13 +163,11 @@ public final class RpgMenuSmoke {
                     kiru.swing.modules.NoelCalendar.command("noel");
                     kiru.swing.modules.NoelCalendar.opened(884,"Calendrier de Noël",true);
                 }
-                if(age==178){
+                if(age==242){
                     capture(api,"noel-calendar");
                     System.out.println("RPG_HUD_REDESIGN_PASSED compact web/native idle, native/web drop expansion, and 24-day calendar fixture");
-                    mc.gui.setScreen(new kiru.swing.modules.HubScreen());
+                    done=true;mc.stop();
                 }
-                if(age==210){capture(api,"vector-modules");mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));}
-                if(age==242){capture(api,"vector-settings");done=true;mc.stop();}
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
     }

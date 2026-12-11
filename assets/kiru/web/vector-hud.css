@@ -106,8 +106,8 @@ section:not(.TEXT) .goal.done .track b{background:#70dcb0;}
 section:not(.TEXT) .goal+.goal{border-top:1px solid #9dcaff20;padding-top:7px;}
 
 /* Instrument panels: a quiet glass surface, aligned figures and a single accent on live data. */
-body section.SOLID[id]::before{background:linear-gradient(180deg,rgba(23,32,41,.93),rgba(12,19,25,.89));border:1px solid rgba(198,218,229,.23);box-shadow:none;}
-body section.SOLID[id]:not(.square){border-radius:4px;}
+body section.SOLID[id]::before{background:linear-gradient(120deg,rgba(39,37,62,.94),rgba(18,18,33,.88));border:1px solid rgba(189,182,227,.24);box-shadow:none;}
+body section.SOLID[id]:not(.square){border-radius:8px;}
 body.light section.SOLID[id]::before{background:rgba(248,250,249,.93);border-color:#b8c5cb;}
 body section.no-border[id]::before{border:0;}
 body header{margin:0 0 7px;padding:0 0 5px;border-bottom:1px solid #91aab430;}
