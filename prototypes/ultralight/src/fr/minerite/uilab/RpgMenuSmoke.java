@@ -166,8 +166,9 @@ public final class RpgMenuSmoke {
                 if(age==242){
                     capture(api,"noel-calendar");
                     System.out.println("RPG_HUD_REDESIGN_PASSED compact web/native idle, native/web drop expansion, and 24-day calendar fixture");
-                    done=true;mc.stop();
+                    kiru.swing.modules.ModuleWorkbench.open("auto",new kiru.swing.modules.HubScreen());
                 }
+                if(age==278){capture(api,"module-inspector");done=true;mc.stop();}
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
     }
