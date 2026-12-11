@@ -65,7 +65,12 @@ function moduleDirectory(model){
         '<div class="scroll directory-results">'+(list.length?'<div class="library-grid">'+list.map(directoryRow).join('')+'</div>':'<div role="status" class="empty">Aucun module trouvé.</div>')+'</div></main></div>';
 }
 function vectorSectionNavigation(model){
-    return '<aside class="vector-sections" aria-label="Rubriques des réglages">'+vectorBrand(model)+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'"><strong>'+esc(a.label)+'</strong>'+(a.advanced?'<small>Avancé</small>':'')+'</button>';}).join('')+'<div class="rail-settings-links">'+button({id:'client:modules',label:'Modules'})+button({id:'client:hud',label:'Éditeur HUD'})+'</div></aside>';
+    var groups=(model.navigation||[]).map(function(item){
+        return '<button data-action="'+esc(item.id)+'" aria-current="'+(item.selected?'page':'false')+'"><strong>'+esc(item.label)+'</strong>'+
+            (item.advanced?'<small>Avancé</small>':'')+'</button>';
+    }).join('');
+    return '<aside class="vector-sections">'+vectorBrand(model)+'<nav class="vector-section-list" aria-label="Rubriques des réglages">'+groups+'</nav>'+
+        '<div class="rail-settings-links">'+button({id:'client:modules',label:'Modules'})+button({id:'client:hud',label:'Éditeur HUD'})+'</div></aside>';
 }
 function settingsBody(model){
     var sections=model.sections||[{id:'group:0',title:model.section||'Réglages',rows:model.rows||[],selected:true}];
@@ -75,9 +80,12 @@ function settingsBody(model){
     }).join('')+'<div role="status" class="settings-empty" hidden>Aucun réglage ne correspond à votre recherche. Les rubriques avancées sont aussi recherchées.</div></div>'+
         (model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
 }
+function vectorSearchFeedback(){
+    return '<div class="vector-search-feedback" hidden><span role="status" aria-live="polite"></span><button data-vector-clear>Effacer</button></div>';
+}
 function settingsWorkspace(model){
     return '<div class="shell settings-shell vector-shell vector-preferences enter">'+vectorHeader(model,'settings')+
-        '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main"><div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique. Les options avancées restent accessibles.')+'</p></div>'+settingsSearch()+
+        '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main"><div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique. Les options avancées restent accessibles.')+'</p></div><div class="vector-preference-search">'+settingsSearch()+vectorSearchFeedback()+'</div>'+
         '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="vector-foot">'+button({id:'back',label:'Retour'},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
 }
 var vectorSettingsView={key:'',mode:'essential',section:''},vectorDialogReturn=null;
@@ -134,42 +142,57 @@ function moduleEditor(model){
         '<button data-action="module:toggle" role="switch" aria-checked="'+!!m.enabled+'"'+(m.allowed===false?' disabled':'')+'>'+(m.enabled?'Activé':'Désactivé')+'</button></header>'+
         '<div class="vector-body"><main class="vector-main"><div class="vector-module-intro">'+(view==='options'?'<div class="vector-mode-tabs" role="group" aria-label="Niveau de réglage"><button data-vector-mode="essential" aria-pressed="'+(vectorSettingsView.mode==='essential')+'">Essentiel</button><button data-vector-mode="all" aria-pressed="'+(vectorSettingsView.mode==='all')+'">Tous les réglages</button></div>':'')+settingsSearch()+
         ((model.sections||[]).length>1?'<button class="vector-section-jump" data-vector-sections>Rubriques ⌄</button>':'')+'</div>'+
-        '<div class="vector-search-feedback" hidden><span role="status" aria-live="polite"></span><button data-vector-clear>Effacer</button></div><div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorProjection(model,settingsQuery)+'">'+vectorModuleFields(model,!!searchable(settingsQuery))+'</div></main></div>'+
+        vectorSearchFeedback()+'<div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorProjection(model,settingsQuery)+'">'+vectorModuleFields(model,!!searchable(settingsQuery))+'</div></main></div>'+
         '<footer class="vector-foot">'+button({id:'module:catalog',label:'‹ '+(m.returnLabel||'Modules')},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span>'+button({id:'back',label:view==='options'?'Terminé':'Retour'},'primary')+'</footer></div>';
 }
 var vectorLegacyFilterSettings=filterSettings;
-filterSettings=function(query){
-    if(!current||!current.module||!document.querySelector('.vector-module-simple'))return vectorLegacyFilterSettings(query);
-    var fields=document.getElementById('vector-module-fields');if(!fields)return;
-    var normalized=searchable(query),source=vectorProjection(current,query);
-    if(normalized&&!vectorSettingsView.beforeSearch)vectorSettingsView.beforeSearch=vectorBookmark(fields);
-    if(fields.dataset.vectorSource!==source){
-        fields.innerHTML=vectorModuleFields(current,!!normalized);
-        fields.dataset.vectorSource=source;
-    }
+var preferencesBrowse={places:{},beforeSearch:null,query:''};
+function vectorFilterRows(fields,normalized,preferences){
     var words=normalized.split(/\s+/),shown=0;
     fields.querySelectorAll('.settings-section').forEach(function(section){
         var heading=section.querySelector('summary span').textContent,count=0;
-        section.querySelectorAll('.setting-row').forEach(function(row){
+        var rows=section.querySelectorAll('.setting-row');
+        rows.forEach(function(row){
             var field=row.querySelector('input[type=text]');
-            var text=searchable(heading+' '+row.textContent+' '+(field?field.value:''));
+            var text=normalized?searchable(heading+' '+row.textContent+' '+(field?field.value:'')):'';
             var match=!normalized||words.every(function(word){return text.indexOf(word)!==-1;});
             row.hidden=!match;
             if(match)count++;
         });
-        section.hidden=!count;
-        if(normalized&&count)section.open=true;
-        shown+=count;
+        section.hidden=!count||(preferences&&!normalized&&section.dataset.active!=='true');
+        if(!section.hidden&&(normalized||preferences))section.open=true;
+        var counter=section.querySelector('.section-count');
+        if(counter){
+            if(!counter.hasAttribute('data-total-label'))counter.dataset.totalLabel=counter.textContent;
+            counter.textContent=normalized&&count!==rows.length?count+' / '+rows.length:counter.dataset.totalLabel;
+        }
+        if(!section.hidden)shown+=count;
     });
     var empty=fields.querySelector('.settings-empty');
     if(empty)empty.hidden=shown>0;
     var feedback=document.querySelector('.vector-search-feedback');
     feedback.hidden=!normalized;
     if(normalized)feedback.querySelector('span').textContent=shown+' réglage'+(shown===1?'':'s');
-    if(!normalized&&vectorSettingsView.beforeSearch){
-        vectorRestore(fields,vectorSettingsView.beforeSearch);
-        vectorSettingsView.beforeSearch=null;
+}
+filterSettings=function(query){
+    var preferences=document.querySelector('.vector-preferences');
+    var fields=preferences?preferences.querySelector('.vector-settings-scroll'):document.getElementById('vector-module-fields');
+    if(!fields)return vectorLegacyFilterSettings(query);
+    var normalized=searchable(query),browse=preferences?preferencesBrowse:vectorSettingsView;
+    if(normalized&&!browse.beforeSearch)browse.beforeSearch=vectorBookmark(fields);
+    if(!preferences){
+        var source=vectorProjection(current,query);
+        if(fields.dataset.vectorSource!==source){
+            fields.innerHTML=vectorModuleFields(current,!!normalized);
+            fields.dataset.vectorSource=source;
+        }
     }
+    vectorFilterRows(fields,normalized,!!preferences);
+    if(!normalized&&browse.beforeSearch){
+        vectorRestore(fields,browse.beforeSearch);
+        browse.beforeSearch=null;
+    }else if(normalized&&normalized!==browse.query)fields.scrollTop=0;
+    browse.query=normalized;
 };
 function vectorRerenderSettings(){document.getElementById('root').innerHTML=render(current);filterSettings(settingsQuery);}
 function vectorChangeMode(mode){
@@ -314,11 +337,30 @@ function revealSection(model){
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
     var sectionChanged=same&&activeSection(current)!==activeSection(model);
+    var preferences=sectionChanged&&document.querySelector('.vector-preferences');
+    if(preferences){
+        var fields=preferences.querySelector('.vector-settings-scroll');
+        preferencesBrowse.places[current.section]=preferencesBrowse.beforeSearch||vectorBookmark(fields);
+        preferencesBrowse.beforeSearch=null;
+        preferencesBrowse.query='';
+        settingsQuery='';
+    }
+    if(!same)preferencesBrowse={places:{},beforeSearch:null,query:''};
     if(current&&!same){
         vectorCloseDialog();
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    if(preferences){
+        var pane=document.querySelector('.vector-preferences .vector-settings-scroll');
+        if(pane)vectorRestore(pane,preferencesBrowse.places[model.section]);
+        var rail=document.querySelector('.vector-section-list'),active=rail&&rail.querySelector('[aria-current=page]');
+        if(active){
+            var area=rail.getBoundingClientRect(),tab=active.getBoundingClientRect();
+            if(tab.top<area.top)rail.scrollTop+=tab.top-area.top;
+            else if(tab.bottom>area.bottom)rail.scrollTop+=tab.bottom-area.bottom;
+        }
+    }
     if(sectionChanged)revealSection(model);
     return result;
 };

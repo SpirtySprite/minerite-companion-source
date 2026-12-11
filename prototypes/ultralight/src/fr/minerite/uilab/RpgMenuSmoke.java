@@ -643,6 +643,69 @@ public final class RpgMenuSmoke {
                             if(scroll.max()<=0||Math.abs(scroll.position()-scroll.max())>1)throw new AssertionError("Personal auctions lost the last row on resize");
                             capture(api,"my-auctions-grid-compact");
                             System.out.println("PERSONAL_AUCTION_GRID_PASSED density, last row after search and resize, live slot action");
+                            mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(new kiru.swing.modules.HubScreen()));
+                        }
+                        if(age==773+types.size()*6){
+                            inspectorCheck("!!document.querySelector('.vector-preferences')");
+                            inspector("var groups=document.querySelectorAll('.vector-section-list button');groups[groups.length-1].click();");
+                        }
+                        if(age==782+types.size()*6){
+                            inspectorCheck("current.section==='Par module'");
+                            inspector("function globalQuery(q){var input=document.getElementById('settings-search');input.focus({preventScroll:true});input.value=q;input.dispatchEvent(new Event('input',{bubbles:true}));}"+
+                                "function globalFields(){return document.querySelector('.vector-preferences .vector-settings-scroll');}"+
+                                "var pane=globalFields();pane.scrollTop=pane.scrollHeight;var globalEnd=pane.scrollTop;globalQuery('navigation animations');");
+                            inspectorCheck("globalEnd>0&&pane.scrollTop===0");
+                            inspectorCheck("Array.from(pane.querySelectorAll('.setting-row:not([hidden]) h3')).some(n=>n.textContent==='Durée de navigation')");
+                        }
+                        if(age==786+types.size()*6){
+                            capture(api,"preferences-search");
+                            inspector("globalQuery('zzqqmissing');");
+                            inspectorCheck("!pane.querySelector('.settings-empty').hidden");
+                            inspector("document.querySelector('[data-vector-clear]').click()");
+                            inspectorCheck("Math.abs(pane.scrollTop-globalEnd)<2&&document.activeElement.id==='settings-search'");
+                            inspector("globalQuery('avancées');document.querySelector('.vector-section-list [aria-current=page]').click()");
+                            inspectorCheck("!settingsQuery&&Math.abs(pane.scrollTop-globalEnd)<2&&pane.querySelectorAll('.settings-section:not([hidden])').length===1");
+                            inspector("document.querySelector('.vector-section-list button').click()");
+                        }
+                        if(age==793+types.size()*6){
+                            if(!"true".equals(inspector("current.section==='Pour commencer'&&globalFields().scrollTop===0")))
+                                throw new AssertionError("Unexpected category or depth after returning: "+inspector("JSON.stringify([current.section,globalFields().scrollTop,preferencesBrowse])"));
+                            inspector("var links=document.querySelectorAll('.vector-section-list button');links[links.length-1].click()");
+                        }
+                        if(age==801+types.size()*6){
+                            inspectorCheck("current.section==='Par module'&&Math.abs(globalFields().scrollTop-globalEnd)<2");
+                            capture(api,"preferences-return");
+                            System.out.println("PREFERENCES_SEARCH_PASSED cross-category words, empty search, same-category reset and switch away/back from the last row");
+                            UiOptions.current.webUi=false;
+                            mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(new kiru.swing.modules.HubScreen()));
+                        }
+                        if(age==808+types.size()*6){
+                            var nativeScreen=(kiru.swing.hud.SettingsScreen)mc.gui.screen();
+                            var show=kiru.swing.hud.SettingsScreen.class.getDeclaredMethod("showGroup",String.class);
+                            show.setAccessible(true);show.invoke(nativeScreen,"Par module");
+                            var geometry=(kiru.swing.hud.MenuGeometry)nativeSetting(nativeScreen,"menu");
+                            if(!nativeScreen.mouseScrolled(geometry.contentX()+5,geometry.contentY()+5,0,-200))
+                                throw new AssertionError("Native module category has no scrollable items");
+                            var motion=(kiru.swing.ui.SmoothScroll)nativeSetting(nativeScreen,"scroll");
+                            if(motion.max()<=0||motion.target()!=motion.max())throw new AssertionError("Native wheel failed to reach end");
+                            var edit=(net.minecraft.client.gui.components.EditBox)nativeSetting(nativeScreen,"search");
+                            edit.setValue("navigation animations");
+                            if(motion.target()!=0||((List<?>)nativeSetting(nativeScreen,"visibleRows")).isEmpty())throw new AssertionError("Native cross-category search");
+                            nativeScreen.setFocused(edit);
+                            nativeScreen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
+                            if(!edit.getValue().isBlank()||motion.position()!=motion.max()||motion.max()<=0)throw new AssertionError("Escape lost native scroll");
+                            show.invoke(nativeScreen,"Pour commencer");
+                            if(motion.target()!=0)throw new AssertionError("New native category opened at wrong offset");
+                            show.invoke(nativeScreen,"Par module");
+                            if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Returning to native category lost scroll");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                        }
+                        if(age==815+types.size()*6){
+                            var nativeScreen=(kiru.swing.hud.SettingsScreen)mc.gui.screen();
+                            var motion=(kiru.swing.ui.SmoothScroll)nativeSetting(nativeScreen,"scroll");
+                            if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Native scale change lost last row");
+                            capture(api,"preferences-native-return");
+                            System.out.println("NATIVE_PREFERENCES_RETURN_PASSED wheel, search, Escape, switch away/back and resize");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -656,12 +719,15 @@ public final class RpgMenuSmoke {
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
     }
+    private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
+        var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
+    }
     private static String inspector(String script)throws Exception{
         var field=kiru.swing.web.WebUi.class.getDeclaredField("view");field.setAccessible(true);
         return ((kiru.swing.web.UltralightView)field.get(null)).evaluate(script);
     }
     private static void inspectorCheck(String expression)throws Exception{
-        if(!"true".equals(inspector(expression)))throw new AssertionError("Module inspector: "+expression);
+        if(!"true".equals(inspector(expression)))throw new AssertionError("Settings screen: "+expression);
     }
     private static Object craftField(KiruCraftingScreen table,String name)throws Exception{
         var field=KiruCraftingScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(table);

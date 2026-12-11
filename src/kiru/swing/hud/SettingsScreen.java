@@ -33,7 +33,12 @@ public abstract class SettingsScreen extends Screen {
     protected final String scopedModule(){return inWorkbench()?workbench.id():"";}
     protected final Screen workbenchBack(){return workbench.back(moduleView);}
     private void moduleAction(String id){
-        if(id.equals("module:essentials")){essentialsMode=!essentialsMode;page=0;lastScrollGroup=-1;rebuildWidgets();return;}
+        if(id.equals("module:essentials")){
+            rememberBrowsePosition();
+            essentialsMode=!essentialsMode;
+            returnToCategory();
+            return;
+        }
         workbench.action(id,moduleView);
         if(minecraft.gui.screen()==this)rebuildWidgets();
     }
@@ -45,6 +50,36 @@ public abstract class SettingsScreen extends Screen {
     private final kiru.swing.ui.SmoothScroll scroll=new kiru.swing.ui.SmoothScroll();
     private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget,Integer> rowWidgets=new java.util.LinkedHashMap<>();
     private final java.util.Map<String,Double> sliderDefaults=new java.util.HashMap<>();
+    private record BrowsePosition(double row,boolean bottom){}
+    private final java.util.Map<Integer,BrowsePosition> categoryPositions=new java.util.HashMap<>();
+    private BrowsePosition pendingPosition;
+    private int scrollStride=1;
+    private int categoryKey(){return showEssentials()?-1:group;}
+    private BrowsePosition browsePosition(){
+        return new BrowsePosition(scroll.target()/scrollStride,scroll.max()>0&&scroll.target()>=scroll.max());
+    }
+    private void rememberBrowsePosition(){
+        if(query.isBlank())categoryPositions.put(categoryKey(),browsePosition());
+    }
+    private void returnToCategory(){
+        query="";
+        page=0;
+        lastScrollGroup=-1;
+        pendingPosition=categoryPositions.get(categoryKey());
+        rebuildWidgets();
+    }
+    private void searchChanged(String value){
+        if(query.equals(value))return;
+        if(query.isBlank()&&value.isBlank()){query=value;return;}
+        if(query.isBlank()&&!value.isBlank())rememberBrowsePosition();
+        boolean leavingSearch=!query.isBlank()&&value.isBlank();
+        query=value;
+        page=0;
+        lastScrollPage=-1;
+        scroll.snap(0);
+        if(leavingSearch)pendingPosition=categoryPositions.get(categoryKey());
+        refreshRows();
+    }
     private int offset(){return (int)Math.round(scroll.position());}
     protected void sliderDefault(String name,double value){sliderDefaults.put(kiru.swing.i18n.FrenchUI.text(name),value);}
 
@@ -91,7 +126,11 @@ public abstract class SettingsScreen extends Screen {
     protected void slider(String name,String help,DoubleSupplier value,double min,double max,String suffix,DoubleConsumer change) { row(new Row(name,help,null,null,null,null,value,change,min,max,suffix,false)); }
     protected void preciseSlider(String name,String help,DoubleSupplier value,double min,double max,String suffix,DoubleConsumer change) { row(new Row(name,help,null,null,null,null,value,change,min,max,suffix,true)); }
     @Override protected void init() {
+        var previousMenu=menu;
         menu=MenuGeometry.fit(width,height,hasNativePreview());if(inWorkbench())menu=menu.withToolbar(); groups.clear();choices.clear(); sliderDefaults.clear();describe();if(groups.size()==1&&!useSideNavigation())menu=menu.withoutTabs(); group=Math.min(group,groups.size()-1);
+        if(previousMenu!=null&&pendingPosition==null&&lastScrollGroup==group&&
+            (previousMenu.contentHeight()!=menu.contentHeight()||scrollStride!=menu.rowY(1)-menu.rowY(0)))
+            pendingPosition=browsePosition();
         var m=menu;
         var selected=groups.get(group);
         var searchWidth=Math.clamp(m.width()/3,96,184);
@@ -100,7 +139,7 @@ public abstract class SettingsScreen extends Screen {
         search.setMaxLength(80);
         search.setHint(kiru.swing.front.FrontTheme.type("Rechercher un réglage…",false));
         search.setValue(query);
-        search.setResponder(value->{query=value;page=0;lastScrollPage=-1;scroll.snap(0);refreshRows();});
+        search.setResponder(this::searchChanged);
         if(inWorkbench()){
             int x=m.x()+16,y=tabY()-24,w=m.width()-32;
             var routes=new ArrayList<>(List.of("module:options","module:appearance"));
@@ -138,10 +177,10 @@ public abstract class SettingsScreen extends Screen {
     private boolean useSideNavigation(){return !inWorkbench()&&kiru.swing.ui.UiOptions.current.layout==kiru.swing.ui.UiOptions.Layout.RAIL&&menu.rail()>0;}
     private int tabY(){return menu.y()+(menu.height()<300?34:43)+(inWorkbench()?24:0);}
     private void chooseGroup(int index){
+        rememberBrowsePosition();
         essentialsMode=false;
         group=Math.clamp(index,0,groups.size()-1);
-        query="";page=0;lastScrollGroup=-1;
-        rebuildWidgets();
+        returnToCategory();
     }
 
     private void refreshRows(){
@@ -155,9 +194,14 @@ public abstract class SettingsScreen extends Screen {
         page=Math.min(page,Math.max(0,(visibleRows.size()-1)/m.rows()));
         int step=m.rowY(1)-m.rowY(0);
         scroll.range(Math.max(0,(visibleRows.size()-1)*step+35),m.contentHeight());
-        if(lastScrollGroup!=group){scroll.snap(page*m.rows()*step);lastScrollGroup=group;}
+        scrollStride=step;
+        if(pendingPosition!=null){
+            scroll.snap(pendingPosition.bottom()?scroll.max():pendingPosition.row()*step);
+            pendingPosition=null;
+            page=scrollPage();
+        }else if(lastScrollGroup!=group)scroll.snap(page*m.rows()*step);
         else if(lastScrollPage!=page)scroll.target(page*m.rows()*step,System.nanoTime());
-        lastScrollPage=page;rowWidgets.clear();int rowStart=children().size();
+        lastScrollGroup=group;lastScrollPage=page;rowWidgets.clear();int rowStart=children().size();
         for(int i=0;i<visibleRows.size();i++){
             Row row=visibleRows.get(i); int y=m.rowY(i),x=m.contentX(),w=m.contentWidth();
             if(row.state()!=null){addRenderableWidget(new SettingToggle(x,y,w,row.label(),row.help(),row.state(),()->{row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}));}
@@ -219,7 +263,7 @@ public abstract class SettingsScreen extends Screen {
     private void webAction(String id,String value){
         if(id.equals("client:modules")){minecraft.gui.setScreen(new HubScreen());return;}
         if(id.equals("client:hud")){minecraft.gui.setScreen(new HudEditor(null,this));return;}
-        if(id.equals("back")){onClose();return;}if(inWorkbench()&&id.startsWith("module:")){moduleAction(id);return;}if(inWorkbench()&&!workbench.allowed())return;if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
+        if(id.equals("back")){onClose();return;}if(inWorkbench()&&id.startsWith("module:")){moduleAction(id);return;}if(inWorkbench()&&!workbench.allowed())return;if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next!=group&&next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
         var parts=id.split(":");if(parts.length!=3||!parts[0].equals("row"))return;int category=Integer.parseInt(parts[1]),index=Integer.parseInt(parts[2]);if(category<0||category>=groups.size()||index<0||index>=groups.get(category).rows().size())return;var row=groups.get(category).rows().get(index);
         var choice=choices.get(row);if(choice!=null){try{int selected=Integer.parseInt(value);if(selected>=0&&selected<choice.labels().size()){choice.change().accept(selected);if(minecraft.gui.screen()==this)rebuildWidgets();}}catch(NumberFormatException ignored){}return;}
         if(row.number()!=null){double number=Double.parseDouble(value);if(Double.isFinite(number))row.change().accept(Math.clamp(number,row.min(),row.max()));}
@@ -262,10 +306,14 @@ public abstract class SettingsScreen extends Screen {
         if(visibleRows.size()>m.rows())UiTheme.label(g,(page+1)+" / "+((visibleRows.size()+m.rows()-1)/m.rows()),m.x()+m.width()-112,m.y()+m.height()-25,36,.75f,UiTheme.MUTED,false);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable){boolean clipped=child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&rowWidgets.containsKey(widget);if(clipped)g.enableScissor(m.contentX(),m.contentY(),m.contentX()+m.contentWidth(),m.contentY()+m.contentHeight());renderable.extractRenderState(g,mx,clipped&&(my<m.contentY()||my>=m.contentY()+m.contentHeight())?-10000:my,dt);if(clipped)g.disableScissor();}
     }
+    private int scrollPage(){
+        if(scroll.max()>0&&scroll.target()>=scroll.max())return Math.max(0,(visibleRows.size()-1)/menu.rows());
+        return (int)(scroll.target()/(menu.rows()*scrollStride));
+    }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
         if(dy==0||x<menu.contentX()||x>menu.contentX()+menu.contentWidth()||y<menu.contentY()||y>menu.contentY()+menu.contentHeight())return false;
         boolean changed=scroll.wheel(dy,menu.rowY(1)-menu.rowY(0),System.nanoTime());
-        if(changed){page=(int)(scroll.target()/(menu.rows()*(menu.rowY(1)-menu.rowY(0))));lastScrollPage=page;}return changed;
+        if(changed){page=scrollPage();lastScrollPage=page;}return changed;
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         if(inWorkbench()&&!workbench.allowed()){minecraft.gui.setScreen(workbenchBack());return true;}

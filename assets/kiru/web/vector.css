@@ -469,3 +469,14 @@ body:not(.no-motion) .vector-picker{animation:vector-picker-arrive var(--route-d
 #root .vector-search-feedback:not([hidden]){display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:var(--muted);font-size:12px;}
 body .vector-section-picker .vector-picker-grid{grid-template-columns:1fr;}
 body .vector-section-picker .vector-picker-grid small{margin-left:auto;color:var(--muted);white-space:nowrap;}
+
+#root .vector-preferences .vector-sections{overflow:hidden;}
+#root .vector-section-list{display:flex;flex-direction:column;gap:4px;overflow:auto;min-height:0;flex:1;}
+#root .vector-section-list button{flex:none;}
+#root .vector-preferences .rail-settings-links{flex:none;border-top:1px solid var(--line);margin:4px 0 0;padding-top:5px;}
+#root .vector-preference-search{display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:none;margin-bottom:12px;}
+#root .vector-preference-search .settings-tools{flex:1 1 180px;min-width:0;margin:0;}
+#root .vector-preference-search .settings-tools label{min-width:0;max-width:none;}
+#root .vector-preference-search input{min-width:0;}
+#root .vector-preference-search .vector-search-feedback:not([hidden]){gap:10px;margin:0;}
+@media(max-height:520px){#root .vector-sections>.vector-brand{margin-bottom:5px;}#root .vector-preferences .rail-settings-links{flex-direction:row;flex-wrap:wrap;gap:2px;}}

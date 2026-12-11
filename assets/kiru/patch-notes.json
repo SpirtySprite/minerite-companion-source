@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.39",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Recherche dans les réglages",
+      "summary": "Retrouvez une option par rubrique et revenez au réglage que vous consultiez.",
+      "sections": [
+        {
+          "title": "Préférences",
+          "items": [
+            "Combinez des mots de la rubrique et du réglage dans la recherche.",
+            "La liste conserve sa position en quittant une rubrique ou en effaçant la recherche.",
+            "Sur grand écran, Modules et Éditeur HUD restent accessibles sous la liste des rubriques."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.38",
       "github": false,
       "date": "2026-12-11",
