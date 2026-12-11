@@ -60,7 +60,8 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     private boolean nativeControlsReady;
     @Override protected void init() {
         int h=switch(tray){case NONE->31;case WIDGETS->154;case ADJUST->140;case ALIGN->119;};
-        inspector=HudEditorGeometry.fit(width,height,dockTop,h);
+        inspector=tray==Tray.NONE?HudEditorGeometry.fit(width,height,dockTop,h)
+            :HudEditorGeometry.beside(width,height,dockTop,h,editorBounds.get(selected));
         int x=inspector.x(),y=inspector.y(),w=inspector.width();
         nativeControlsReady=!kiru.swing.web.WebUi.enabled();
         if(!nativeControlsReady){kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);return;}
@@ -156,6 +157,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
         g.fill(0,0,width,height,0x65000000);
         drawCanvas(g,mouseX,mouseY);
         if(canvasOnly())return;
+        if(nativeControlsReady&&!controlsHidden&&tray!=Tray.NONE)placeNativeInspector();
         if(playMenu && !controlsHidden && !dragging && !resizing && tray==Tray.NONE)
             kiru.swing.front.FrontTheme.logo(g,width/2-13,height/2-40,26);
         if(!controlsHidden){
@@ -167,6 +169,22 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
             }
         }
         super.extractRenderState(g,mouseX,mouseY,partialTick);
+    }
+
+    private void placeNativeInspector(){
+        var target=HudEditorGeometry.beside(width,height,dockTop,inspector.height(),editorBounds.get(selected));
+        if(target.equals(inspector))return;
+        if(target.width()!=inspector.width()){
+            int focus=children().indexOf(getFocused());
+            rebuildWidgets();
+            if(focus>=0&&focus<children().size())setFocused(children().get(focus));
+            return;
+        }
+        for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget){
+            widget.setX(widget.getX()+target.x()-inspector.x());
+            widget.setY(widget.getY()+target.y()-inspector.y());
+        }
+        inspector=target;
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
@@ -338,7 +356,18 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
         UiTheme.roundedRaw(g,x,y,w,h,theme.tint(kiru.swing.ui.ClientSkin.PANEL),3);
         kiru.swing.ui.RpgSurfaces.clientLabel(g,caption,x+5,y+3,w-9,scale,theme.text());
     }
-    private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebUi.page("hudeditor","Éditeur du HUD","Glisser pour déplacer · coins pour redimensionner");m.addProperty("playMenu",playMenu);m.addProperty("wardrobe",wardrobeAllowed());m.addProperty("manipulating",dragging||resizing);m.addProperty("tray",tray.name());if(tray==Tray.ALIGN){var box=placementBounds();if(box!=null)m.addProperty("position","X "+box.x()+"   Y "+box.y());}m.addProperty("examples",showExamples);m.addProperty("dockTop",dockTop);m.addProperty("rows",HudLayout.settings.dropRows);m.addProperty("hidden",controlsHidden);m.addProperty("canUndo",history.canUndo());m.addProperty("canRedo",history.canRedo());m.addProperty("canUndoPlacement",!previousPlacement.isEmpty());m.addProperty("selected",selected.ordinal());m.addProperty("selectedLabel",kiru.swing.i18n.FrenchUI.text(label(selected)));m.addProperty("visible",panel().visible);m.addProperty("scale",Math.round(panel().scale*100));m.addProperty("opacity",Math.round(panel().opacity*100));m.addProperty("snapping",HudLayout.settings.snapping);m.addProperty("guides",HudLayout.settings.alignmentGuides);m.addProperty("style",styleName());var choices=new com.google.gson.JsonArray();for(var widget:HudLayout.Widget.values())choices.add(kiru.swing.web.WebUi.object("id","widget:"+widget.ordinal(),"icon",kiru.swing.ui.ModuleIdentity.widgetId(widget),"visible",HudLayout.panel(widget).visible,"label",kiru.swing.i18n.FrenchUI.text(label(widget)),"selected",widget==selected));m.add("choices",choices);return m;}
+    private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebUi.page("hudeditor","Éditeur du HUD","Glisser pour déplacer · coins pour redimensionner");m.addProperty("playMenu",playMenu);m.addProperty("wardrobe",wardrobeAllowed());m.addProperty("manipulating",dragging||resizing);m.addProperty("tray",tray.name());
+        if(tray!=Tray.NONE){
+            var box=placementBounds();
+            if(box!=null){
+                m.addProperty("leftRoom",(double)box.x()/width);
+                m.addProperty("rightRoom",(double)(width-box.x()-box.width())/width);
+                int vertical=dockTop?box.y():height-box.y()-box.height();
+                m.addProperty("dockRoom",(double)vertical/height);
+                m.addProperty("position","X "+box.x()+"   Y "+box.y());
+            }
+        }
+        m.addProperty("examples",showExamples);m.addProperty("dockTop",dockTop);m.addProperty("rows",HudLayout.settings.dropRows);m.addProperty("hidden",controlsHidden);m.addProperty("canUndo",history.canUndo());m.addProperty("canRedo",history.canRedo());m.addProperty("canUndoPlacement",!previousPlacement.isEmpty());m.addProperty("selected",selected.ordinal());m.addProperty("selectedLabel",kiru.swing.i18n.FrenchUI.text(label(selected)));m.addProperty("visible",panel().visible);m.addProperty("scale",Math.round(panel().scale*100));m.addProperty("opacity",Math.round(panel().opacity*100));m.addProperty("snapping",HudLayout.settings.snapping);m.addProperty("guides",HudLayout.settings.alignmentGuides);m.addProperty("style",styleName());var choices=new com.google.gson.JsonArray();for(var widget:HudLayout.Widget.values())choices.add(kiru.swing.web.WebUi.object("id","widget:"+widget.ordinal(),"icon",kiru.swing.ui.ModuleIdentity.widgetId(widget),"visible",HudLayout.panel(widget).visible,"label",kiru.swing.i18n.FrenchUI.text(label(widget)),"selected",widget==selected));m.add("choices",choices);return m;}
     private String styleName(){return HudLayout.style(selected).label();}
     private void webAction(String id,String value){nudgeKey=-1;if(id.equals("undo")||id.equals("redo")){restoreEdit(id.equals("redo"));return;}if(id.startsWith("widget:")){select(HudLayout.Widget.values()[Math.clamp(Integer.parseInt(id.substring(7)),0,HudLayout.Widget.values().length-1)]);return;}if(id.startsWith("align:")){align(Math.clamp(Integer.parseInt(id.substring(6)),0,5));return;}var editBefore=HudEditHistory.capture();switch(id){
             case "widgets" -> toggleTray(Tray.WIDGETS);

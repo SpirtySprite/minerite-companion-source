@@ -55,7 +55,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1740)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1840)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
@@ -1220,7 +1220,7 @@ public final class RpgMenuSmoke {
         }
         return false;
     }
-    private static int hudKeyStep,hudDirection;
+    private static int hudKeyStep,hudDirection,hudWindowWidth,hudWindowHeight;
     private static kiru.swing.hud.HudEditHistory.Snapshot hudOriginal,hudAuto,hudMoved;
     private static kiru.swing.hud.PanelLayout.Bounds hudStart;
     private static kiru.swing.hud.HudEditor webEditor;
@@ -1262,7 +1262,7 @@ public final class RpgMenuSmoke {
             case 18 -> {
                 var box=sessionBounds();
                 if(Math.abs(editor.width-box.width()-box.x()-8)>1||box.y()!=8)throw new AssertionError("Alignment on the second axis lost the first: "+box+" in "+editor.width+" × "+editor.height+" saved "+panel.x+", "+panel.y+" label "+inspector("current.position"));
-                inspectorCheck("current.tray==='ALIGN'&&document.querySelector('.hud-position').textContent===current.position");
+                inspectorCheck("current.tray==='ALIGN'&&document.querySelector('.hud-position strong').textContent===current.position");
                 capture(api,"hud-precision");
                 for(int i=0;i<4;i++)hudKey(editor,InputConstants.KEY_RIGHT,InputConstants.MOD_SHIFT,true);
                 hudKey(editor,InputConstants.KEY_RIGHT,0,false);
@@ -1300,18 +1300,72 @@ public final class RpgMenuSmoke {
             case 48 -> inspector("document.querySelector('[data-action=\"align:2\"]').click();document.querySelector('[data-action=\"align:4\"]').click()");
             case 53 -> {
                 inspectorCheck("current.tray==='ALIGN'&&!current.examples");
+                inspectHudClearance(editor,true);
                 capture(api,"hud-placement-live");
+                inspector("document.querySelector('[data-action=\"align:0\"]').click();document.querySelector('[data-action=dock]').click()");
+            }
+            case 58 -> {
+                inspectHudClearance(editor,false);
+                inspectorCheck("current.dockTop&&document.querySelector('.hud-inspector').getBoundingClientRect().top<=9");
+                hudWindowWidth=mc.getWindow().getWidth();hudWindowHeight=mc.getWindow().getHeight();
+                mc.getWindow().setWindowed(1024,768);mc.resizeGui();
+            }
+            case 65 -> {
+                inspectHudClearance(editor,false);
+                capture(api,"hud-inspector-compact");
+                inspector("var dockRect=document.querySelector('[data-action=dock]').getBoundingClientRect()");
+                double x=editor.width*Double.parseDouble(inspector("(dockRect.x+dockRect.width/2)/innerWidth"));
+                double y=editor.height*Double.parseDouble(inspector("(dockRect.y+dockRect.height/2)/innerHeight"));
+                if(!kiru.swing.web.WebUi.controlContains(editor,x,y))throw new AssertionError("Moved HUD inspector lost its button hit area");
+                kiru.swing.web.WebUi.mouse(editor,0,x,y,-1);
+                kiru.swing.web.WebUi.mouse(editor,1,x,y,0);
+                kiru.swing.web.WebUi.mouse(editor,2,x,y,0);
+            }
+            case 71 -> {
+                inspectorCheck("!current.dockTop&&!document.querySelector('.hud-inspector').classList.contains('at-top')");
+                mc.getWindow().setWindowed(hudWindowWidth,hudWindowHeight);mc.resizeGui();
                 kiru.swing.hud.HudEditHistory.restore(hudOriginal);
                 inspector("document.querySelector('[data-action=widgets]').click()");
             }
-            case 58 -> inspector("document.querySelector('[data-action=examples]').click();document.querySelector('[data-action=widgets]').click()");
-            case 63 -> {
+            case 78 -> {mc.getWindow().setWindowed(854,480);mc.resizeGui();}
+            case 84 -> {
+                inspector("function toolsEnd(){var s=document.querySelector('.hud-inspector');return s.scrollTop>0&&Math.abs(s.scrollHeight-s.clientHeight-s.scrollTop)<2} var pickerRect=document.querySelector('.hud-inspector').getBoundingClientRect()");
+                inspectorCheck("current.tray==='WIDGETS'&&document.querySelector('.hud-inspector').scrollHeight>pickerRect.height");
+                double x=editor.width*Double.parseDouble(inspector("(pickerRect.x+pickerRect.width/2)/innerWidth"));
+                double y=editor.height*Double.parseDouble(inspector("(pickerRect.y+pickerRect.height/2)/innerHeight"));
+                kiru.swing.web.WebUi.wheel(editor,x,y,0,-200);
+            }
+            case 91 -> {
+                inspectorCheck("toolsEnd()");
+                inspector("document.querySelector('[data-action=examples]').click()");
+            }
+            case 98 -> {
+                inspectorCheck("toolsEnd()&&current.examples");
+                inspector("document.querySelector('[data-action=adjust]').click()");
+            }
+            case 105 -> {
+                inspectorCheck("current.tray==='ADJUST'&&document.querySelector('.hud-inspector').scrollTop===0");
+                mc.getWindow().setWindowed(hudWindowWidth,hudWindowHeight);mc.resizeGui();
+            }
+            case 112 -> inspector("document.querySelector('[data-action=adjust]').click()");
+            case 119 -> {
                 inspectorCheck("current.tray==='NONE'&&current.examples");
+                System.out.println("HUD_INSPECTOR_PASSED selected panel clear on both sides, resize, top and bottom docking, real mouse hit area");
                 System.out.println("HUD_PRECISION_PASSED batched nudges, held gesture undo and redo, automatic size, independent alignment axes, edge clamping, focused range and native alignment undo");
                 return true;
             }
         }
         return false;
+    }
+
+    private static void inspectHudClearance(kiru.swing.hud.HudEditor editor,boolean inspectorOnLeft)throws Exception{
+        var box=sessionBounds();
+        inspector("var toolRect=document.querySelector('.hud-inspector').getBoundingClientRect()");
+        inspectorCheck("toolRect.left>=0&&toolRect.right<=innerWidth+1&&toolRect.top>=0&&toolRect.bottom<=innerHeight+1");
+        double toolEdge=Double.parseDouble(inspector(inspectorOnLeft?"toolRect.right/innerWidth":"toolRect.left/innerWidth"))*editor.width;
+        if(inspectorOnLeft?toolEdge>=box.x():toolEdge<=box.x()+box.width())throw new AssertionError("HUD inspector crosses selected panel: "+toolEdge+" "+box);
+        if(kiru.swing.web.WebUi.controlContains(editor,box.x()+box.width()/2.,box.y()+box.height()/2.))
+            throw new AssertionError("HUD inspector intercepts the selected panel");
     }
 
     private static int directoryReview,directoryWidth,directoryHeight,zoomBindingStep;

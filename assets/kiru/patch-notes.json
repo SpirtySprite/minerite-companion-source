@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.54",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Outils de placement du HUD",
+      "summary": "Modifiez un panneau en gardant son aperçu visible dans le jeu.",
+      "sections": [
+        {
+          "title": "Éditeur du HUD",
+          "items": [
+            "Les réglages, l’alignement et le choix des panneaux s’ouvrent dans un inspecteur latéral. Il utilise l’espace disponible à gauche ou à droite de la sélection.",
+            "Les outils peuvent être ancrés en haut ou en bas depuis Aligner. La touche H les masque."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.53",
       "github": false,
       "date": "2026-12-12",

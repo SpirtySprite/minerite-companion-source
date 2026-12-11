@@ -413,18 +413,53 @@ window.escapePage=function(){if(document.getElementById('vector-picker-dialog'))
 var vectorLegacyPatchSettings=patchSettings;
 patchSettings=function(old,model){var patched=vectorLegacyPatchSettings(old,model);if(patched)vectorRows(model).forEach(function(r){if(r.type!=='choice')return;document.querySelectorAll('[data-vector-choice]').forEach(function(n){if(n.dataset.vectorChoice===r.id)n.setAttribute('aria-pressed',String(Number(n.dataset.option)===r.selected));});document.querySelectorAll('[data-vector-choice-open]').forEach(function(n){if(n.dataset.vectorChoiceOpen===r.id)n.querySelector('span').textContent=(r.choices||[])[r.selected]||r.value;});});return patched;};
 var vectorOriginalHudEditor=hudEditor;
+function positionHudInspector(model){
+    var inspector=document.querySelector('.hud-inspector');
+    if(!inspector)return;
+    var left=model.leftRoom==null?1:model.leftRoom,right=model.rightRoom||0;
+    var room=Math.max(left,right)*innerWidth-18;
+    var height=innerHeight-16;
+    // Let a wide HUD sit above or below the tools when a side column cannot fit.
+    if(room<232&&model.dockRoom!=null)height=Math.min(height,Math.max(150,model.dockRoom*innerHeight-18));
+    inspector.style.width=Math.max(1,Math.min(innerWidth-16,316,Math.max(232,room)))+'px';
+    inspector.style.maxHeight=Math.max(1,height)+'px';
+    inspector.classList.toggle('at-right',right>left);
+    inspector.classList.toggle('at-top',!!model.dockTop);
+}
+window.addEventListener('resize',function(){
+    if(current&&current.kind==='hudeditor')positionHudInspector(current);
+});
+function openHudInspector(m,tray,panel){
+    var selected=(m.choices||[]).find(function(c){return c.selected});
+    var tabs=[['widgets','WIDGETS','Panneaux'],['adjust','ADJUST','Options'],['alignment','ALIGN','Aligner']];
+    return '<aside class="hud-inspector scroll" data-web-control aria-label="Éditeur du HUD"><header>'+
+        '<span class="vector-mark" aria-hidden="true"></span><strong>Éditeur HUD</strong>'+button({id:'back',label:'Terminé'},'primary')+'</header>'+
+        '<div class="hud-selection">'+moduleIcon(selected?selected.icon:'coordinates')+'<strong>'+esc(m.selectedLabel)+'</strong>'+
+        '<button data-action="undo" aria-label="Annuler" title="Annuler · Ctrl+Z" '+(m.canUndo?'':'disabled')+'>↶</button>'+
+        '<button data-action="redo" aria-label="Rétablir" title="Rétablir · Ctrl+Y" '+(m.canRedo?'':'disabled')+'>↷</button></div>'+
+        '<nav class="hud-inspector-tabs" aria-label="Outils du panneau">'+tabs.map(function(t){return '<button data-action="'+t[0]+'" aria-pressed="'+(tray===t[1])+'">'+t[2]+'</button>';}).join('')+'</nav>'+
+        '<section class="hud-inspector-pane">'+panel+'</section><div class="hud-inspector-ranges">'+editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</div>'+
+        '<footer>'+button({id:'modules',label:'Modules'})+button({id:'preferences',label:'Réglages'})+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'}):'')+button({id:'hide',label:'Masquer · H'})+'</footer></aside>';
+}
 hudEditor=function(m){
     if(m.hidden)return '<button class="hud-reopen" data-web-control data-action="hide">Outils du HUD · H</button>';
     var tray=m.tray||'NONE',panel='';
-    if(tray==='WIDGETS')panel='<h2>Panneaux du HUD</h2><div class="hud-picker">'+(m.choices||[]).map(function(c){
+    if(tray==='WIDGETS')panel='<div class="hud-picker hud-widget-choices">'+(m.choices||[]).map(function(c){
             return '<button class="hud-widget-option" data-action="'+esc(c.id)+'" aria-pressed="'+!!c.selected+'">'+moduleIcon(c.icon)+'<span>'+esc(c.label)+'</span><small>'+(c.visible?'Visible':'Masqué')+'</small></button>';
         }).join('')+'</div><div class="hud-tray-tools">'+
         button({id:'examples',label:m.examples?'Afficher les données en jeu':'Afficher tous les exemples'},'quiet')+button({id:'arrange',label:'Placement automatique'},'quiet')+button({id:'undo-placement',label:'Annuler le placement automatique',disabled:!m.canUndoPlacement},'quiet')+'</div>';
-    if(tray==='ALIGN')panel='<h2>Aligner '+esc(m.selectedLabel)+(m.position?' <small class="hud-position">'+esc(m.position)+'</small>':'')+'</h2><div class="hud-picker">'+['Gauche','Centrer H','Droite','Haut','Centrer V','Bas'].map(function(label,i){return button({id:'align:'+i,label:label});}).join('')+'</div><div class="hud-tray-tools">'+button({id:'snap',label:'Aimantation'},m.snapping?'selected':'')+button({id:'guides',label:'Repères'},m.guides?'selected':'')+button({id:'dock',label:m.dockTop?'Outils en bas':'Outils en haut'},'quiet')+'</div>';
-    if(tray==='ADJUST')panel='<h2>'+esc(m.selectedLabel)+'</h2><div class="hud-tray-tools">'+button({id:'visible',label:m.visible?'Visible en jeu':'Masqué en jeu'},m.visible?'selected':'')+button({id:'style',label:m.style},'quiet')+button({id:'reset',label:'Rétablir ce panneau'},'quiet')+'</div>'+
+    if(tray==='ALIGN'){
+        var axes=[['Horizontal','Gauche','Centre','Droite'],['Vertical','Haut','Centre','Bas']];
+        panel=(m.position?'<p class="hud-position">Position <strong>'+esc(m.position)+'</strong></p>':'')+
+            axes.map(function(axis,n){return '<fieldset class="hud-axis"><legend>'+axis[0]+'</legend>'+
+                axis.slice(1).map(function(label,i){return button({id:'align:'+(3*n+i),label:label});}).join('')+'</fieldset>';}).join('')+
+            '<div class="hud-tray-tools">'+button({id:'snap',label:'Aimantation'},m.snapping?'selected':'')+button({id:'guides',label:'Repères'},m.guides?'selected':'')+
+            button({id:'dock',label:m.dockTop?'Outils en bas':'Outils en haut'},'quiet')+'</div>';
+    }
+    if(tray==='ADJUST')panel='<div class="hud-tray-tools">'+button({id:'visible',label:m.visible?'Visible en jeu':'Masqué en jeu'},m.visible?'selected':'')+button({id:'style',label:m.style},'quiet')+button({id:'reset',label:'Rétablir ce panneau'},'quiet')+'</div>'+
         (m.selected===0?'<div class="hud-tray-tools"><span>'+esc(m.rows)+' lignes de trouvailles</span>'+button({id:'rows-down',label:'−',disabled:m.rows<=3})+button({id:'rows-up',label:'+',disabled:m.rows>=16})+'</div>':'');
+    if(panel)return openHudInspector(m,tray,panel);
     return '<div class="vector-hud-editor '+(m.dockTop?'vector-hud-top-dock':'')+'"><header class="vector-hud-top" data-web-control>'+vectorBrand(m)+'<nav>'+button({id:'modules',label:'Modules'},'quiet')+button({id:'preferences',label:'Réglages'},'quiet')+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'},'quiet'):'')+'</nav><span>Éditeur HUD</span>'+button({id:'hide',label:'Masquer · H'},'quiet')+button({id:'back',label:'Terminé'},'primary')+'</header>'+
-        (panel?'<section class="vector-hud-tray hud-tray" data-web-control>'+panel+'</section>':'')+
         '<nav class="vector-hud-bottom" data-web-control aria-label="Outils du HUD"><div class="vector-hud-selected"><small>PANNEAU SÉLECTIONNÉ</small><strong>'+esc(m.selectedLabel)+'</strong><div>'+button({id:'widgets',label:'Panneaux'},tray==='WIDGETS'?'selected':'')+button({id:'adjust',label:'Options'},tray==='ADJUST'?'selected':'')+button({id:'alignment',label:'Aligner'},tray==='ALIGN'?'selected':'')+button({id:'undo',label:'↶',disabled:!m.canUndo},'quiet')+button({id:'redo',label:'↷',disabled:!m.canRedo},'quiet')+'</div></div>'+
         editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</nav><div class="vector-hud-hint">Glisser pour déplacer · coins ou molette pour redimensionner · flèches 1 px · Maj + flèches 5 px</div></div>';
 };
@@ -514,6 +549,8 @@ function revealSection(model){
 }
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
+    var hudTools=same&&model.kind==='hudeditor'&&document.querySelector('.hud-inspector');
+    var hudPlace=hudTools&&current.tray===model.tray?studioPlace(hudTools):null;
     var shortcuts=same&&model.presentation==='keybindings'&&document.querySelector('.shortcut-list');
     var shortcutScope=shortcuts&&(model.filter!==current.filter||model.query!==current.query);
     var shortcutAtEnd=shortcuts&&shortcuts.scrollTop>0&&shortcuts.scrollHeight-shortcuts.clientHeight-shortcuts.scrollTop<1;
@@ -558,6 +595,11 @@ window.updatePage=function(model){
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    if(model.kind==='hudeditor'&&!draggingControl){
+        positionHudInspector(model);
+        var tools=document.querySelector('.hud-inspector');
+        if(tools&&hudTools)restoreStudioScroll(tools,hudPlace||{top:0});
+    }
     if(shortcutScope){
         var list=document.querySelector('.shortcut-list');
         list.scrollTop=0;

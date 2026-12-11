@@ -479,6 +479,35 @@ body.high-contrast #root .library-grid .compact-tile{border-color:var(--muted);}
 @media(max-width:475px){#root .library-grid{grid-template-columns:1fr;}#root .inspector-rail nav svg{display:none;}}
 
 /* Whole screens are composited by the game. Keep in-page movement local to the changing surface. */
+#root .hud-inspector{position:absolute;left:8px;bottom:8px;box-sizing:border-box;width:300px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;padding:0 12px;color:var(--text);background:var(--pane,var(--panel));border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0005;}
+#root .hud-inspector.at-right{left:auto;right:8px;}
+#root .hud-inspector.at-top{bottom:auto;top:8px;}
+#root .hud-inspector header,#root .hud-selection,#root .hud-inspector footer{display:flex;align-items:center;gap:6px;padding:8px 0;}
+#root .hud-inspector header{border-bottom:1px solid var(--line);}
+#root .hud-inspector header .vector-mark{width:24px;height:24px;min-width:24px;}
+#root .hud-inspector header strong{flex:1;font-size:15px;}
+#root .hud-inspector button{padding:5px 7px;border-radius:6px;color:var(--text);border:1px solid var(--line);background:var(--panel);font-size:11px;line-height:1.2;white-space:normal;}
+#root .hud-inspector button:focus-visible,#root .hud-inspector button:hover:enabled{outline:1px solid var(--accent);outline-offset:-1px;}
+#root .hud-inspector button.primary{background:var(--accent);color:var(--canvas);}
+#root .hud-inspector button.selected,#root .hud-inspector [aria-pressed=true]{border-color:var(--accent);background:var(--raised);}
+#root .hud-selection>svg{width:22px;height:22px;}
+#root .hud-selection strong{flex:1;font-size:15px;overflow-wrap:anywhere;}
+#root .hud-inspector-tabs,#root .hud-widget-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+#root .hud-inspector-pane{padding:10px 0;}
+#root .hud-inspector .hud-position{display:flex;justify-content:space-between;margin:0 0 6px;white-space:pre;color:var(--muted);font-size:12px;}
+#root .hud-position strong{font-variant-numeric:tabular-nums;font-weight:500;color:var(--text);}
+#root .hud-axis{margin:0 0 7px;padding:0;border:0;min-width:0;}
+#root .hud-axis legend{margin-bottom:3px;padding:0;font-size:11px;color:var(--muted);}
+#root .hud-axis button{width:31%;margin-right:2%;}
+#root .hud-inspector .hud-tray-tools{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0;}
+#root .hud-inspector .hud-widget-choices{grid-template-columns:repeat(2,minmax(0,1fr));}
+#root .hud-inspector .hud-widget-option{display:grid;grid-template-columns:19px minmax(0,1fr);align-content:center;align-items:center;text-align:left;gap:2px 4px;min-width:0;}
+#root .hud-widget-option svg{width:18px;height:18px;grid-row:span 2;}
+#root .hud-widget-option small{color:var(--muted);}
+#root .hud-inspector-ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding:9px 0;}
+#root .hud-inspector-ranges .editor-range{min-width:0;}
+#root .hud-inspector footer{flex-wrap:wrap;gap:3px;border-top:1px solid var(--line);}
+#root .hud-inspector footer button{font-size:10px;background:transparent;padding:4px 5px;}
 #root .vector-shell.shortcut-window{display:flex;flex-direction:column;width:88%;max-width:980px;height:82%;max-height:730px;margin:auto;padding:20px;gap:12px;border:1px solid var(--line);border-radius:20px;background:var(--canvas);color:var(--text);overflow:hidden;}
 #root .shortcut-head,#root .shortcut-footer,#root .shortcut-filters,#root .shortcut-row-tools{display:flex;align-items:center;gap:10px;}
 #root .shortcut-head h1{margin:0;font-size:26px;font-weight:600;}

@@ -48,6 +48,12 @@ public final class HudChecks {
             require(inspector.width()>=304&&inspector.width()<=430,"HUD editor reintroduced a full-width bar");
             if(!top)require(!inspector.contains(sw/2,12),"HUD editor still intercepts top-edge ore alerts");
         }
+        var leftPanel=new PanelLayout.Bounds(8,94,160,50,1);
+        var rightPanel=new PanelLayout.Bounds(312,94,160,50,1);
+        var rightTools=HudEditorGeometry.beside(480,300,true,119,leftPanel);
+        var leftTools=HudEditorGeometry.beside(480,300,false,119,rightPanel);
+        require(rightTools.x()>leftPanel.x()+leftPanel.width()&&rightTools.y()==8,"Native upper inspector covers the panel");
+        require(leftTools.x()+leftTools.width()<rightPanel.x()&&leftTools.y()+leftTools.height()==292,"Native lower inspector covers the panel");
         Object firstMessage=new Object(),secondMessage=new Object();
         var cards=ChatFeedRules.cards(java.util.List.of(new ChatFeedRules.Line(firstMessage,80,1),new ChatFeedRules.Line(firstMessage,140,1),new ChatFeedRules.Line(secondMessage,30,.5f)),200,true);
         require(cards.size()==2&&cards.getFirst().first()==0&&cards.getFirst().last()==1&&cards.getFirst().width()==164,"Wrapped message split into separate cards");
