@@ -488,3 +488,15 @@ body .vector-section-picker .vector-picker-grid small{margin-left:auto;color:var
 #root .vector-customization-title .vector-settings-title{margin:0;min-width:0;}
 #root .vector-customization-symbol{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:13px;background:var(--raised);}
 #root .vector-customization-symbol svg{width:26px;height:26px;}
+
+#root .studio-library-heading{padding:4px 0 12px;}
+#root .studio-model-grid{grid-template-columns:repeat(auto-fill,minmax(89px,1fr));gap:6px;align-content:start;}
+#root .studio-model-grid .model-tile{min-height:77px;min-width:0;padding:7px 4px;gap:3px;border-radius:10px;background:var(--raised);}
+#root .studio-model-grid .model-tile.selected{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);}
+#root .studio-model-grid .model-object{width:32px;height:32px;margin:0;}
+#root .studio-model-grid .model-object svg{width:27px;height:27px;}
+#root .studio-model-grid .model-tile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+
+#root .studio-model-grid .model-tile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+#root .studio-library-heading h1{font-family:Georgia,serif;}
+#root .studio-search [data-studio-clear]{width:auto;padding:0 10px;font-size:12px;}

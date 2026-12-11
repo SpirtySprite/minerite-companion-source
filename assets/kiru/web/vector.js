@@ -285,6 +285,13 @@ document.addEventListener('click',function(event){
     if(!target){var toggleRow=event.target.closest('.vector-setting-row[data-type=toggle]');if(toggleRow){var toggle=toggleRow.querySelector('button[role=switch]');if(toggle&&!toggle.disabled)toggle.click();}}
     if(event.target.id==='vector-picker-dialog'){vectorCloseDialog();return;}if(!target||target.disabled)return;
     if(target.hasAttribute('data-vector-close')){vectorCloseDialog();return;}
+    if(target.hasAttribute('data-studio-clear')){
+        var field=document.getElementById('search');
+        field.value='';
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        field.focus({preventScroll:true});
+        return;
+    }
     if(target.hasAttribute('data-vector-clear')){vectorClearSearch();return;}
     if(target.hasAttribute('data-vector-sections')){vectorOpenDialog('section');return;}
     if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
@@ -343,7 +350,16 @@ hudEditor=function(m){
 };
 
 // Minecraft reuses a parent Screen when a child closes. The host gives its saved place back on the first render.
-window.captureSettingsPlace=function(){
+var studioBeforeSearch=null;
+function studioPlace(scroller){
+    return {top:scroller.scrollTop,bottom:scroller.scrollTop>0&&scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<1};
+}
+function restoreStudioScroll(scroller,place){
+    scroller.scrollTop=place.bottom?scroller.scrollHeight:place.top;
+}
+window.captureBrowsePlace=function(){
+    var studio=document.querySelector('.studio-model-scroll');
+    if(studio)return JSON.stringify({studio:studioPlace(studio),beforeSearch:studioBeforeSearch,page:current.page,query:current.query});
     var fields=document.querySelector('.vector-preferences .vector-settings-scroll,#vector-module-fields');
     if(!current||current.kind!=='settings'||!fields)return '';
     var browse=current.module?vectorSettingsView:preferencesBrowse;
@@ -351,7 +367,15 @@ window.captureSettingsPlace=function(){
     return JSON.stringify({section:current.section,query:settingsQuery,places:browse.places,beforeSearch:browse.beforeSearch,
         mode:browse.mode,fields:vectorBookmark(fields),rail:rail?rail.scrollTop:0,action:document.activeElement.dataset.action});
 };
-window.restoreSettingsPlace=function(place){
+window.restoreBrowsePlace=function(place){
+    if(place.studio){
+        var studio=document.querySelector('.studio-model-scroll');
+        if(studio&&current.page===place.page&&current.query===place.query){
+            studioBeforeSearch=place.beforeSearch;
+            restoreStudioScroll(studio,place.studio);
+        }
+        return;
+    }
     var fields=document.querySelector('.vector-preferences .vector-settings-scroll,#vector-module-fields');
     if(!current||current.kind!=='settings'||!fields||current.section!==place.section)return;
     var browse=current.module?vectorSettingsView:preferencesBrowse;
@@ -396,6 +420,20 @@ function revealSection(model){
 }
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
+    var studio=same&&model.kind==='studio'&&!model.fullscreen&&document.querySelector('.studio-model-scroll');
+    var nextStudioPlace=null;
+    if(!same)studioBeforeSearch=null;
+    if(studio){
+        var category=function(m){return (m.navigation||[]).find(function(item){return item.selected;}).id;};
+        if(category(current)!==category(model)){
+            studioBeforeSearch=null;
+            nextStudioPlace={top:0};
+        }else if(current.query!==model.query){
+            if(!current.query.trim())studioBeforeSearch=studioPlace(studio);
+            nextStudioPlace=model.query.trim()?{top:0}:(studioBeforeSearch||{top:0});
+            if(!model.query.trim())studioBeforeSearch=null;
+        }else if(current.page!==model.page)nextStudioPlace={top:0};
+    }
     var sectionChanged=same&&activeSection(current)!==activeSection(model);
     var preferences=sectionChanged&&document.querySelector('.vector-preferences');
     if(preferences){
@@ -411,6 +449,7 @@ window.updatePage=function(model){
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    if(nextStudioPlace)restoreStudioScroll(document.querySelector('.studio-model-scroll'),nextStudioPlace);
     if(preferences){
         var pane=document.querySelector('.vector-preferences .vector-settings-scroll');
         if(pane)vectorRestore(pane,preferencesBrowse.places[model.section]);

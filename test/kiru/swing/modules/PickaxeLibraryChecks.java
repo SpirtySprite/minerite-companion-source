@@ -21,6 +21,12 @@ public final class PickaxeLibraryChecks {
             verifyModel(models.iterator().next(), new HashSet<>());
             require(entry.get("name").getAsString().equals(ToolModelDiscovery.name(entry.get("source").getAsString())), "Skin label mismatch");
         }
+        try(var items=Files.list(Path.of("assets/kiru_library/items/imports"))){
+            for(var item:items.filter(path->path.getFileName().toString().endsWith(".json")).toList()){
+                String name=item.getFileName().toString();
+                require(ids.contains("kiru_library:imports/"+name.substring(0,name.length()-5)), "Bundled model absent from studio: "+name);
+            }
+        }
         require(required.isEmpty(), "Requested skins missing: " + required);
         var graph = JsonParser.parseString("""
                 {"model":{"type":"minecraft:range_dispatch","entries":[

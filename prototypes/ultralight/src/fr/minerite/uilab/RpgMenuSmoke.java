@@ -31,7 +31,11 @@ public final class RpgMenuSmoke {
     }
     private static kiru.swing.hud.PanelLayout.Bounds sessionBounds(){
         var box=kiru.swing.hud.HudLayout.bounds.get(kiru.swing.hud.HudLayout.Widget.SESSION);
-        if(box==null)throw new AssertionError("Session panel was not drawn");
+        if(box==null){
+            var mc=net.minecraft.client.Minecraft.getInstance();
+            throw new AssertionError("Session panel was not drawn: screen="+mc.gui.screen()+", HUD hidden="+mc.gui.hud.isHidden()
+                +", visible="+kiru.swing.hud.HudLayout.settings.session.visible+", active widgets="+kiru.swing.hud.HudLayout.bounds.keySet());
+        }
         return box;
     }
     private static void capture(CompanionApi api,String name){
@@ -741,6 +745,104 @@ public final class RpgMenuSmoke {
                             if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Native scale change lost last row");
                             capture(api,"preferences-native-return");
                             System.out.println("NATIVE_PREFERENCES_RETURN_PASSED wheel, search, Escape, switch away/back and resize");
+                            var atlas=mc.getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.ITEMS);
+                            var textures=mc.getResourceManager().listResources("textures/imports",id->id.getNamespace().equals("kiru_library")&&id.getPath().endsWith(".png"));
+                            if(textures.isEmpty())throw new AssertionError("Bundled model textures missing");
+                            for(var texture:textures.keySet()){
+                                var id=texture.withPath(texture.getPath().substring("textures/".length(),texture.getPath().length()-4));
+                                if(atlas.getSprite(id)==atlas.missingSprite())throw new AssertionError("Missing item texture "+id);
+                            }
+                            System.out.println("BUNDLED_MODEL_ATLAS_PASSED "+textures.size()+" stitched pickaxe textures");
+                            UiOptions.current.webUi=true;
+                            mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
+                        }
+                        if(age==889+types.size()*6){
+                            inspectorCheck("current.kind==='studio'&&current.total>=70&&current.pages>=2");
+                            inspector("function studioQuery(q){var input=document.getElementById('search');input.value=q;input.dispatchEvent(new Event('input',{bubbles:true}));}"+
+                                "function gallery(){return document.querySelector('.studio-model-scroll');}"+
+                                "var tiles=document.querySelectorAll('.model-tile'),grid=document.querySelector('.studio-model-grid');var columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;");
+                            inspectorCheck("columns>=4&&tiles[0].getBoundingClientRect().height<100");
+                            inspector("document.querySelector('[data-action=next]').click()");
+                        }
+                        if(age==897+types.size()*6){
+                            inspectorCheck("current.page===2");
+                            inspector("gallery().scrollTop=gallery().scrollHeight;var end=gallery().scrollTop;studioQuery('reliques');");
+                        }
+                        if(age==905+types.size()*6){
+                            inspectorCheck("current.total===6&&current.page===1&&gallery().scrollTop===0");
+                            inspector("document.querySelector(\"[data-action='model:kiru_library:imports/vesper']\").click()");
+                        }
+                        if(age==913+types.size()*6){
+                            inspectorCheck("current.chosen.indexOf('Vesper')===0&&document.querySelector('.model-tile.selected').title===current.chosen");
+                            capture(api,"studio-relics");
+                            inspector("document.querySelector('[data-studio-clear]').click()");
+                        }
+                        if(age==921+types.size()*6){
+                            inspectorCheck("current.page===2&&Math.abs(gallery().scrollTop-end)<2");
+                            inspector("document.querySelector('[data-action=previous]').click()");
+                        }
+                        if(age==928+types.size()*6){
+                            inspectorCheck("current.page===1&&gallery().scrollTop===0");
+                            inspector("gallery().scrollTop=gallery().scrollHeight;var studioEnd=gallery().scrollTop;studioQuery('rupture');");
+                            inspectorCheck("studioEnd>0");
+                        }
+                        if(age==932+types.size()*6){
+                            inspectorCheck("current.total===1&&gallery().scrollTop===0");
+                            inspector("studioQuery('')");
+                        }
+                        if(age==937+types.size()*6){
+                            inspectorCheck("Math.abs(gallery().scrollTop-studioEnd)<2");
+                            inspector("document.querySelector('[data-action=enlarge]').click()");
+                        }
+                        if(age==943+types.size()*6){
+                            inspectorCheck("!!current.fullscreen");
+                            capture(api,"studio-model-preview");
+                            inspector("document.querySelector('[data-action=back]').click()");
+                        }
+                        if(age==949+types.size()*6){
+                            inspectorCheck("current.kind==='studio'&&!current.fullscreen&&Math.abs(gallery().scrollTop-studioEnd)<2");
+                            capture(api,"studio-catalogue");
+                            System.out.println("STUDIO_CATALOGUE_PASSED compact grid, actual bundled models, filtering on page two and fullscreen scroll restoration");
+                            UiOptions.current.webUi=false;
+                            mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
+                        }
+                        if(age==958+types.size()*6){
+                            var studio=(kiru.swing.modules.AppearanceScreen)mc.gui.screen();
+                            int x=(int)studioField(studio,"galleryX"),top=(int)studioField(studio,"y")+81;
+                            int cols=(int)studioField(studio,"columns");
+                            if(cols<7||!studio.mouseScrolled(x+4,top+4,0,-200))throw new AssertionError("Native studio needs a dense scrollable grid");
+                            var scroll=(kiru.swing.ui.ListScroll)studioField(studio,"listScroll");
+                            if(scroll.motion.max()<=0||scroll.motion.target()!=scroll.motion.max())throw new AssertionError("Native studio wheel missed last row");
+                            var search=studio.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                                .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                            search.setValue("reliques");search.setValue("");
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==968+types.size()*6){
+                            var studio=(kiru.swing.modules.AppearanceScreen)mc.gui.screen();
+                            var scroll=(kiru.swing.ui.ListScroll)studioField(studio,"listScroll");
+                            if(scroll.motion.max()<=0||scroll.motion.position()!=scroll.motion.max())throw new AssertionError("Native studio lost last row after search and resize");
+                            int last=kiru.swing.modules.PickaxeLibrary.entries.size()-1,cols=(int)studioField(studio,"columns");
+                            int cx=(int)studioField(studio,"galleryX")+last%cols*((int)studioField(studio,"galleryW")/cols)+8;
+                            int cy=(int)studioField(studio,"y")+81+last/cols*46-(int)studioField(studio,"scrollOffset")+10;
+                            studio.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(cx,cy,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+                            if(!kiru.swing.modules.ModuleSettings.data.appearance.model.equals(kiru.swing.modules.PickaxeLibrary.entries.get(last).id()))
+                                throw new AssertionError("Native final tile selected the wrong model");
+                        }
+                        if(age==975+types.size()*6){
+                            capture(api,"studio-native-last-row");
+                            System.out.println("NATIVE_STUDIO_CATALOGUE_PASSED dense grid, GUI resize, end of search and original model action");
+                            UiOptions.current.webUi=true;
+                            mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
+                        }
+                        if(age==985+types.size()*6)inspector("document.querySelector('[data-action=next]').click()");
+                        if(age==993+types.size()*6){
+                            inspectorCheck("current.page===2");
+                            inspector("gallery().scrollTop=gallery().scrollHeight;var reloadDepth=gallery().scrollTop;document.querySelector('[data-action=reload]').click()");
+                        }
+                        if(age>995+types.size()*6&&!kiru.swing.modules.PickaxeLibrary.reloading&&"true".equals(inspector("!!current.status&&current.status.indexOf('importé')>=0"))){
+                            inspectorCheck("current.page===2&&Math.abs(gallery().scrollTop-reloadDepth)<2");
+                            System.out.println("STUDIO_RESOURCE_RELOAD_PASSED real reload retained the current gallery page and offset");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -753,6 +855,9 @@ public final class RpgMenuSmoke {
                 }
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
+    }
+    private static Object studioField(kiru.swing.modules.AppearanceScreen studio,String name)throws Exception{
+        var field=kiru.swing.modules.AppearanceScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(studio);
     }
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);

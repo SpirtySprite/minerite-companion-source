@@ -370,5 +370,53 @@
     "name": "Pioche du néant",
     "group": "Skins",
     "source": "skins:blackhole_weapon"
+  },
+  {
+    "id": "kiru_library:imports/aureate",
+    "name": "Aureate - Le Chronomancien",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/caldera",
+    "name": "Caldera - Le Cœur du Dragon",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/elytre",
+    "name": "Elytre - La Mue",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/eternal_ascendant",
+    "name": "Eternal Ascendant - Astraea 20",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/rupture",
+    "name": "Rupture - R07",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/vesper",
+    "name": "Vesper - La Dernière Voûte",
+    "group": "Other",
+    "source": "Création originale, collection Reliques"
+  },
+  {
+    "id": "kiru_library:imports/yoriichi",
+    "name": "Yoriichi - Nichirin",
+    "group": "Other",
+    "source": "Yoriichi Tsugikuni, Demon Slayer fan model"
+  },
+  {
+    "id": "kiru_library:imports/yoriichi_solar",
+    "name": "Yoriichi - Souffle du Soleil",
+    "group": "Other",
+    "source": "Yoriichi Tsugikuni, Demon Slayer fan model"
   }
 ]

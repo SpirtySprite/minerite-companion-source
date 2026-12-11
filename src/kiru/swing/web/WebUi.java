@@ -35,7 +35,7 @@ public final class WebUi {
     public static void measure(){frameSamples.clear();uploadedPixels=0;measuring=true;}
     public static String measured(){var sorted=frameSamples.stream().sorted().toList();measuring=false;return sorted.isEmpty()?"no frames":"frames="+sorted.size()+" p50_ms="+sorted.get(sorted.size()/2)+" p95_ms="+sorted.get(Math.min(sorted.size()-1,(int)(sorted.size()*.95)))+" transferred_pixels="+uploadedPixels;}
     private static String previous="";
-    private static final Map<Screen,JsonObject> settingsPlaces=new WeakHashMap<>();
+    private static final Map<Screen,JsonObject> browsePlaces=new WeakHashMap<>();
     private static JsonArray anchors=new JsonArray(),surfaces=new JsonArray(),controls=new JsonArray();
     public interface InputHost {
         default boolean webMouse(int type,double x,double y,int button){return false;}
@@ -125,8 +125,8 @@ public final class WebUi {
         if(json.equals(previous)||!view.evaluate("typeof window.updatePage").equals("function"))return;
         view.evaluate("window.updatePage("+json+")");
         previous=json;
-        var place=settingsPlaces.remove(screen);
-        if(place!=null)view.evaluate("window.restoreSettingsPlace("+place+")");
+        var place=browsePlaces.remove(screen);
+        if(place!=null)view.evaluate("window.restoreBrowsePlace("+place+")");
     }
     public static boolean render(Screen screen,GuiGraphicsExtractor g){
         if(!active(screen))return false;
@@ -153,17 +153,17 @@ public final class WebUi {
     private static int clientMouseX(Screen screen){var mc=Minecraft.getInstance();return (int)(mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth());}
     private static int clientMouseY(Screen screen){var mc=Minecraft.getInstance();return (int)(mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight());}
     private static void fail(Throwable failure){failed=true;System.getLogger("MineriteCompanion").log(System.Logger.Level.ERROR,"Web interface unavailable, using native menus",failure);close();}
-    public static void close(){if(ownerScreen instanceof SurfaceHost host)host.closeWebSurfaces();if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;ownerScreen=null;settingsPlaces.clear();heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
+    public static void close(){if(ownerScreen instanceof SurfaceHost host)host.closeWebSurfaces();if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;ownerScreen=null;browsePlaces.clear();heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
     private static void screenReset(){var screen=Minecraft.getInstance().gui.screen();if(screen!=null)screen.setDragging(false);}
     public static void removed(Screen screen){
         if(screen!=ownerScreen)return;
         if(view!=null){
-            if(screen instanceof kiru.swing.hud.SettingsScreen){
+            if(screen instanceof kiru.swing.hud.SettingsScreen||screen instanceof kiru.swing.modules.AppearanceScreen){
                 try{
-                    String place=view.evaluate("window.captureSettingsPlace?window.captureSettingsPlace():''");
-                    if(place.startsWith("{"))settingsPlaces.put(screen,JsonParser.parseString(place).getAsJsonObject());
+                    String place=view.evaluate("window.captureBrowsePlace?window.captureBrowsePlace():''");
+                    if(place.startsWith("{"))browsePlaces.put(screen,JsonParser.parseString(place).getAsJsonObject());
                 }catch(RuntimeException failure){
-                    System.getLogger("MineriteCompanion").log(System.Logger.Level.DEBUG,"Could not remember settings position",failure);
+                    System.getLogger("MineriteCompanion").log(System.Logger.Level.DEBUG,"Could not remember menu position",failure);
                 }
             }
             view.focus(false);

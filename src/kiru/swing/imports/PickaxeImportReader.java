@@ -75,10 +75,6 @@ public final class PickaxeImportReader {
             }
         } catch (Exception failure) { errors.add("Could not scan imports: " + failure.getMessage()); }
         var catalog = new Catalog(List.copyOf(entries), List.copyOf(errors));
-        if (!entries.isEmpty()) {
-            byte[] atlas = "{\"sources\":[{\"type\":\"minecraft:directory\",\"source\":\"imports\",\"prefix\":\"imports/\"}]}".getBytes(StandardCharsets.UTF_8);
-            output.put("minecraft:atlases/items.json", atlas);
-        }
         if (!entries.isEmpty() || !errors.isEmpty()) { output.put(CATALOG, new Gson().toJson(catalog).getBytes(StandardCharsets.UTF_8)); }
         return new Snapshot(Map.copyOf(output), catalog);
     }

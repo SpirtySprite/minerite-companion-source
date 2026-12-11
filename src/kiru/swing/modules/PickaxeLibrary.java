@@ -81,11 +81,12 @@ public final class PickaxeLibrary {
         try {
             mc.reloadResourcePacks().whenComplete((unused, failure) -> mc.execute(() -> {
                 reloading = false;
-                if (failure != null) { complete.accept("Reload failed; check latest.log"); return; }
+                if (failure != null) { complete.accept("Échec du rechargement. Consultez latest.log."); return; }
                 readLoaded(); nextCheck = 0;
-                complete.accept(importedCount + " imported pickaxes loaded" + (importErrors.isEmpty() ? "" : " · " + importErrors.size() + " skipped; check log"));
+                String loaded=importedCount==0?"Aucun modèle importé":importedCount==1?"1 modèle importé":importedCount+" modèles importés";
+                complete.accept(loaded+(importErrors.isEmpty()?"":" · "+importErrors.size()+" en erreur (latest.log)"));
             }));
-        } catch (Exception failure) { reloading = false; complete.accept("Could not start resource reload"); }
+        } catch (Exception failure) { reloading = false; complete.accept("Impossible de démarrer le rechargement."); }
     }
     public static void openImportsFolder() {
         kiru.swing.imports.LocalPickaxeImports.createFolder();

@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.41",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Atelier de pioches",
+      "summary": "Parcourez une galerie plus compacte et retrouvez huit modèles fournis avec le client.",
+      "sections": [
+        {
+          "title": "Bibliothèque",
+          "items": [
+            "Les textures des modèles inclus sont chargées même sur une installation sans imports personnels.",
+            "La recherche conserve votre page et votre défilement quand vous revenez au catalogue."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.40",
       "github": false,
       "date": "2026-12-11",

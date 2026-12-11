@@ -20,9 +20,13 @@ public final class AtlasChecks {
         Path imports=Files.createTempDirectory("companion-import-atlas-");
         try{
             Path folder=imports.resolve("sample");Path model=folder.resolve("assets/kiru_library/models/imports/sample/main.json");Files.createDirectories(model.getParent());
-            Files.writeString(folder.resolve("pickaxe.json"),"{\"name\":\"Sample\",\"model\":\"kiru_library:imports/sample/main\"}");Files.writeString(model,"{\"elements\":[]}");
+            Files.writeString(folder.resolve("pickaxe.json"),"{\"name\":\"Sample\",\"model\":\"kiru_library:imports/sample/main\"}");Files.writeString(model,"{\"textures\":{\"particle\":\"kiru_library:imports/sample/finish\"},\"elements\":[]}");
+            var texture=folder.resolve("assets/kiru_library/textures/imports/sample/finish.png");
+            Files.createDirectories(texture.getParent());
+            Files.write(texture,bundled.get("kiru_library:textures/imports/vesper/vesper_materials.png"));
             var imported=PickaxeImportReader.read(imports);if(imported.catalog().entries().size()!=1||!imported.catalog().errors().isEmpty())throw new AssertionError("Portable import fixture failed: "+imported.catalog().errors());
-            if(imported.resources().containsKey("minecraft:atlases/blocks.json")||!imported.resources().containsKey("minecraft:atlases/items.json"))throw new AssertionError("Imported pickaxes registered in both atlases");
+            var combined=new LinkedHashMap<>(bundled);combined.putAll(imported.resources());
+            if(verify(combined)!=sprites+1)throw new AssertionError("Imported sprite missing from the item atlas");
         }finally{try(var paths=Files.walk(imports)){for(var path:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);}}
         System.out.println("ATLAS_CHECKS_PASSED "+sprites+" unique bundled sprites, separate generated world/icon textures and item-only pickaxe imports");
     }
@@ -40,6 +44,17 @@ public final class AtlasChecks {
             }
         }
         for(String texture:resources.keySet())if(texture.contains(":textures/kiru_ores/")&&texture.endsWith(".png")){String sprite=texture.replace(":textures/",":").replaceFirst("\\.png$","");if(!sprites.containsKey(sprite))throw new AssertionError("Unregistered generated texture "+texture);}
+        for(var entry:resources.entrySet()){
+            if(!entry.getKey().startsWith("kiru_library:models/imports/")||!entry.getKey().endsWith(".json"))continue;
+            var model=com.google.gson.JsonParser.parseString(new String(entry.getValue(),StandardCharsets.UTF_8)).getAsJsonObject();
+            if(!model.has("textures"))continue;
+            for(var ref:model.getAsJsonObject("textures").entrySet()){
+                if(!ref.getValue().isJsonPrimitive())continue;
+                String id=ref.getValue().getAsString();
+                if(id.startsWith("kiru_library:imports/")&&!"minecraft:atlases/items.json".equals(sprites.get(id)))
+                    throw new AssertionError(entry.getKey()+" references a missing item sprite: "+id);
+            }
+        }
         return sprites.size();
     }
 }
