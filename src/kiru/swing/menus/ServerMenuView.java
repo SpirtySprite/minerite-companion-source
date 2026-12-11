@@ -53,7 +53,8 @@ public final class ServerMenuView {
     private int page,selected=-1,detailScroll,mouseButton,modifiers;
     private String lastQuery="";
     private String oreCategory="";
-    private String autosellFilter="";
+    private AutosellRules.State autosellFilter;
+    private final Map<ItemLore,AutosellRules.Rule> autosellByLore=new WeakHashMap<>();
     private boolean closing;
     private String shopFilter="Tous";
     private boolean shopSearch;
@@ -233,18 +234,7 @@ public final class ServerMenuView {
         }
         if(kind.transaction()){transaction(g,mx,my);return;}
         int searchWidth=shop?(rail>0?Math.min(150,w/3):w-157):Math.min(l.bodyWidth(),250);
-        if(kind==MenuRules.Kind.AUTOSELL){
-            int chipWidth=Math.min(65,(w-130)/3);
-            int start=x+w-16-3*(chipWidth+4)+4;
-            searchWidth=Math.min(searchWidth,start-x-23);
-            int i=0;
-            for(String filter:List.of("","Activé","Désactivé")){
-                final String label=filter.isEmpty()?"Tous":filter;
-                button(g,start+i*(chipWidth+4),y+64,chipWidth,21,label,()->{
-                    autosellFilter=filter;page=0;listScroll.reset();
-                },mx,my,autosellFilter.equals(filter));i++;
-            }
-        }
+        if(kind==MenuRules.Kind.AUTOSELL)searchWidth=l.bodyWidth();
         var all=nativeEntries("");
         if(shop){
             shopTabs(g,l,mx,my,all);
@@ -269,8 +259,10 @@ public final class ServerMenuView {
         }
         var navigation=all.stream().filter(s->!categories.contains(s)).filter(this::navigation).toList();
         var entries=auctionBrowser!=null?auctionBrowser.entries(query):(query.isEmpty()?all:nativeEntries(query)).stream().filter(s->!navigation.contains(s)&&!categories.contains(s)).toList();
-        if(kind==MenuRules.Kind.AUTOSELL&&!autosellFilter.isEmpty())
-            entries=entries.stream().filter(slot->autosellFilter.equals(autosellState(slot.getItem()))).toList();
+        if(kind==MenuRules.Kind.AUTOSELL){
+            autosellFilters(g,l,entries,mx,my);
+            if(autosellFilter!=null)entries=entries.stream().filter(slot->autosellRule(slot.getItem()).state()==autosellFilter).toList();
+        }
         if(kind==MenuRules.Kind.SHOP && query.isEmpty() && !shopFilter.equals("Tous"))
             entries=entries.stream().filter(slot->shopGroup(slot.getItem()).equals(shopFilter)).toList();
         if(shop){
@@ -322,7 +314,7 @@ public final class ServerMenuView {
                 libraryLabel(g,"Aucun article trouvé",left+36,center-11,blockWidth-36,1.15f,UiOptions.current.text());
                 small(g,"Essayez un nom d’objet ou un prix.",left+36,center+4,blockWidth-36);
             }else{
-                small(g,kind==MenuRules.Kind.AUTOSELL&&!autosellFilter.isEmpty()?"Aucune règle correspondante":query.isEmpty()?(kind.auction()?"Aucune annonce disponible":"En attente des objets du serveur…"):"Aucun objet correspondant",l.bodyX()+10,l.bodyY()+18,l.bodyWidth()-20);
+                small(g,kind==MenuRules.Kind.AUTOSELL&&autosellFilter!=null?"Aucune règle correspondante":query.isEmpty()?(kind.auction()?"Aucune annonce disponible":"En attente des objets du serveur…"):"Aucun objet correspondant",l.bodyX()+10,l.bodyY()+18,l.bodyWidth()-20);
             }
         }
         if(kind==MenuRules.Kind.SHOP){
@@ -673,12 +665,12 @@ public final class ServerMenuView {
             g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,logo,x+13,y+15,0,0,26,26,64,64,64,64);
             libraryLabel(g,ClientBrand.name().toUpperCase(java.util.Locale.ROOT),x+45,y+15,rail-51,1.3f,ui.text());
             libraryLabel(g,"CLIENT",x+45,y+29,rail-51,.82f,ui.muted());
-            if(kind!=MenuRules.Kind.SHOP){
+            if(kind!=MenuRules.Kind.SHOP&&kind!=MenuRules.Kind.AUTOSELL){
                 libraryTile(g,x+8,y+59,rail-16,26,true,false);
                 kiru.swing.ui.ModuleIdentity.draw(g,menuIdentity(),x+14,y+64,15);
                 libraryLabel(g,kind.title,x+33,y+66,rail-44,.96f,ui.text());
             }
-            if(kind!=MenuRules.Kind.SHOP)shortcuts(g,l,y+(kind.auction()?128:92),mx,my);
+            if(kind!=MenuRules.Kind.SHOP&&kind!=MenuRules.Kind.AUTOSELL)shortcuts(g,l,y+(kind.auction()?128:92),mx,my);
             var back=nativeEntries("").stream().filter(this::isServerBack).findFirst();
             if(back.isPresent() && (kind!=MenuRules.Kind.SHOP || h>=308)){
                 var route=slotRoute(back.get());
@@ -846,31 +838,66 @@ public final class ServerMenuView {
         if(rarity!=0)g.fill(tx,y+h/2+8,tx+Math.min(32,w-size-24),y+h/2+10,0xFF000000|rarity);
         hits.add(new Hit(x,y,w,h,()->activate(slot),slot));hover(g,slot,over,mx,my);
     }
-    private String autosellState(ItemStack stack){
-        for(var line:Screen.getTooltipFromItem(mc,stack).stream().skip(1).toList()){
-            String value=MenuRules.normalize(line.getString());
-            if(value.contains("clic")||value.contains("click")||value.contains("pour "))continue;
-            if(value.matches(".*(desactive|disabled|inactif|inactive).*"))return "Désactivé";
-            if(value.matches(".*(active|enabled|actif).*"))return "Activé";
+    private AutosellRules.Rule autosellRule(ItemStack stack){
+        var lore=stack.getOrDefault(DataComponents.LORE,ItemLore.EMPTY);
+        return autosellByLore.computeIfAbsent(lore,value->AutosellRules.read(value.lines().stream().map(Component::getString).toList()));
+    }
+    private void autosellFilters(GuiGraphicsExtractor g,MenuRules.Layout l,List<Slot> rules,int mx,int my){
+        int enabled=0,disabled=0;
+        for(var slot:rules){
+            switch(autosellRule(slot.getItem()).state()){
+                case ENABLED -> enabled++;
+                case DISABLED -> disabled++;
+                default -> {}
+            }
         }
-        return "";
+        boolean rail=l.rail()>0;
+        int left=rail?l.x()+10:l.bodyX(),top=l.y()+(rail?74:90);
+        int unknown=rules.size()-enabled-disabled;
+        int filters=unknown>0||autosellFilter==AutosellRules.State.UNKNOWN?4:3;
+        int width=rail?l.rail()-20:(l.bodyWidth()-4*(filters-1))/filters;
+        if(rail)small(g,"Règles de vente",left+3,top-16,width-6);
+        int dx=rail?0:width+4,dy=rail?25:0;
+        autosellFilterButton(g,left,top,width,"Toutes",rules.size(),null,mx,my);
+        autosellFilterButton(g,left+dx,top+dy,width,"Activées",enabled,AutosellRules.State.ENABLED,mx,my);
+        autosellFilterButton(g,left+2*dx,top+2*dy,width,"Désactivées",disabled,AutosellRules.State.DISABLED,mx,my);
+        if(filters==4)autosellFilterButton(g,left+3*dx,top+3*dy,width,"Sans état",unknown,AutosellRules.State.UNKNOWN,mx,my);
+        if(rail)shortcuts(g,l,top+filters*25+4,mx,my);
+    }
+    private void autosellFilterButton(GuiGraphicsExtractor g,int x,int y,int width,String label,int count,AutosellRules.State filter,int mx,int my){
+        libraryTile(g,x,y,width,21,filter==autosellFilter,inside(mx,my,x,y,width,21));
+        if(width<96)libraryLabel(g,label+"  "+count,x+5,y+6,width-10,.84f,UiTheme.TEXT);
+        else{
+            libraryLabel(g,label,x+8,y+6,width-34,.94f,UiTheme.TEXT);
+            libraryLabel(g,Integer.toString(count),x+width-22,y+6,19,.9f,UiTheme.MUTED);
+        }
+        hits.add(new Hit(x,y,width,21,()->{
+            if(autosellFilter!=filter){autosellFilter=filter;page=0;listScroll.reset();}
+        },null));
     }
     private void managementRow(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         boolean over=inside(mx,my,x,y,w,h);
         ItemStack stack=slot.getItem();
         libraryTile(g,x,y,w,h,false,over);
-        int icon=Math.min(32,h-10),iy=y+(h-icon)/2;
+        int icon=Math.min(28,h-10),iy=y+(h-icon)/2;
         UiTheme.roundedRaw(g,x+7,iy,icon,icon,UiOptions.current.tint(ClientSkin.RAISED),5);
         item(g,stack,x+11,iy+4,(icon-8)/16f);
-        int tx=x+icon+16,right=Math.min(125,w/3);
-        styled(g,stack.getHoverName(),tx,y+h/2-9,w-(tx-x)-right-14,.98f);
-        String state=autosellState(stack);
-        String action=state.isEmpty()?"Configurer":state;
-        String price=listingPrice(stack);
-        if(!price.equals("Prix non indiqué"))libraryLabel(g,price,tx,y+h/2+5,w-(tx-x)-right-14,.8f,UiTheme.MUTED);
-        libraryTile(g,x+w-right-8,y+h/2-11,right,22,state.equals("Activé"),over);
-        libraryLabel(g,action,x+w-right,y+h/2-4,right-13,.9f,UiTheme.TEXT);
-        hits.add(new Hit(x,y,w,h,()->activate(slot),slot));hover(g,slot,over,mx,my);
+        var rule=autosellRule(stack);
+        int tx=x+icon+16,mid=y+h/2,controlX=x+w-38;
+        styled(g,stack.getHoverName(),tx,mid-11,controlX-tx-6,1f);
+        String state=switch(rule.state()){case ENABLED->"Vente activée";case DISABLED->"Vente désactivée";case UNKNOWN->"Configurer";};
+        small(g,state+(rule.price().isEmpty()?"":" · "+rule.price()),tx,mid+3,controlX-tx-4);
+        if(rule.state()==AutosellRules.State.UNKNOWN||rule.opensSettings()){
+            libraryLabel(g,"›",controlX+13,mid-6,16,1.3f,UiTheme.MUTED);
+        }else{
+            var ui=UiOptions.current;
+            boolean enabled=rule.state()==AutosellRules.State.ENABLED;
+            UiTheme.roundedRaw(g,controlX,mid-7,29,14,enabled?ui.accentColor():ui.line(),7);
+            UiTheme.roundedRaw(g,controlX+(enabled?17:2),mid-5,10,10,ui.text(),5);
+        }
+        var expected=stack.copy();
+        hits.add(new Hit(x,y,w,h,()->{if(ItemStack.matches(expected,slot.getItem()))activate(slot);},slot));
+        hover(g,slot,over,mx,my);
     }
     private void personalListing(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         ItemStack stack=slot.getItem();boolean over=inside(mx,my,x,y,w,h);

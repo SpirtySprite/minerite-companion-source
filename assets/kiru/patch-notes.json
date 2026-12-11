@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.33",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Règles de vente automatique",
+      "summary": "Retrouvez les objets vendus automatiquement et leur prix sur une même carte.",
+      "sections": [
+        {
+          "title": "Vente automatique",
+          "items": [
+            "Les filtres indiquent combien de règles correspondent à votre recherche. Les cartes passent sur deux colonnes lorsque la largeur le permet.",
+            "Les règles sans état explicite restent accessibles avec Configurer. Une règle modifiée par le serveur est actualisée avant de pouvoir agir dessus."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.32",
       "github": false,
       "date": "2026-12-11",

@@ -359,6 +359,42 @@ public final class RpgMenuSmoke {
                             capture(api,"auction-compact-notice");
                             auction.checkPersonalShortcut(mc);
                             System.out.println("AUCTION_BROWSING_PASSED live and cached listings, filtered inspector, compact notice and original personal listings action");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                            mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUTOSELL));
+                        }
+                        if(age==448+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(9,10,11,12,13,14);
+                            sale.clickRuleFilter(3);
+                        }
+                        if(age==450+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(14);sale.clickRuleFilter(1);
+                        }
+                        if(age==451+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(10,11,13);
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==454+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            capture(api,"autosell-compact-enabled");
+                            sale.fixture.getSlot(10).set(item(Items.EMERALD,"Émeraude",0xe8e5ff,"Vente désactivée","Prix : 850 $"));
+                            sale.clickEntry(10);
+                            if(sale.clicked!=-1)throw new AssertionError("Sent stale autosell toggle after rule changed");
+                        }
+                        if(age==457+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(11,13);sale.clickRuleFilter(2);
+                        }
+                        if(age==460+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(9,10,12);sale.view.search.setValue("Émeraude");
+                        }
+                        if(age==463+types.size()*6){
+                            var sale=(ServerPreview)mc.gui.screen();
+                            sale.checkRuleSlots(10);sale.verifyEntry(10);
+                            System.out.println("AUTOSELL_RULES_PASSED responsive filters, unknown state, server refresh, stale action and original slot");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -404,14 +440,7 @@ public final class RpgMenuSmoke {
             try{
                 mc.player.containerMenu=fixture;
                 var layout=MenuRules.fit(width,height,MenuRules.Kind.AUCTIONS);
-                var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
-                for(var hit:(List<?>)hits.get(view)){
-                    var contains=hit.getClass().getDeclaredMethod("contains",double.class,double.class);contains.setAccessible(true);
-                    if(!(boolean)contains.invoke(hit,(double)(layout.bodyX()+4),(double)(layout.y()+layout.height()-19)))continue;
-                    var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);
-                    ((Runnable)action.invoke(hit)).run();
-                    break;
-                }
+                clickAt(layout.bodyX()+4,layout.y()+layout.height()-19);
                 if(clicked!=46)throw new AssertionError("Personal listings shortcut did not activate original slot 46");
             }finally{mc.player.containerMenu=previous;AuctionBrowser.close();}
         }
@@ -423,6 +452,31 @@ public final class RpgMenuSmoke {
                 follow.setAccessible(true);follow.invoke(view,route);
                 if(clicked!=53)throw new AssertionError("Navigation did not dispatch the original return slot");
             }finally{mc.player.containerMenu=previous;}
+        }
+        private void clickAt(double x,double y)throws Exception{
+            var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
+            for(var hit:(List<?>)hits.get(view)){
+                var contains=hit.getClass().getDeclaredMethod("contains",double.class,double.class);contains.setAccessible(true);
+                if(!(boolean)contains.invoke(hit,x,y))continue;
+                var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);
+                ((Runnable)action.invoke(hit)).run();return;
+            }
+            throw new AssertionError("Missing hit target at "+x+", "+y);
+        }
+        private void clickRuleFilter(int index)throws Exception{
+            var l=MenuRules.fit(width,height,MenuRules.Kind.AUTOSELL);
+            if(l.rail()>0)clickAt(l.x()+20,l.y()+83+index*25);
+            else clickAt(l.bodyX()+8+index*((l.bodyWidth()-12)/4+4),l.y()+100);
+        }
+        private void checkRuleSlots(int... expected)throws Exception{
+            var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
+            var visible=new java.util.TreeSet<Integer>();
+            for(var hit:(List<?>)hits.get(view)){
+                var slot=hit.getClass().getDeclaredMethod("slot");slot.setAccessible(true);
+                if(slot.invoke(hit) instanceof Slot entry)visible.add(entry.index);
+            }
+            if(!visible.equals(java.util.Arrays.stream(expected).boxed().collect(java.util.stream.Collectors.toSet())))
+                throw new AssertionError("Unexpected active autosell rows "+visible+" for "+java.util.Arrays.toString(expected));
         }
         private kiru.swing.ui.ListScroll catalogueScroll()throws Exception{
             var field=ServerMenuView.class.getDeclaredField("listScroll");field.setAccessible(true);
@@ -530,7 +584,8 @@ public final class RpgMenuSmoke {
                 for(int i=0;i<count;i++){
                     var stack=switch(kind){
                         case PRESTIGE -> item(List.of(Items.COPPER_INGOT,Items.GOLD_INGOT,Items.NETHER_STAR).get(i),"Prestige "+(i+1),0xffda8b,"Coût : "+(10+i*10)+" M","Expérience : "+(100+i*50)+" niveaux");
-                        case AUTOSELL -> item(ores.get(i),names[i],0xe8e5ff,i%3==0?"Vente désactivée":"Vente activée");
+                        case AUTOSELL -> item(ores.get(i),names[i],0xe8e5ff,i==5?"Bonus actif":i%3==0?"Vente désactivée":"Vente activée",
+                            "Prix : "+List.of("1 250","850","640","320","150","120").get(i)+" $",i==5?"Cliquez pour configurer":i%3==0?"Cliquez pour activer":"Cliquez pour désactiver");
                         case ORES -> item(ores.get(i),names[i],0xcac8ff,"Monde : Overworld","Rareté : "+(i%2==0?"Rare":"Commun"));
                         default -> item(ores.get(i),names[i],0xe5e2ff,"Prix : "+(i+1)+" 250 $","Vendeur : Vector","Expire dans : "+(1+i)+"h 20m");
                     };

@@ -25,6 +25,14 @@ public final class MenuChecks {
         require(AuctionRules.expiry("\u00bb Expire dans : 1j 18h 15m 59s")&&AuctionRules.expiry("Expires in: 4h 1s"),"Live expiry countdown not recognised");
         require(!AuctionRules.expiry("Prix : 499,000")&&!AuctionRules.expiry("Vendeur : Expire dans")&&!AuctionRules.expiry("Expire dans : 1j Prix : 499,000"),"Listing identity discarded transaction data");
         var scan=new AuctionPages<String>();
+        require(AutosellRules.read(List.of("§7» État : Vente activée","Prix : 1 250 $","Cliquez pour désactiver")).equals(
+            new AutosellRules.Rule(AutosellRules.State.ENABLED,"1 250 $",false)),"Autosell state or server price lost");
+        require(AutosellRules.read(List.of("Vente activée","Cliquez pour configurer")).opensSettings(),"Configuration action displayed as a direct toggle");
+        require(AutosellRules.read(List.of("Statut : non activé")).state()==AutosellRules.State.DISABLED,"Negative sale state read as enabled");
+        require(AutosellRules.read(List.of("Autosell · Status : ✓ On")).state()==AutosellRules.State.ENABLED,"Decorated server status lost");
+        require(AutosellRules.read(List.of("» Disabled · Click to enable")).state()==AutosellRules.State.DISABLED,"Inline instruction masked sale state");
+        require(AutosellRules.read(List.of("Bonus actif","Cliquez pour activer")).state()==AutosellRules.State.UNKNOWN,"Bonus or action mistaken for sale state");
+        require(AutosellRules.read(List.of("Vente désactivée","Vente activée")).state()==AutosellRules.State.UNKNOWN,"Conflicting sale state shown as certain");
         var terms=AuctionRules.terms(List.of("§7» Vendeur : §bAri","Solde : 9 000 $","$30","» Prix : 1 250 $","» Expire dans : 2h 8m"));
         require(terms.equals(new AuctionRules.Terms("1 250 $","Ari","2h 8m")),"Listing fields lost formatting-independent values or confused price with wallet");
         require(AuctionRules.terms(List.of("Price：499,000","Sold by: Lin","Time remaining: 3h")).equals(new AuctionRules.Terms("499,000","Lin","3h")),"English auction metadata");
@@ -166,7 +174,7 @@ public final class MenuChecks {
         for(int width:new int[]{320,427,480,640,854,1280,1920})for(int height:new int[]{240,300,360,480,720,1080})for(var kind:Kind.values()){
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
-            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==MenuRules.Kind.SHOP?32:kind==MenuRules.Kind.UPGRADES?46:60),"Unusable card geometry");
+            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:60),"Unusable card geometry");
             if(kind==Kind.AUCTIONS)require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
             int right=l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+l.cardWidth();
             int bottom=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight();
@@ -185,6 +193,10 @@ public final class MenuChecks {
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
         require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==3,"Personal listings should use three columns when names and prices fit");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
+        var wideAutosell=MenuRules.fit(720,450,Kind.AUTOSELL);
+        require(wideAutosell.columns()==2&&wideAutosell.capacity()>=8,"Wide autosell did not fit two columns of rules");
+        var compactAutosell=MenuRules.fit(320,240,Kind.AUTOSELL);
+        require(compactAutosell.columns()==1&&compactAutosell.bodyY()>=compactAutosell.y()+115,"Compact autosell filters overlap rules");
         require(wideShop.columns()>=5 && wideShop.capacity()>=30,"The wide shop should show five products across and six rows");
         require(wideShop.columns()*(wideShop.cardWidth()+8)-8<=wideShop.bodyWidth()-6,"Shop scrollbar overlaps products");
         require(MenuRules.fit(320,240,Kind.MY_AUCTIONS).columns()==1,"Compact personal listings need room for price and quantity");

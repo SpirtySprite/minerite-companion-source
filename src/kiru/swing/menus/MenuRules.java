@@ -163,7 +163,7 @@ public final class MenuRules {
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
             case ORES -> Math.max(1,(body+8)/120);
-            case AUTOSELL -> 1;
+            case AUTOSELL -> body>=392?2:1;
             case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
         };
@@ -175,7 +175,7 @@ public final class MenuRules {
             case SHOP -> 102;
             case AUCTIONS -> 43;
             case MY_AUCTIONS, ORES -> 68;
-            case AUTOSELL -> 68;
+            case AUTOSELL -> 54;
             case UPGRADES -> 114;
             case PRESTIGE -> 100;
             case SERVERS -> 96;
@@ -183,13 +183,13 @@ public final class MenuRules {
             default -> 76;
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT && kind!=Kind.PRESTIGE)target-=6;
-        int top=kind==Kind.AUCTIONS?111:91;
+        int top=kind==Kind.AUCTIONS?111:kind==Kind.AUTOSELL&&rail==0?117:91;
         int available=h-top-43-categoryHeight;
-        int minimum=kind.auction()?34:kind==Kind.UPGRADES?46:categories?48:60;
+        int minimum=kind.auction()?34:kind==Kind.AUTOSELL?38:kind==Kind.UPGRADES?46:categories?48:60;
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,available/rows-7));
-        int gridWidth=kind.auction()?body-6:body;
+        int gridWidth=kind.auction()||kind==Kind.AUTOSELL?body-6:body;
         return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }
