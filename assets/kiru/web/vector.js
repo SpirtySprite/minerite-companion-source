@@ -84,9 +84,13 @@ function vectorSearchFeedback(){
     return '<div class="vector-search-feedback" hidden><span role="status" aria-live="polite"></span><button data-vector-clear>Effacer</button></div>';
 }
 function settingsWorkspace(model){
+    var id=model.customizationModule;
+    var heading='<div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique.')+'</p></div>';
+    if(id)heading='<div class="vector-customization-title"><span class="vector-customization-symbol" aria-hidden="true">'+moduleIcon(id)+'</span>'+heading+'</div>';
+    var back=id&&model.footer&&model.footer[0]||{id:'back',label:'Retour'};
     return '<div class="shell settings-shell vector-shell vector-preferences enter">'+vectorHeader(model,'settings')+
-        '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main"><div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique. Les options avancées restent accessibles.')+'</p></div><div class="vector-preference-search">'+settingsSearch()+vectorSearchFeedback()+'</div>'+
-        '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="vector-foot">'+button({id:'back',label:'Retour'},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
+        '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main">'+heading+'<div class="vector-preference-search">'+settingsSearch()+vectorSearchFeedback()+'</div>'+
+        '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="vector-foot">'+button(back,'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
 }
 var vectorSettingsView={key:'',mode:'essential',section:''},vectorDialogReturn=null;
 var vectorOriginalModuleIcon=moduleIcon;
@@ -112,12 +116,33 @@ function vectorProjection(model,query){
     return model.module.view!=='appearance'&&model.module.view!=='hud'&&vectorSettingsView.mode==='essential'&&!searchable(query)?'essential':'sections';
 }
 function vectorBookmark(fields){
-    return {top:fields.scrollTop,open:Array.from(fields.querySelectorAll('details[open]')).map(function(group){return group.dataset.section;})};
+    var viewport=fields.getBoundingClientRect();
+    var mark={top:fields.scrollTop,width:fields.clientWidth,height:fields.clientHeight,
+        bottom:fields.scrollTop>0&&fields.scrollHeight-fields.clientHeight-fields.scrollTop<1,
+        open:Array.from(fields.querySelectorAll('details[open]')).map(function(group){return group.dataset.section;})};
+    var first=Array.from(fields.querySelectorAll('[data-setting-row]')).find(function(row){
+        var box=row.getBoundingClientRect();
+        return box.height>0&&box.bottom>viewport.top&&box.top<viewport.bottom;
+    });
+    if(first){
+        var box=first.getBoundingClientRect();
+        mark.row=first.dataset.settingRow;
+        mark.fraction=(viewport.top-box.top)/box.height;
+    }
+    return mark;
 }
-function vectorRestore(fields,bookmark){
-    if(!bookmark)return;
-    fields.querySelectorAll('details').forEach(function(group){group.open=bookmark.open.indexOf(group.dataset.section)!==-1;});
-    fields.scrollTop=bookmark.top;
+function vectorRestore(fields,mark){
+    if(!mark)return;
+    fields.querySelectorAll('details').forEach(function(group){group.open=mark.open.indexOf(group.dataset.section)!==-1;});
+    if(mark.bottom){fields.scrollTop=fields.scrollHeight;return;}
+    fields.scrollTop=mark.top;
+    if(mark.row&&(mark.width!==fields.clientWidth||mark.height!==fields.clientHeight)){
+        var first=Array.from(fields.querySelectorAll('[data-setting-row]')).find(function(row){return row.dataset.settingRow===mark.row;});
+        if(first){
+            var box=first.getBoundingClientRect();
+            if(box.height)fields.scrollTop+=box.top-fields.getBoundingClientRect().top+mark.fraction*box.height;
+        }
+    }
 }
 function vectorModuleFields(model,searching){
     var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
@@ -315,6 +340,41 @@ hudEditor=function(m){
         (panel?'<section class="vector-hud-tray hud-tray" data-web-control>'+panel+'</section>':'')+
         '<nav class="vector-hud-bottom" data-web-control aria-label="Outils du HUD"><div class="vector-hud-selected"><small>PANNEAU SÉLECTIONNÉ</small><strong>'+esc(m.selectedLabel)+'</strong><div>'+button({id:'widgets',label:'Panneaux'},tray==='WIDGETS'?'selected':'')+button({id:'adjust',label:'Options'},tray==='ADJUST'?'selected':'')+button({id:'alignment',label:'Aligner'},tray==='ALIGN'?'selected':'')+button({id:'undo',label:'↶',disabled:!m.canUndo},'quiet')+button({id:'redo',label:'↷',disabled:!m.canRedo},'quiet')+'</div></div>'+
         editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</nav><div class="vector-hud-hint">Glisser pour déplacer · coins ou molette pour redimensionner · flèches pour ajuster</div></div>';
+};
+
+// Minecraft reuses a parent Screen when a child closes. The host gives its saved place back on the first render.
+window.captureSettingsPlace=function(){
+    var fields=document.querySelector('.vector-preferences .vector-settings-scroll,#vector-module-fields');
+    if(!current||current.kind!=='settings'||!fields)return '';
+    var browse=current.module?vectorSettingsView:preferencesBrowse;
+    var rail=document.querySelector('.vector-section-list');
+    return JSON.stringify({section:current.section,query:settingsQuery,places:browse.places,beforeSearch:browse.beforeSearch,
+        mode:browse.mode,fields:vectorBookmark(fields),rail:rail?rail.scrollTop:0,action:document.activeElement.dataset.action});
+};
+window.restoreSettingsPlace=function(place){
+    var fields=document.querySelector('.vector-preferences .vector-settings-scroll,#vector-module-fields');
+    if(!current||current.kind!=='settings'||!fields||current.section!==place.section)return;
+    var browse=current.module?vectorSettingsView:preferencesBrowse;
+    browse.places=place.places;
+    browse.beforeSearch=place.beforeSearch;
+    settingsQuery=place.query;
+    if(current.module){
+        browse.mode=place.mode;
+        vectorRerenderSettings();
+        fields=document.getElementById('vector-module-fields');
+    }else{
+        document.getElementById('settings-search').value=settingsQuery;
+        filterSettings(settingsQuery);
+    }
+    vectorRestore(fields,place.fields);
+    var rail=document.querySelector('.vector-section-list');
+    if(rail)rail.scrollTop=place.rail;
+    if(place.action){
+        var control=Array.from(document.querySelectorAll('[data-action]')).find(function(node){
+            return node.dataset.action===place.action&&!node.disabled&&node.getBoundingClientRect().height>0;
+        });
+        if(control)control.focus({preventScroll:true});
+    }
 };
 
 var vectorOriginalUpdatePage=window.updatePage;

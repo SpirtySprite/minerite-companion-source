@@ -676,10 +676,45 @@ public final class RpgMenuSmoke {
                             inspectorCheck("current.section==='Par module'&&Math.abs(globalFields().scrollTop-globalEnd)<2");
                             capture(api,"preferences-return");
                             System.out.println("PREFERENCES_SEARCH_PASSED cross-category words, empty search, same-category reset and switch away/back from the last row");
+                            inspector("var lastGroup=current.sections.find(s=>s.selected),lastOption=lastGroup.rows[lastGroup.rows.length-1];"+
+                                "globalQuery(lastOption.label);var openChild=Array.from(globalFields().querySelectorAll('[data-action]')).find(n=>n.dataset.action===lastOption.id);openChild.focus();openChild.click()");
+                        }
+                        if(age==809+types.size()*6){
+                            if(!(mc.gui.screen() instanceof kiru.swing.ui.ModuleOptionsScreen))throw new AssertionError("Search result did not open module options");
+                            inspectorCheck("settingsQuery===''&&!!document.querySelector('.vector-customization-symbol svg')&&document.querySelector('.vector-foot [data-action=back]').textContent==='Retour aux réglages'");
+                            capture(api,"module-customization");
+                            inspector("document.querySelector('[data-action=back]').click()");
+                        }
+                        if(age==818+types.size()*6){
+                            inspectorCheck("current.section==='Par module'&&settingsQuery===lastOption.label&&document.activeElement.dataset.action===lastOption.id");
+                            capture(api,"preferences-back");
+                            inspector("document.querySelector('[data-vector-clear]').click()");
+                            inspectorCheck("Math.abs(globalFields().scrollTop-globalEnd)<2");
+                            kiru.swing.modules.ModuleWorkbench.open("auto",new kiru.swing.modules.HubScreen());
+                        }
+                        if(age==826+types.size()*6){
+                            inspector("document.querySelector('[data-vector-sections]').click();var opts=document.querySelectorAll('[data-vector-pick-kind=section]');opts[opts.length-1].click()");
+                        }
+                        if(age==834+types.size()*6){
+                            inspector("var mf=document.getElementById('vector-module-fields');mf.scrollTop=mf.scrollHeight;var moduleEnd=mf.scrollTop;globalQuery('direction horizontale');document.querySelector(\"[data-action='module:appearance']\").click()");
+                        }
+                        if(age==843+types.size()*6){
+                            inspectorCheck("current.module.view==='appearance'&&!settingsQuery");
+                            inspector("document.querySelector(\"[data-action='module:options']\").click()");
+                        }
+                        if(age==851+types.size()*6){
+                            inspectorCheck("current.module.view==='options'&&vectorSettingsView.mode==='all'&&settingsQuery==='direction horizontale'");
+                            inspector("document.querySelector('[data-vector-clear]').click()");
+                            inspectorCheck("moduleEnd>0&&Math.abs(document.getElementById('vector-module-fields').scrollTop-moduleEnd)<2");
+                            mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(new kiru.swing.modules.HubScreen()));
+                        }
+                        if(age==860+types.size()*6){
+                            inspectorCheck("current.section==='Pour commencer'&&!settingsQuery&&globalFields().scrollTop===0");
+                            System.out.println("SETTINGS_CHILD_RETURN_PASSED filtered parent action and focus, clear at original depth, workbench appearance round-trip, isolated fresh screen");
                             UiOptions.current.webUi=false;
                             mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(new kiru.swing.modules.HubScreen()));
                         }
-                        if(age==808+types.size()*6){
+                        if(age==868+types.size()*6){
                             var nativeScreen=(kiru.swing.hud.SettingsScreen)mc.gui.screen();
                             var show=kiru.swing.hud.SettingsScreen.class.getDeclaredMethod("showGroup",String.class);
                             show.setAccessible(true);show.invoke(nativeScreen,"Par module");
@@ -700,7 +735,7 @@ public final class RpgMenuSmoke {
                             if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Returning to native category lost scroll");
                             mc.options.guiScale().set(2);mc.resizeGui();
                         }
-                        if(age==815+types.size()*6){
+                        if(age==875+types.size()*6){
                             var nativeScreen=(kiru.swing.hud.SettingsScreen)mc.gui.screen();
                             var motion=(kiru.swing.ui.SmoothScroll)nativeSetting(nativeScreen,"scroll");
                             if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Native scale change lost last row");

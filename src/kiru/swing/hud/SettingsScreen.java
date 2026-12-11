@@ -96,6 +96,7 @@ public abstract class SettingsScreen extends Screen {
         origin=client==null?null:client.gui.screen(); }
     protected abstract void describe();
     protected com.google.gson.JsonObject webPreview(){return null;}
+    protected String customizationModule(){return null;}
     protected void initialGroup(int index) { group = index; }
     protected int currentGroup() { return group; }
     protected final void showGroup(String title) {
@@ -251,7 +252,10 @@ public abstract class SettingsScreen extends Screen {
         return item;
     }
     private com.google.gson.JsonObject webModel(){
-        var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);var navigation=new com.google.gson.JsonArray();var sections=new com.google.gson.JsonArray();
+        var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);
+        String moduleId=customizationModule();
+        if(moduleId!=null)model.addProperty("customizationModule",moduleId);
+        var navigation=new com.google.gson.JsonArray();var sections=new com.google.gson.JsonArray();
         for(int i=0;i<groups.size();i++){var category=groups.get(i);navigation.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",category.title(),"help",category.help(),"advanced",category.advanced(),"selected",group==i));var rows=new com.google.gson.JsonArray();for(int j=0;j<category.rows().size();j++)rows.add(webRow(category.rows().get(j),i,j));var section=kiru.swing.web.WebUi.object("id","group:"+i,"title",category.title(),"help",category.help(),"advanced",category.advanced(),"rows",rows,"selected",group==i);sections.add(section);if(group==i)model.add("rows",rows);}
         if(inWorkbench()&&moduleView.equals("options")){
             var basic=new com.google.gson.JsonArray();

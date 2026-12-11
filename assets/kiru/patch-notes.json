@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.40",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Retour aux réglages",
+      "summary": "En revenant d’un sous-menu, reprenez la recherche et la rubrique où vous étiez.",
+      "sections": [
+        {
+          "title": "Navigation",
+          "items": [
+            "Les réglages du client retrouvent le filtre et la commande utilisée au retour d’une personnalisation.",
+            "Dans un module, consulter l’apparence puis revenir aux options conserve le niveau de détail et le défilement."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.39",
       "github": false,
       "date": "2026-12-11",

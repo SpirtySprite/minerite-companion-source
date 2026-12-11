@@ -35,6 +35,7 @@ public final class WebUi {
     public static void measure(){frameSamples.clear();uploadedPixels=0;measuring=true;}
     public static String measured(){var sorted=frameSamples.stream().sorted().toList();measuring=false;return sorted.isEmpty()?"no frames":"frames="+sorted.size()+" p50_ms="+sorted.get(sorted.size()/2)+" p95_ms="+sorted.get(Math.min(sorted.size()-1,(int)(sorted.size()*.95)))+" transferred_pixels="+uploadedPixels;}
     private static String previous="";
+    private static final Map<Screen,JsonObject> settingsPlaces=new WeakHashMap<>();
     private static JsonArray anchors=new JsonArray(),surfaces=new JsonArray(),controls=new JsonArray();
     public interface InputHost {
         default boolean webMouse(int type,double x,double y,int button){return false;}
@@ -103,7 +104,30 @@ public final class WebUi {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{kiru.swing.ui.MenuTransitions.shutdown();WebHud.close();close();});
     }
     private static void dispatch(Screen screen){var client=Minecraft.getInstance();String pending=view.evaluate("window.takeEvents?window.takeEvents():'[]'");if(pending.equals("[]"))return;var events=JsonParser.parseString(pending).getAsJsonArray();if(events.size()>128)throw new IllegalStateException("Too many UI events");var panel=owner;for(var element:events){if(client.gui.screen()!=screen||panel(screen)!=panel)break;var event=element.getAsJsonObject();String id=event.get("id").getAsString(),value=event.get("value").getAsString();if(id.length()<=512&&value.length()<=1024){panel.action.accept(id,value);lastSync=0;}}}
-    private static void sync(Screen screen){if(!previous.isEmpty()&&System.nanoTime()-lastSync<100_000_000L)return;lastSync=System.nanoTime();var model=panel(screen).model.get();if(screen instanceof kiru.swing.clicker.ClickerScreen){var needed=kiru.swing.clicker.ClickerArtwork.required(model.getAsJsonObject("node").get("zone").getAsString(),model.get("tab").getAsString());needed.removeAll(loadedClickerArt);if(!needed.isEmpty()){view.evaluate(kiru.swing.clicker.ClickerArtwork.script(needed));loadedClickerArt.addAll(needed);}}if(model.has("hidden")){boolean hidden=model.get("hidden").getAsBoolean();if(hidden!=lastHidden){restore=true;lastHidden=hidden;}}String json=model.toString();if(!json.equals(previous)&&view.evaluate("typeof window.updatePage").equals("function")){view.evaluate("window.updatePage("+json+")");previous=json;}}
+    private static void sync(Screen screen){
+        long now=System.nanoTime();
+        if(!previous.isEmpty()&&now-lastSync<100_000_000L)return;
+        lastSync=now;
+        var model=panel(screen).model.get();
+        if(screen instanceof kiru.swing.clicker.ClickerScreen){
+            var needed=kiru.swing.clicker.ClickerArtwork.required(model.getAsJsonObject("node").get("zone").getAsString(),model.get("tab").getAsString());
+            needed.removeAll(loadedClickerArt);
+            if(!needed.isEmpty()){
+                view.evaluate(kiru.swing.clicker.ClickerArtwork.script(needed));
+                loadedClickerArt.addAll(needed);
+            }
+        }
+        if(model.has("hidden")){
+            boolean hidden=model.get("hidden").getAsBoolean();
+            if(hidden!=lastHidden){restore=true;lastHidden=hidden;}
+        }
+        String json=model.toString();
+        if(json.equals(previous)||!view.evaluate("typeof window.updatePage").equals("function"))return;
+        view.evaluate("window.updatePage("+json+")");
+        previous=json;
+        var place=settingsPlaces.remove(screen);
+        if(place!=null)view.evaluate("window.restoreSettingsPlace("+place+")");
+    }
     public static boolean render(Screen screen,GuiGraphicsExtractor g){
         if(!active(screen))return false;
         try{
@@ -129,9 +153,24 @@ public final class WebUi {
     private static int clientMouseX(Screen screen){var mc=Minecraft.getInstance();return (int)(mc.mouseHandler.xpos()*screen.width/mc.getWindow().getScreenWidth());}
     private static int clientMouseY(Screen screen){var mc=Minecraft.getInstance();return (int)(mc.mouseHandler.ypos()*screen.height/mc.getWindow().getScreenHeight());}
     private static void fail(Throwable failure){failed=true;System.getLogger("MineriteCompanion").log(System.Logger.Level.ERROR,"Web interface unavailable, using native menus",failure);close();}
-    public static void close(){if(ownerScreen instanceof SurfaceHost host)host.closeWebSurfaces();if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;ownerScreen=null;heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
+    public static void close(){if(ownerScreen instanceof SurfaceHost host)host.closeWebSurfaces();if(texture!=null){Minecraft.getInstance().getTextureManager().release(TEXTURE);texture=null;}if(view!=null){view.close();view=null;}owner=null;ownerScreen=null;settingsPlaces.clear();heldButton=-1;screenReset();previous="";anchors=new JsonArray();}
     private static void screenReset(){var screen=Minecraft.getInstance().gui.screen();if(screen!=null)screen.setDragging(false);}
-    public static void removed(Screen screen){if(panel(screen)==owner){if(view!=null){view.focus(false);view.evaluate("window.resetPage&&window.resetPage();if(document.body)document.body.classList.add('no-motion')");}owner=null;previous="";anchors=new JsonArray();}}
+    public static void removed(Screen screen){
+        if(screen!=ownerScreen)return;
+        if(view!=null){
+            if(screen instanceof kiru.swing.hud.SettingsScreen){
+                try{
+                    String place=view.evaluate("window.captureSettingsPlace?window.captureSettingsPlace():''");
+                    if(place.startsWith("{"))settingsPlaces.put(screen,JsonParser.parseString(place).getAsJsonObject());
+                }catch(RuntimeException failure){
+                    System.getLogger("MineriteCompanion").log(System.Logger.Level.DEBUG,"Could not remember settings position",failure);
+                }
+            }
+            view.focus(false);
+            view.evaluate("window.resetPage&&window.resetPage();if(document.body)document.body.classList.add('no-motion')");
+        }
+        owner=null;ownerScreen=null;previous="";anchors=new JsonArray();
+    }
     public static boolean mouse(Screen screen,int type,double x,double y,int button){
         if(nativeInput||!active(screen)||view==null||owner!=panel(screen))return false;
         if(screen instanceof InputHost host&&host.webMouse(type,x,y,button))return true;

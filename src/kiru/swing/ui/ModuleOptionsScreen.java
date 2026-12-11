@@ -14,7 +14,12 @@ public final class ModuleOptionsScreen extends SettingsScreen {
     public ModuleOptionsScreen(String id,Screen parent){this(id,parent,Page.ALL);}
     public ModuleOptionsScreen(String id,Screen parent,Page page){super(ModuleCatalog.name(id),ModuleCatalog.category(id));this.id=id;this.parent=parent;this.page=page;}
     private UiOptions.ModuleView s(){return UiOptions.current.module(id);}
-    @Override protected String backLabel(){return "Retour";}
+    @Override protected String customizationModule(){return page==Page.ALL?id:null;}
+    @Override protected String backLabel(){
+        if(parent instanceof CompanionSettingsScreen)return "Retour aux réglages";
+        if(parent instanceof kiru.swing.modules.HubScreen)return "Retour aux modules";
+        return "Retour";
+    }
     @Override protected void describe(){
         if(page==Page.TOOL){toolRows();return;}
         if(page==Page.PANELS){panelRows();return;}
