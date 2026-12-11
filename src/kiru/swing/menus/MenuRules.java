@@ -137,12 +137,12 @@ public final class MenuRules {
         if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
         if(kind==Kind.SHOP){
             int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
-            int body=w-32-rail;
-            int cols=Math.clamp((body+8)/108,1,6);
+            int gridWidth=w-32-rail-6; // Leave the scroll thumb outside the product tiles.
+            int cols=Math.clamp((gridWidth+8)/92,1,6);
             int space=h-top-83;
-            int rowCount=Math.max(1,(space+7)/54);
-            int cardHeight=Math.clamp((space-(rowCount-1)*7)/rowCount,32,55);
-            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-rail-(cols-1)*8)/cols,cardHeight,0,rail,top);
+            int rowCount=Math.max(1,(space+7)/43);
+            int cardHeight=Math.clamp((space-(rowCount-1)*7)/rowCount,32,43);
+            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(gridWidth-(cols-1)*8)/cols,cardHeight,0,rail,top);
         }
         int categoryHeight=categories&&kind==Kind.ORES?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;

@@ -43,6 +43,7 @@ public final class WebUi {
         default boolean webCharacter(CharacterEvent event){return false;}
     }
     public interface SurfaceHost {
+        default boolean canvasOnly(){return false;}
         default void closeWebSurfaces(){}
         default void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int width,int height){}
         default void drawWebBackground(GuiGraphicsExtractor g,int mouseX,int mouseY){}
@@ -106,6 +107,10 @@ public final class WebUi {
     public static boolean render(Screen screen,GuiGraphicsExtractor g){
         if(!active(screen))return false;
         try{
+            if(screen instanceof SurfaceHost host && host.canvasOnly()){
+                host.drawWebBackground(g,clientMouseX(screen),clientMouseY(screen));
+                return true;
+            }
             long paintStart=System.nanoTime();prepare(screen);view.update();dispatch(screen);if(Minecraft.getInstance().gui.screen()!=screen)return true;sync(screen);
             if(Minecraft.getInstance().level==null)Minecraft.getInstance().gameRenderer.panorama().extractRenderState(g,screen.width,screen.height);
             var upload=view.renderPremultipliedUpload(restore,false);

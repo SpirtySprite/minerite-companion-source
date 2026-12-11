@@ -179,7 +179,9 @@ public final class MenuChecks {
         require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
         require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==3,"Personal listings should use three columns when names and prices fit");
-        require(MenuRules.fit(720,450,Kind.SHOP).capacity()>=16,"The wide shop should show at least sixteen products");
+        var wideShop=MenuRules.fit(720,450,Kind.SHOP);
+        require(wideShop.columns()>=5 && wideShop.capacity()>=30,"The wide shop should show five products across and six rows");
+        require(wideShop.columns()*(wideShop.cardWidth()+8)-8<=wideShop.bodyWidth()-6,"Shop scrollbar overlaps products");
         require(MenuRules.fit(320,240,Kind.MY_AUCTIONS).columns()==1,"Compact personal listings need room for price and quantity");
         var defaults=new Gson().fromJson("{}",ServerMenus.Settings.class);
         require(defaults.sell&&defaults.baltop&&defaults.autosell&&defaults.enderChest&&defaults.prestige&&defaults.crafting,"New layout defaults missing on existing configs");

@@ -2,6 +2,27 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.30",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Boutique compacte et placement du HUD",
+      "summary": "Davantage d’articles par rangée et une vue dégagée pour placer les panneaux du HUD.",
+      "sections": [
+        {
+          "title": "Boutique",
+          "items": ["Les cartes d’article sont plus compactes. La barre de défilement dispose de son propre espace."]
+        },
+        {
+          "title": "Éditeur du HUD",
+          "items": [
+            "Les coordonnées suivent le panneau déplacé. Sa taille et son échelle apparaissent pendant le redimensionnement.",
+            "Les panneaux réduits par le placement automatique conservent leur taille au déplacement. Les outils reviennent au relâchement."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.29",
       "github": false,
       "date": "2026-12-11",

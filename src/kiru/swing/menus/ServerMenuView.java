@@ -704,7 +704,7 @@ public final class ServerMenuView {
             boolean picked=slot.index==shopSlot && ItemStack.matches(shopSelection,stack);
             libraryTile(g,x,y,w,h,picked,hover);
             String price=listingPrice(stack).replaceFirst("(?i)^prix *: *","");
-            int size=Math.min(22,h-10);
+            int size=Math.min(18,h-10);
             g.pose().pushMatrix();
             try{
                 g.pose().translate(x+6,y+(h-size)/2);
@@ -714,7 +714,7 @@ public final class ServerMenuView {
             }finally{g.pose().popMatrix();}
             int textX=x+size+11,textWidth=w-size-16;
             styled(g,stack.getHoverName(),textX,y+h/2-10,textWidth,.92f);
-            small(g,price,textX,y+h/2+3,textWidth);
+            small(g,price.equals("Prix non indiqué")?"Prix —":price,textX,y+h/2+3,textWidth);
             hits.add(new Hit(x,y,w,h,()->{
                 if(mouseButton!=0||kiru.swing.compat.NativeInput.shift(modifiers)){activate(slot);return;}
                 shopSlot=slot.index;shopSelection=stack.copy();

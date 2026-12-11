@@ -120,6 +120,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
         if(!nativeControlsReady&&!kiru.swing.web.WebUi.active(this))rebuildWidgets();
         g.fill(0,0,width,height,0x65000000);
         drawCanvas(g,mouseX,mouseY);
+        if(canvasOnly())return;
         if(playMenu && !controlsHidden && !dragging && !resizing && tray==Tray.NONE)
             kiru.swing.front.FrontTheme.logo(g,width/2-13,height/2-40,26);
         if(!controlsHidden){
@@ -134,6 +135,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        if(canvasOnly())return true;
         if (super.mouseClicked(event, doubleClick)) { return true; }
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){
             for(var entry:HudLayout.bounds.entrySet())if(entry.getValue().contains(event.x(),event.y())){
@@ -151,13 +153,16 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
             var box = HudLayout.bounds.get(widget);
             if (!box.contains(event.x(), event.y())) { continue; }
             selected = widget;
+            guides = null;
             gestureBefore=HudEditHistory.capture();
             dragBox = box;
             grabX = event.x() - box.x(); grabY = event.y() - box.y();
             resizing = event.x() >= box.x() + box.width() - 12 && event.y() >= box.y() + box.height() - 12;
             dragging = !resizing;
-            resizeStartX = event.x(); resizeStartScale = panel().scale; resizeWidth = box.width();
-            rebuildWidgets();
+            resizeStartX = event.x();
+            // Automatic packing may have reduced this panel to fit the available space.
+            resizeStartScale = panel().positioned ? panel().scale : Math.clamp(box.scale()/globalScale(),.4,2.5);
+            resizeWidth = box.width();
             return true;
         }
         return false;
@@ -170,6 +175,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
                 var others=HudLayout.bounds.entrySet().stream().filter(e->e.getKey()!=selected&&HudLayout.panel(e.getKey()).visible).map(e->{var b=e.getValue();return new HudAlignment.Box(b.x(),b.y(),b.width(),b.height());}).toList();
                 guides=HudAlignment.snap(new HudAlignment.Box(px,py,dragBox.width(),dragBox.height()),others,width,height,5);px=guides.x();py=guides.y();
             }
+            panel().scale=resizeStartScale;
             panel().move(px,py,width,height,dragBox.width(),dragBox.height());
             return true;
         }
@@ -185,11 +191,18 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     }
 
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        if (dragging || resizing) { dragging = false; resizing = false;if(gestureBefore!=null){history.remember(gestureBefore,HudEditHistory.capture());gestureBefore=null;} HudLayout.save(); return true; }
+        if (canvasOnly() && event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
+            dragging = resizing = false;
+            if(gestureBefore!=null){history.remember(gestureBefore,HudEditHistory.capture());gestureBefore=null;}
+            HudLayout.save();
+            if(nativeControlsReady)rebuildWidgets();
+            return true;
+        }
         return super.mouseReleased(event);
     }
 
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if(canvasOnly())return true;
         if(!controlsHidden&&inspector.contains(x,y))return true;
         for (var entry : HudLayout.bounds.entrySet()) { if (entry.getValue().contains(x, y)) { selected = entry.getKey(); break; } }
         if(HudLayout.bounds.values().stream().noneMatch(box->box.contains(x,y)))return false;
@@ -240,6 +253,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     private void rememberRange(String kind,HudEditHistory.Snapshot before){kind=kind+":"+selected;var after=HudEditHistory.capture();if(before.equals(after))return;long now=System.nanoTime();if(!kind.equals(lastRange)||now-lastRangeChange>500_000_000L)history.remember(before,HudEditHistory.capture());lastRange=kind;lastRangeChange=now;}
     @Override public void removed() { HudLayout.save(); }
 
+    @Override public boolean canvasOnly(){return dragging || resizing;}
     @Override public void drawWebBackground(GuiGraphicsExtractor g,int mouseX,int mouseY){drawCanvas(g,mouseX,mouseY);}
     private void drawCanvas(GuiGraphicsExtractor g,int mouseX,int mouseY){
         if(dragging&&HudLayout.settings.alignmentGuides)for(int x=16;x<width;x+=24)for(int y=16;y<height-16;y+=24)g.fill(x,y,x+1,y+1,UiTheme.alpha(UiTheme.LINE,.38f));
@@ -255,6 +269,10 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
             if(!HudLayout.panel(entry.getKey()).visible)
                 kiru.swing.i18n.FrenchUI.draw(g,font,"Hidden",box.x()+4,box.y()+4,UiTheme.MUTED,true);
         }
+        if(canvasOnly()){
+            var box=HudLayout.bounds.get(selected);
+            if(box!=null)drawPlacementLabel(g,box);
+        }
         if(dragging&&guides!=null&&HudLayout.settings.alignmentGuides){
             if(guides.vertical()!=null){int gx=guides.vertical().intValue();g.fill(gx,0,gx+1,height,UiTheme.alpha(UiTheme.ACCENT,.75f));}
             if(guides.horizontal()!=null){int gy=guides.horizontal().intValue();g.fill(0,gy,width,gy+1,UiTheme.alpha(UiTheme.ACCENT,.75f));}
@@ -262,6 +280,17 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
             if(guides.gap()!=null)UiTheme.label(g,"Espacement \u00e9gal : "+Math.round(guides.gap())+" px",Math.clamp(mouseX+10,8,width-180),Math.clamp(mouseY-18,8,height-16),172,.75f,UiTheme.ACCENT,false);
         }
 
+    }
+
+    private void drawPlacementLabel(GuiGraphicsExtractor g,PanelLayout.Bounds box){
+        String text=resizing ? box.width()+" × "+box.height()+"  ·  "+Math.round(panel().scale*100)+" %"
+                             : "X "+box.x()+"   Y "+box.y();
+        int w=font.width(text)+10,h=font.lineHeight+6;
+        int x=Math.clamp(box.x(),2,Math.max(2,width-w-2));
+        int y=box.y()>=h+5 ? box.y()-h-4 : Math.min(height-h-2,box.y()+box.height()+5);
+        var theme=kiru.swing.ui.UiOptions.current;
+        UiTheme.roundedRaw(g,x,y,w,h,theme.tint(kiru.swing.ui.ClientSkin.PANEL),3);
+        g.text(font,text,x+5,y+3,theme.text(),false);
     }
     private com.google.gson.JsonObject webModel(){var m=kiru.swing.web.WebUi.page("hudeditor","Éditeur du HUD","Glisser pour déplacer · coins pour redimensionner");m.addProperty("playMenu",playMenu);m.addProperty("wardrobe",wardrobeAllowed());m.addProperty("manipulating",dragging||resizing);m.addProperty("tray",tray.name());m.addProperty("examples",showExamples);m.addProperty("dockTop",dockTop);m.addProperty("rows",HudLayout.settings.dropRows);m.addProperty("hidden",controlsHidden);m.addProperty("canUndo",history.canUndo());m.addProperty("canRedo",history.canRedo());m.addProperty("canUndoPlacement",!previousPlacement.isEmpty());m.addProperty("selected",selected.ordinal());m.addProperty("selectedLabel",kiru.swing.i18n.FrenchUI.text(label(selected)));m.addProperty("visible",panel().visible);m.addProperty("scale",Math.round(panel().scale*100));m.addProperty("opacity",Math.round(panel().opacity*100));m.addProperty("snapping",HudLayout.settings.snapping);m.addProperty("guides",HudLayout.settings.alignmentGuides);m.addProperty("style",styleName());var choices=new com.google.gson.JsonArray();for(var widget:HudLayout.Widget.values())choices.add(kiru.swing.web.WebUi.object("id","widget:"+widget.ordinal(),"icon",kiru.swing.ui.ModuleIdentity.widgetId(widget),"visible",HudLayout.panel(widget).visible,"label",kiru.swing.i18n.FrenchUI.text(label(widget)),"selected",widget==selected));m.add("choices",choices);return m;}
     private String styleName(){return HudLayout.style(selected).label();}

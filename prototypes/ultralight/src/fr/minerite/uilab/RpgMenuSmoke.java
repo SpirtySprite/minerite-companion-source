@@ -19,6 +19,7 @@ public final class RpgMenuSmoke {
     private static int ticks,age;
     private static ItemStack pickaxe;
     private static kiru.swing.hud.PanelLayout.Bounds compactBounds;
+    private static kiru.swing.hud.HudEditHistory.Snapshot beforePlacement;
     private static String sessionDom(String script)throws Exception{
         var field=kiru.swing.web.WebHud.class.getDeclaredField("view");
         field.setAccessible(true);
@@ -97,8 +98,14 @@ public final class RpgMenuSmoke {
                     var preview=(ServerPreview)mc.gui.screen();
                     preview.scrollShopToEnd();
                 }
+                if(age==82){
+                    var slot=((ServerPreview)mc.gui.screen()).fixture.getSlot(44);
+                    slot.set(slot.getItem().copyWithCount(7));
+                }
+                if(age==83)((ServerPreview)mc.gui.screen()).selectLastProduct();
                 if(age==84){
                     var preview=(ServerPreview)mc.gui.screen();preview.checkShopEnd();
+                    capture(api,"shop-last-row");
                     mc.options.guiScale().set(3);mc.resizeGui();
                     var open=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
                     open.setAccessible(true);open.invoke(preview.view,true);
@@ -227,7 +234,44 @@ public final class RpgMenuSmoke {
                     capture(api,"hud-layout");
                     mc.options.guiScale().set(3);mc.resizeGui();
                 }
-                if(age==370){capture(api,"hud-layout-compact");mc.gui.setScreen(null);}
+                if(age==358){
+                    capture(api,"hud-layout-compact");
+                    beforePlacement=kiru.swing.hud.HudEditHistory.capture();
+                    var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+                    var box=sessionBounds();
+                    compactBounds=box;
+                    kiru.swing.web.WebUi.mouse(editor,1,box.x()+5,box.y()+5,0);
+                    kiru.swing.web.WebUi.mouse(editor,0,editor.width/3,editor.height/2,-1);
+                    if(!editor.canvasOnly())throw new AssertionError("HUD drag did not capture input");
+                }
+                if(age==362){
+                    var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+                    var box=sessionBounds();
+                    if(!box.contains(editor.width/3,editor.height/2))throw new AssertionError("HUD panel did not follow drag");
+                    if(Math.abs(box.width()-compactBounds.width())>2)throw new AssertionError("HUD panel changed width when picked up");
+                    capture(api,"hud-placement");
+                    kiru.swing.web.WebUi.mouse(editor,2,editor.width/3,editor.height/2,0);
+                    if(editor.canvasOnly())throw new AssertionError("HUD tools did not return after drop");
+                }
+                if(age==365){
+                    var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+                    compactBounds=sessionBounds();
+                    int x=compactBounds.x()+compactBounds.width()-2,y=compactBounds.y()+compactBounds.height()-2;
+                    kiru.swing.web.WebUi.mouse(editor,1,x,y,0);
+                    kiru.swing.web.WebUi.mouse(editor,0,x+18,y,-1);
+                    if(!editor.canvasOnly())throw new AssertionError("HUD resize did not capture input");
+                }
+                if(age==370){
+                    var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+                    var box=sessionBounds();
+                    if(box.width()<=compactBounds.width())throw new AssertionError("HUD resize did not change panel width");
+                    capture(api,"hud-resize");
+                    kiru.swing.web.WebUi.mouse(editor,2,box.x()+box.width()-2,box.y()+box.height()-2,0);
+                    if(editor.canvasOnly())throw new AssertionError("HUD tools did not return after resize");
+                    kiru.swing.hud.HudEditHistory.restore(beforePlacement);
+                    mc.gui.setScreen(null);
+                    System.out.println("HUD_PLACEMENT_PASSED compact drag, resize and release");
+                }
                 if(age>=375){
                     var types=List.of(MenuType.ANVIL,MenuType.BREWING_STAND,MenuType.ENCHANTMENT,MenuType.GRINDSTONE,MenuType.LOOM,MenuType.MERCHANT,MenuType.SMITHING,MenuType.STONECUTTER);
                     var names=List.of("Anvil","Brewing stand","Enchanting","Grindstone","Loom","Trading","Smithing","Stonecutter");
@@ -304,16 +348,25 @@ public final class RpgMenuSmoke {
         private void checkShopEnd()throws Exception{
             var scroll=catalogueScroll().motion;
             if(scroll.position()!=scroll.max()||scroll.target()!=scroll.max())throw new AssertionError("Catalogue snapped back after refresh");
+            if(fixture.getSlot(44).getItem().getCount()!=7)throw new AssertionError("Missing updated last product");
             System.out.println("CATALOGUE_END_STABLE "+scroll.position());
         }
+        private void selectLastProduct()throws Exception{
+            clickEntry(44);
+            var selection=ServerMenuView.class.getDeclaredField("shopSlot");selection.setAccessible(true);
+            if(selection.getInt(view)!=44)throw new AssertionError("Could not select the last product");
+        }
         private void verifyEntry(int slotIndex)throws Exception{
+            clickEntry(slotIndex);
+            if(clicked!=slotIndex)throw new AssertionError("Wrong server slot: "+clicked);
+        }
+        private void clickEntry(int slotIndex)throws Exception{
             var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
             for(Object hit:(List<?>)hits.get(view)){
                 var slot=hit.getClass().getDeclaredMethod("slot");slot.setAccessible(true);
                 if(slot.invoke(hit)!=fixture.getSlot(slotIndex))continue;
                 var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);
                 ((Runnable)action.invoke(hit)).run();
-                if(clicked!=slotIndex)throw new AssertionError("Wrong server slot: "+clicked);
                 return;
             }
             throw new AssertionError("Missing hit target for slot "+slotIndex);
