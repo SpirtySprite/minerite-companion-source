@@ -286,7 +286,7 @@ function patchModules(old,m){if(!old||m.kind!=='modules'||old.kind!==m.kind||m.l
 
 var draggingControl=null,pendingModel=null;
 function applyChrome(model){
-    document.body.className=(model.light?'light ':'')+(model.contrast?'high-contrast ':'')+(!model.motion?'no-motion ':'')+'layout-'+(model.layout||'STANDARD')+' surface-'+(model.surface||'FILLED')+' page-'+model.kind;
+    document.body.className='theme-'+(model.theme||'VECTOR')+' '+(model.light?'light ':'')+(model.contrast?'high-contrast ':'')+(!model.motion?'no-motion ':'')+'layout-'+(model.layout||'STANDARD')+' surface-'+(model.surface||'FILLED')+' page-'+model.kind;
     var style=document.body.style;
     var colors={'--accent':model.accent,'--text':model.ink,'--muted':model.muted,'--line':model.line,'--canvas':model.background,'--panel':model.panel,'--raised':model.raised};
     Object.keys(colors).forEach(function(key){if(colors[key])style.setProperty(key,colors[key]);else style.removeProperty(key)});

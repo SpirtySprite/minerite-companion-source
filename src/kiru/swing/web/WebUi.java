@@ -58,7 +58,7 @@ public final class WebUi {
     public static JsonObject object(Object...values){var out=new JsonObject();for(int i=0;i<values.length;i+=2){Object v=values[i+1];String key=(String)values[i];if(v instanceof JsonElement e)out.add(key,e);else if(v instanceof Number n)out.addProperty(key,n);else if(v instanceof Boolean b)out.addProperty(key,b);else out.addProperty(key,Objects.toString(v,""));}return out;}
     static JsonObject chrome() {
         var ui = kiru.swing.ui.UiOptions.current;
-        return object("brand", ClientBrand.name(),
+        return object("brand", ClientBrand.name(), "theme", ui.theme.name(),
             "accent", color(ui.accentColor()), "light", ui.light(), "contrast", ui.highContrast,
             "background", color(ui.tint(kiru.swing.ui.ClientSkin.CANVAS)),
             "panel", color(ui.tint(kiru.swing.ui.ClientSkin.PANEL)),

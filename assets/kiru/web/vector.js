@@ -22,8 +22,8 @@ function vectorHeader(model,mode){
 function libraryWordmark(model){
     return '<div class="library-wordmark"><span class="vector-mark"></span><strong>'+esc(model.brand)+'<small>CLIENT</small></strong></div>';
 }
-function libraryNav(icon,label,attributes){
-    return '<button '+attributes+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+moduleIcon(icon)+'<span>'+esc(label)+'</span></button>';
+function libraryNav(icon,label,attributes,caption){
+    return '<button '+attributes+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+moduleIcon(icon)+'<span>'+esc(caption||label)+'</span></button>';
 }
 function vectorSidebar(model){
     var icons={quickActions:'zoom',wiki:'servermenus',addons:'crafting',shortcuts:'overlay'};
@@ -32,18 +32,19 @@ function vectorSidebar(model){
     return '<aside class="library-rail">'+libraryWordmark(model)+'<nav aria-label="Bibliothèque">'+filters.map(function(f){
         return libraryNav(f[1],f[2],'data-module-filter="'+f[0]+'" aria-pressed="'+(moduleFilter===f[0])+'"');
     }).join('')+'</nav><nav aria-label="Outils du client">'+tools.map(function(a){
-        return libraryNav(icons[a.id],a.label,'data-action="'+esc(a.id)+'"');
+        return libraryNav(icons[a.id],a.label,'data-action="'+esc(a.id)+'"',a.id==='quickActions'?a.label.split(' · ')[0]:a.label);
     }).join('')+'</nav><div class="library-dock">'+libraryNav('overlay','Réglages','data-action="settings"')+
         libraryNav('coordinates','Modifier le HUD','data-action="hud"')+'</div></aside>';
 }
 function directoryRow(c){
     var identity=window.vectorIdentities&&window.vectorIdentities[c.id],color=c.customAccent||(identity&&identity.color);
     var id=esc(c.id),label=esc(c.label),off=c.disabled?' disabled':'',accent=color?' style="--module-accent:#'+esc(color)+'"':'';
+    if(c.customAccent)accent=' style="--module-accent:#'+esc(c.customAccent)+';--library-icon:#'+esc(c.customAccent)+'"';
     var hint=esc(c.disabled?c.reason:c.showDescription===false?'':c.help);
     function tool(action,name,icon,attributes){
         return '<button data-action="'+action+':'+id+'" title="'+name+'" aria-label="'+name+' · '+label+'" '+(attributes||'')+off+'>'+icon+'</button>';
     }
-    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3h8l-1 7 3 4H6l3-4zM12 14v7"/></svg>';
+    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 3h10v2h-2v5l3 3v2H6v-2l3-3V5H7zM11 15h2v6l-1 2-1-2z"/></svg>';
     var gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 3 1-1h4l1 3 3 1 3 1v4l-2 2-1 3 1 3-3 2-3-1-3 1-3-2 1-3-2-2-2-1V8l3-1 2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
     var state=c.disabled?'Indisponible':c.checked?'Activé':'Désactivé';
     return '<article class="module-card vector-tile compact-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
