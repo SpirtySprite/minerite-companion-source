@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.49",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Classement des fortunes",
+      "summary": "Comparez les joueurs, les rangs et les soldes sur une même ligne.",
+      "sections": [
+        {
+          "title": "Navigation",
+          "items": [
+            "Mon pseudo recherche votre nom sur la page du serveur. Effacer permet de retrouver votre position précédente.",
+            "Les flèches parcourent les joueurs et Entrée utilise l’action du serveur pour la ligne sélectionnée."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.48",
       "github": false,
       "date": "2026-12-11",

@@ -176,7 +176,10 @@ public final class RpgMenuSmoke {
                     System.out.println("SERVER_NAVIGATION_PASSED live slots, route filter, saved listing query");
                 }
                 if(age==105&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewCheckout(api,mc)){age--;return;}
-                if(age==106){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
+                if(age==106){
+                    if(Boolean.getBoolean("companion.uilab.disposable")&&!reviewRankings(api,mc)){age--;return;}
+                    mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));
+                }
                 if(age==111){
                     if(Boolean.getBoolean("companion.uilab.disposable")){
                         if(!((ServerPreview)mc.gui.screen()).reviewUpgrades(api,mc)){age--;return;}
@@ -907,6 +910,63 @@ public final class RpgMenuSmoke {
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
     }
+    private static int rankReview,rankWidth,rankHeight,rankScale;
+    private static boolean reviewRankings(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        if(rankReview++==0){
+            rankWidth=mc.getWindow().getWidth();rankHeight=mc.getWindow().getHeight();rankScale=mc.options.guiScale().get();
+            mc.gui.setScreen(new ServerPreview(MenuRules.Kind.BALTOP));return false;
+        }
+        var preview=(ServerPreview)mc.gui.screen();
+        var key=ServerMenuView.class.getDeclaredMethod("rankKey",int.class);key.setAccessible(true);
+        var previous=mc.player.containerMenu;
+        try{
+            mc.player.containerMenu=preview.fixture;
+            switch(rankReview){
+                case 5 -> {
+                    if(MenuRules.fit(preview.width,preview.height,MenuRules.Kind.BALTOP).rows()<6)throw new AssertionError("Leaderboard still uses oversized rows");
+                    capture(api,"balance-table");key.invoke(preview.view,InputConstants.KEY_END);
+                }
+                case 9 -> {
+                    var motion=preview.catalogueScroll().motion;
+                    if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Could not reach final player");
+                    var l=MenuRules.fit(preview.width,preview.height,MenuRules.Kind.BALTOP);
+                    preview.clickAt(l.bodyX()+l.bodyWidth()-33,l.bodyY()-37);
+                    if(!preview.view.search.getValue().equals(mc.player.getGameProfile().name()))throw new AssertionError("Own name search missed local profile");
+                    mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+                }
+                case 14 -> {
+                    key.invoke(preview.view,InputConstants.KEY_DOWN);
+                    key.invoke(preview.view,InputConstants.KEY_RETURN);preview.view.releaseKey(InputConstants.KEY_RETURN);
+                    if(preview.clicked!=17)throw new AssertionError("Filtered row used the wrong server action");
+                    preview.view.search.setValue("Personne_Introuvable");
+                }
+                case 18 -> {
+                    var last=preview.fixture.getSlot(43);var other=preview.fixture.getSlot(42);
+                    last.set(item(Items.PLAYER_HEAD,"#35 · Silex_4",0xd1d9ff,"Joueur : Silex_4","Solde : 1 142 900 $"));
+                    other.set(item(Items.PLAYER_HEAD,"#34 · LesCristauxBleus_4",0xd1d9ff,"Joueur : LesCristauxBleus_4","Solde : 1 160 000 $"));
+                    var l=MenuRules.fit(preview.width,preview.height,MenuRules.Kind.BALTOP);
+                    preview.clickAt(l.bodyX()+l.bodyWidth()-33,l.bodyY()-37);
+                }
+                case 23 -> {
+                    var motion=preview.catalogueScroll().motion;
+                    if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Clearing search lost final rank");
+                    if(preview.view.search.isFocused())throw new AssertionError("Clearing the player search did not return keyboard focus to the table");
+                    var moved=preview.fixture.getSlot(42);var shown=moved.getItem();moved.set(new ItemStack(Items.STONE));
+                    key.invoke(preview.view,InputConstants.KEY_RETURN);preview.view.releaseKey(InputConstants.KEY_RETURN);
+                    if(preview.clicked!=17)throw new AssertionError("Changed ranking stack activated");
+                    moved.set(shown);key.invoke(preview.view,InputConstants.KEY_RETURN);
+                    if(preview.clicked!=42)throw new AssertionError("Selected player lost after refresh");
+                    preview.clicked=-1;key.invoke(preview.view,InputConstants.KEY_RETURN);preview.view.releaseKey(InputConstants.KEY_RETURN);
+                    if(preview.clicked!=-1)throw new AssertionError("Held Enter repeated server action");
+                    capture(api,"balance-table-compact");
+                    mc.getWindow().setWindowed(rankWidth,rankHeight);mc.options.guiScale().set(rankScale);mc.resizeGui();
+                    System.out.println("BALANCE_TABLE_PASSED dense rows, local player search, empty search, resize, restored deep rank after reorder, live slot and held key");
+                    return true;
+                }
+            }
+        }finally{mc.player.containerMenu=previous;}
+        return false;
+    }
     private static int checkoutReview,checkoutWidth,checkoutHeight,checkoutScale;
     private static boolean reviewCheckout(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
         if(checkoutReview++==0){
@@ -1620,6 +1680,16 @@ public final class RpgMenuSmoke {
                     menu.getSlot(9+i).set(stack);
                 }
                 menu.getSlot(53).set(item(Items.BARRIER,"Retour",0xe4ddff));
+            }
+            if(kind==MenuRules.Kind.BALTOP){
+                for(int i=0;i<54;i++)menu.getSlot(i).set(ItemStack.EMPTY);
+                String[] names={"Aurore","Silex","LesCristauxBleus","Éclat","Argile","Merlin","Lazuli","Onyx"};
+                for(int i=0;i<35;i++){
+                    String name=i==8?net.minecraft.client.Minecraft.getInstance().player.getGameProfile().name():names[i%8]+(i<8?"":"_"+(i/8));
+                    String amount=String.format(java.util.Locale.FRANCE,"%,d",9185000-i*243700)+" $";
+                    menu.getSlot(9+i).set(item(Items.PLAYER_HEAD,"#"+(i+1)+" · "+name,0xd1d9ff,"Joueur : "+name,"Solde : "+amount,"Consulter la fiche du joueur"));
+                }
+                menu.getSlot(53).set(item(Items.ARROW,"Retour",0xffffff));
             }
             if(kind.transaction()){
                 for(int i=0;i<54;i++)menu.getSlot(i).set(ItemStack.EMPTY);

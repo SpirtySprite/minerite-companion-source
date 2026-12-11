@@ -106,6 +106,12 @@ public final class MenuChecks {
         require(MenuRules.page(auctionSlots.stream().filter(i->i!=10).toList(),1,2).equals(List.of(35,44)),"Filtered auction clicks target wrong slots");
         require(MenuRules.title("Ender Chest")==Kind.ENDER_CHEST&&MenuRules.command("ec")==Kind.ENDER_CHEST,"Ender Chest recognition");
         require(MenuRules.title("Vente auto (1/1)")==Kind.AUTOSELL&&MenuRules.title("Classement · Argent")==Kind.BALTOP&&MenuRules.title("Prestiges")==Kind.PRESTIGE,"Screenshot menu titles");
+        require(MenuRules.title("Classement · Argent (2/5)")==Kind.BALTOP,"Paginated balance table title");
+        var leader=BalanceTable.parse("§6[#12] · Cristal7",List.of("Activité : 4 h","» Solde： 8 140 jetons"));
+        require(leader.rank().equals("12")&&leader.name().equals("Cristal7")&&leader.balance().equals("8 140 jetons"),"Ranked name or reported units lost");
+        var unknown=BalanceTable.parse("Mineur42",List.of("Objectif : 500 $","Temps : 12 h"));
+        require(unknown.rank().isEmpty()&&unknown.balance().isEmpty()&&unknown.name().equals("Mineur42"),"Inferred rank or fortune from unrelated numbers");
+        require(BalanceTable.parse("N°17",List.of("Joueur : Aube","2 800 $")).equals(new BalanceTable.Entry("17","Aube","2 800 $")),"Named player field or unlabelled balance");
         require(MenuRules.command("sell")==Kind.SELL&&MenuRules.command("craft")==Kind.CRAFTING,"Native workspace commands");
         require(MenuRules.title("Ender Chest confirmation")==null,"Ender exception bypassed confirmation exclusion");
         require(MenuRules.recipeGridSlot(0,1,1,true)==5,"Single ingredient ghost not centred");
@@ -186,7 +192,8 @@ public final class MenuChecks {
         for(int width:new int[]{320,427,480,640,854,1280,1920})for(int height:new int[]{240,300,360,480,720,1080})for(var kind:Kind.values()){
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
-            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:60),"Unusable card geometry");
+            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:60),"Unusable card geometry");
+            if(kind==Kind.BALTOP)require(l.columns()==1&&l.cardWidth()>=260&&l.rows()>=3&&l.bodyY()-16>l.y()+l.top()-47+21&&l.cardHeight()>=2*11+6,"Balance table has insufficient room for its three columns or wrapped rows");
             if(kind==Kind.AUCTIONS){
                 require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
                 require(l.detail()==0||l.bodyWidth()>=270,"Auction sidebar crowds the listing and inspect button");

@@ -18,7 +18,7 @@ public final class MenuRules {
         public final String title, subtitle;
         Kind(String title,String subtitle){this.title=title;this.subtitle=subtitle;}
         public boolean auction(){return this==AUCTIONS||this==MY_AUCTIONS;}
-        public boolean library(){return auction()||this==SHOP||this==UPGRADES||this==AUTOSELL||this==PRESTIGE||this==ORES;}
+        public boolean library(){return auction()||this==SHOP||this==UPGRADES||this==AUTOSELL||this==PRESTIGE||this==ORES||this==BALTOP;}
         public boolean transaction(){return this==PURCHASE_CONFIRM||this==QUANTITY;}
     }
     public static String normalize(String value){
@@ -40,7 +40,7 @@ public final class MenuRules {
         if(s.matches("(?:vente auto|vente automatique|autosell|auto sell)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.AUTOSELL;
         if(s.matches("(?:sell|vente|vendre|menu de vente)"))return Kind.SELL;
         if(s.equals("prestiges")||s.equals("prestige"))return Kind.PRESTIGE;
-        if(s.matches("classement\\s*[·•»|:-]\\s*argent")||s.equals("baltop")||s.equals("balance leaderboard"))return Kind.BALTOP;
+        if(s.matches("(?:classement\\s*[·•»|:-]\\s*argent|baltop|balance leaderboard)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.BALTOP;
         if(s.equals("crafting")||s.equals("craft")||s.equals("etabli"))return Kind.CRAFTING;
         if(s.matches("(?:hotel des ventes|auction house|auctions)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.AUCTIONS;
         if(s.matches("(?:mes objets|my items|my auctions|mes ventes)(?:\\s*\\(\\d+\\s*/\\s*\\d+\\))?"))return Kind.MY_AUCTIONS;
@@ -189,19 +189,19 @@ public final class MenuRules {
             case AUTOSELL -> 54;
             case UPGRADES -> 56;
             case SERVERS -> 96;
-            case BALTOP -> 68;
+            case BALTOP -> 40;
             default -> 76;
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT)target-=6;
-        int top=kind==Kind.AUCTIONS?111:kind==Kind.AUTOSELL&&rail==0?117:91;
-        int footer=kind==Kind.ORES?39:43;
+        int top=kind==Kind.BALTOP&&rail==0?88:kind==Kind.AUCTIONS||kind==Kind.BALTOP?111:kind==Kind.AUTOSELL&&rail==0?117:91;
+        int footer=kind==Kind.BALTOP?36:kind==Kind.ORES?39:43;
         int available=h-top-footer-categoryHeight;
-        int rowBudget=available+(kind==Kind.ORES?7:0); // Last ore row needs no trailing gap.
-        int minimum=kind.auction()?34:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:kind==Kind.UPGRADES?46:categories?48:60;
+        int rowBudget=available+(kind==Kind.ORES||kind==Kind.BALTOP?7:0);
+        int minimum=kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:kind==Kind.UPGRADES?46:categories?48:60;
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),rowBudget/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,rowBudget/rows-7));
-        int gridWidth=kind.auction()||kind==Kind.AUTOSELL||kind==Kind.ORES||kind==Kind.UPGRADES?body-6:body;
+        int gridWidth=kind.auction()||kind==Kind.BALTOP||kind==Kind.AUTOSELL||kind==Kind.ORES||kind==Kind.UPGRADES?body-6:body;
         return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }
