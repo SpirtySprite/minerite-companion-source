@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.53",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Placement précis du HUD",
+      "summary": "Déplacez le panneau sélectionné avec les flèches et lisez ses coordonnées dans le jeu.",
+      "sections": [
+        {
+          "title": "Éditeur du HUD",
+          "items": [
+            "Une flèche déplace le panneau d’un pixel d’interface, ou de cinq avec Maj. Un seul Ctrl+Z annule le déplacement effectué en maintenant la touche.",
+            "Le panneau conserve sa taille lors du placement manuel. Le menu Aligner affiche ses coordonnées et ses commandes peuvent être annulées."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.52",
       "github": false,
       "date": "2026-12-12",

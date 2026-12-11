@@ -88,6 +88,12 @@ public final class WebUi {
     public static String labelMarkup(String text){var out=new StringBuilder();for(int cp:text.codePoints().toArray()){String ch=new String(Character.toChars(cp));if(Character.getType(cp)==Character.PRIVATE_USE||cp>=0xA000&&cp<=0xBFFF){int width=Minecraft.getInstance().font.width(ch);out.append("<i data-native-glyph='"+kiru.swing.web.WebHud.escape(ch)+"' style='display:inline-block;width:"+width+"px;height:10px;vertical-align:baseline'></i>");}else out.append(kiru.swing.web.WebHud.escape(ch));}return out.toString();}
     private static String color(int value){return String.format("#%06x",value&0xFFFFFF);}
     public static boolean active(Screen screen){return enabled()&&panel(screen)!=null;}
+    public static boolean rangeFocused(Screen screen){
+        return view!=null&&ownerScreen==screen&&"true".equals(view.evaluate("document.activeElement.matches('input[type=range]')"));
+    }
+    public static void blurControl(Screen screen){
+        if(view!=null&&ownerScreen==screen)view.evaluate("if(document.activeElement)document.activeElement.blur()");
+    }
     private static String resource(String name)throws Exception {try(var in=WebUi.class.getResourceAsStream(name)){if(in==null)throw new IllegalStateException("Missing web UI resource: "+name);return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}}
     private static String data(String name)throws Exception {try(var in=WebUi.class.getResourceAsStream(name)){if(in==null)throw new IllegalStateException(name);return Base64.getEncoder().encodeToString(in.readAllBytes());}}
     private static void prepare(Screen screen)throws Exception {

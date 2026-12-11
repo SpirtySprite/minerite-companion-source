@@ -55,7 +55,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1640)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1740)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
@@ -342,6 +342,7 @@ public final class RpgMenuSmoke {
                     mc.options.guiScale().set(3);mc.resizeGui();
                 }
                 if(age==358){
+                    if(!reviewHudKeys(api,mc)){age--;return;}
                     capture(api,"hud-layout-compact");
                     beforePlacement=kiru.swing.hud.HudEditHistory.capture();
                     var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
@@ -1219,6 +1220,100 @@ public final class RpgMenuSmoke {
         }
         return false;
     }
+    private static int hudKeyStep,hudDirection;
+    private static kiru.swing.hud.HudEditHistory.Snapshot hudOriginal,hudAuto,hudMoved;
+    private static kiru.swing.hud.PanelLayout.Bounds hudStart;
+    private static kiru.swing.hud.HudEditor webEditor;
+    private static void hudKey(net.minecraft.client.gui.screens.Screen screen,int key,int mods,boolean down){
+        if(!kiru.swing.web.WebUi.key(screen,new KeyEvent(key,0,mods),down))throw new AssertionError("HUD key was not routed");
+    }
+    private static boolean reviewHudKeys(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+        var panel=kiru.swing.hud.HudLayout.settings.session;
+        switch(hudKeyStep++){
+            case 0 -> {
+                webEditor=editor;hudOriginal=kiru.swing.hud.HudEditHistory.capture();
+                panel.positioned=false;panel.scale=1.15;panel.opacity=1;
+                hudAuto=kiru.swing.hud.HudEditHistory.capture();
+            }
+            case 4 -> {
+                hudStart=sessionBounds();
+                hudDirection=hudStart.x()>8?-1:1;
+                int key=hudDirection<0?InputConstants.KEY_LEFT:InputConstants.KEY_RIGHT;
+                hudKey(editor,key,0,true);hudKey(editor,key,0,true);
+                hudKey(editor,key,InputConstants.MOD_SHIFT,true);hudKey(editor,key,0,false);
+            }
+            case 8 -> {
+                var box=sessionBounds();
+                if(Math.abs(box.x()-hudStart.x()-7*hudDirection)>1||Math.abs(box.y()-hudStart.y())>1
+                    ||Math.abs(box.width()-hudStart.width())>2||Math.abs(box.height()-hudStart.height())>2)
+                    throw new AssertionError("Batched HUD nudges moved or resized the panel incorrectly: "+hudStart+" to "+box);
+                hudMoved=kiru.swing.hud.HudEditHistory.capture();
+                hudKey(editor,InputConstants.KEY_Z,InputConstants.MOD_CONTROL,true);
+                if(!hudAuto.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("One undo did not recover automatic placement");
+                hudKey(editor,InputConstants.KEY_Y,InputConstants.MOD_CONTROL,true);
+                if(!hudMoved.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("Redo lost part of the keyboard gesture");
+                hudKey(editor,InputConstants.KEY_A,0,true);
+            }
+            case 13 -> {
+                inspectorCheck("current.tray==='ALIGN'&&!!document.querySelector('[data-action=\"align:2\"]')");
+                inspector("document.querySelector('[data-action=\"align:2\"]').click();document.querySelector('[data-action=\"align:3\"]').click()");
+            }
+            case 18 -> {
+                var box=sessionBounds();
+                if(Math.abs(editor.width-box.width()-box.x()-8)>1||box.y()!=8)throw new AssertionError("Alignment on the second axis lost the first: "+box+" in "+editor.width+" × "+editor.height+" saved "+panel.x+", "+panel.y+" label "+inspector("current.position"));
+                inspectorCheck("current.tray==='ALIGN'&&document.querySelector('.hud-position').textContent===current.position");
+                capture(api,"hud-precision");
+                for(int i=0;i<4;i++)hudKey(editor,InputConstants.KEY_RIGHT,InputConstants.MOD_SHIFT,true);
+                hudKey(editor,InputConstants.KEY_RIGHT,0,false);
+            }
+            case 22 -> {
+                var box=sessionBounds();
+                if(box.x()+box.width()!=editor.width)throw new AssertionError("Keyboard movement missed the right edge");
+                hudKey(editor,InputConstants.KEY_RIGHT,0,true);hudKey(editor,InputConstants.KEY_RIGHT,0,false);
+                hudKey(editor,InputConstants.KEY_Z,InputConstants.MOD_CONTROL,true);
+                inspector("document.querySelector('input[data-field=opacity]').focus()");
+                hudKey(editor,InputConstants.KEY_LEFT,0,true);hudKey(editor,InputConstants.KEY_LEFT,0,false);
+            }
+            case 27 -> {
+                var box=sessionBounds();
+                if(Math.abs(editor.width-box.width()-box.x()-8)>1||panel.opacity>=1)
+                    throw new AssertionError("Focused opacity range did not own the arrow key or no-op movement consumed undo");
+                UiOptions.current.webUi=false;
+                mc.gui.setScreen(new kiru.swing.hud.HudEditor(kiru.swing.hud.HudLayout.Widget.SESSION));
+            }
+            case 32 -> {
+                var before=kiru.swing.hud.HudEditHistory.capture();
+                editor.keyPressed(new KeyEvent(InputConstants.KEY_A,0,0));
+                var left=editor.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast).filter(b->b.getMessage().getString().equals("Gauche")).findFirst().orElseThrow();
+                var click=new net.minecraft.client.input.MouseButtonEvent(left.getX()+3,left.getY()+3,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                editor.mouseClicked(click,false);editor.mouseReleased(click);
+                if(before.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("Native alignment ignored click");
+                editor.keyPressed(new KeyEvent(InputConstants.KEY_Z,0,InputConstants.MOD_CONTROL));
+                if(!before.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("Native alignment could not be undone");
+                kiru.swing.hud.HudEditHistory.restore(hudOriginal);
+                UiOptions.current.webUi=true;mc.gui.setScreen(webEditor);
+            }
+            case 38 -> inspector("document.querySelector('[data-action=widgets]').click()");
+            case 43 -> inspector("document.querySelector('[data-action=examples]').click();document.querySelector('[data-action=alignment]').click()");
+            case 48 -> inspector("document.querySelector('[data-action=\"align:2\"]').click();document.querySelector('[data-action=\"align:4\"]').click()");
+            case 53 -> {
+                inspectorCheck("current.tray==='ALIGN'&&!current.examples");
+                capture(api,"hud-placement-live");
+                kiru.swing.hud.HudEditHistory.restore(hudOriginal);
+                inspector("document.querySelector('[data-action=widgets]').click()");
+            }
+            case 58 -> inspector("document.querySelector('[data-action=examples]').click();document.querySelector('[data-action=widgets]').click()");
+            case 63 -> {
+                inspectorCheck("current.tray==='NONE'&&current.examples");
+                System.out.println("HUD_PRECISION_PASSED batched nudges, held gesture undo and redo, automatic size, independent alignment axes, edge clamping, focused range and native alignment undo");
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static int directoryReview,directoryWidth,directoryHeight,zoomBindingStep;
     private static boolean directoryFps;
     private static kiru.swing.modules.HubScreen directory,nativeDirectory;
