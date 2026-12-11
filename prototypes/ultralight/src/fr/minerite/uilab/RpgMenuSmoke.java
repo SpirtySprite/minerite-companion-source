@@ -96,7 +96,7 @@ public final class RpgMenuSmoke {
                 if(age==80){
                     capture(api,"shop");
                     var preview=(ServerPreview)mc.gui.screen();
-                    preview.scrollShopToEnd();
+                    preview.scrollCatalogueToEnd();
                 }
                 if(age==82){
                     var slot=((ServerPreview)mc.gui.screen()).fixture.getSlot(44);
@@ -343,12 +343,12 @@ public final class RpgMenuSmoke {
                         }
                         if(age==437+types.size()*6){
                             var auction=(ServerPreview)mc.gui.screen();
-                            auction.checkAuctionSelection(1010);
+                            auction.checkSelectedSlot(1010);
                             auction.view.search.setValue("Introuvable");
                         }
                         if(age==440+types.size()*6){
                             var auction=(ServerPreview)mc.gui.screen();
-                            auction.checkAuctionSelection(-1);
+                            auction.checkSelectedSlot(-1);
                             auction.view.search.setValue("");
                             auction.cachedAuction.select(auction.fixture.getSlot(46));
                             if(!auction.cachedAuction.status().contains("actualis"))throw new AssertionError("Missing refresh notice");
@@ -395,6 +395,49 @@ public final class RpgMenuSmoke {
                             var sale=(ServerPreview)mc.gui.screen();
                             sale.checkRuleSlots(10);sale.verifyEntry(10);
                             System.out.println("AUTOSELL_RULES_PASSED responsive filters, unknown state, server refresh, stale action and original slot");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                            var index=new ServerPreview(MenuRules.Kind.ORES);
+                            mc.gui.setScreen(index);
+                            index.fillOreIndex();
+                        }
+                        if(age==470+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            capture(api,"ore-worlds");
+                            index.view.search.setValue("Améthyste");
+                        }
+                        if(age==473+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            index.checkSelectedSlot(11);index.view.search.setValue("no-such-mineral");
+                        }
+                        if(age==476+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            index.checkSelectedSlot(-1);
+                            var layout=MenuRules.fit(index.width,index.height,MenuRules.Kind.ORES,true);
+                            index.clickAt(layout.bodyX()+12,layout.bodyY()+22);
+                            if(!index.view.search.getValue().isEmpty())throw new AssertionError("Ore search did not clear");
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==482+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            capture(api,"ore-index-compact");
+                            index.scrollCatalogueToEnd();
+                        }
+                        if(age==489+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            index.fixture.getSlot(44).set(item(Items.QUARTZ,"Quartz",0xcac8ff,"Monde : Overworld","Rareté : Rare"));
+                        }
+                        if(age==495+types.size()*6){
+                            var index=(ServerPreview)mc.gui.screen();
+                            index.verifyEntry(44);
+                            capture(api,"ore-index-last-row");
+                            index.fixture.getSlot(3).set(ItemStack.EMPTY);
+                            index.clickEntry(3);
+                            if(index.clicked!=44)throw new AssertionError("Replaced world action was sent");
+                            index.verifyEntry(1);
+                        }
+                        if(age==498+types.size()*6){
+                            ((ServerPreview)mc.gui.screen()).verifyEntry(9);
+                            System.out.println("ORE_INDEX_PASSED filtered inspector, compact navigation, stable final row and original world actions");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -431,9 +474,21 @@ public final class RpgMenuSmoke {
                 browser.setAccessible(true);browser.set(view,cachedAuction);
             }finally{mc.player.containerMenu=previous;}
         }
-        private void checkAuctionSelection(int expected)throws Exception{
+        private void fillOreIndex(){
+            var ores=List.of(Items.COAL_ORE,Items.COPPER_ORE,Items.IRON_ORE,Items.REDSTONE_ORE,Items.LAPIS_ORE,Items.GOLD_ORE,Items.DIAMOND_ORE,
+                Items.EMERALD_ORE,Items.DEEPSLATE_COAL_ORE,Items.DEEPSLATE_COPPER_ORE,Items.DEEPSLATE_IRON_ORE,Items.DEEPSLATE_REDSTONE_ORE,
+                Items.DEEPSLATE_LAPIS_ORE,Items.DEEPSLATE_GOLD_ORE,Items.DEEPSLATE_DIAMOND_ORE,Items.DEEPSLATE_EMERALD_ORE);
+            String[] names={"Charbon","Cuivre","Fer","Redstone","Lapis-lazuli","Or","Diamant","Émeraude"};
+            for(int i=15;i<=44;i++){
+                int n=(i-15)%ores.size();
+                var stack=item(ores.get(n),names[n%8]+(n>=8?" des abîmes":" brut"),0xcac8ff,"Monde : Overworld",
+                    "Rareté : "+(n%8>=5?"Rare":"Commun"));
+                fixture.getSlot(i).set(stack);
+            }
+        }
+        private void checkSelectedSlot(int expected)throws Exception{
             var selected=ServerMenuView.class.getDeclaredField("selected");selected.setAccessible(true);
-            if(selected.getInt(view)!=expected)throw new AssertionError("Auction inspector retained a different listing");
+            if(selected.getInt(view)!=expected)throw new AssertionError("Inspector retained the wrong server slot");
         }
         private void checkPersonalShortcut(net.minecraft.client.Minecraft mc)throws Exception{
             var previous=mc.player.containerMenu;
@@ -482,7 +537,7 @@ public final class RpgMenuSmoke {
             var field=ServerMenuView.class.getDeclaredField("listScroll");field.setAccessible(true);
             return (kiru.swing.ui.ListScroll)field.get(view);
         }
-        private void scrollShopToEnd()throws Exception{
+        private void scrollCatalogueToEnd()throws Exception{
             var scroll=catalogueScroll();
             var page=ServerMenuView.class.getDeclaredField("page");page.setAccessible(true);
             page.setInt(view,scroll.wheel(-100));

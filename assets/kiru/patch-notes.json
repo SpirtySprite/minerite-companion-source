@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.34",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Index des minerais",
+      "summary": "Parcourez les minerais par monde dans une grille plus dense.",
+      "sections": [
+        {
+          "title": "Exploration",
+          "items": [
+            "Les cartes affichent la rareté fournie par le serveur. Les mondes sont accessibles sur le côté ou au-dessus de la grille selon la taille de l’écran.",
+            "La fiche suit les résultats de la recherche. Choisir un monde ramène au début de sa liste."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.33",
       "github": false,
       "date": "2026-12-11",

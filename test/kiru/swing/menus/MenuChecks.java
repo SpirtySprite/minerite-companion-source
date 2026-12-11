@@ -174,7 +174,7 @@ public final class MenuChecks {
         for(int width:new int[]{320,427,480,640,854,1280,1920})for(int height:new int[]{240,300,360,480,720,1080})for(var kind:Kind.values()){
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
-            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:60),"Unusable card geometry");
+            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:60),"Unusable card geometry");
             if(kind==Kind.AUCTIONS)require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
             int right=l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+l.cardWidth();
             int bottom=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight();
@@ -182,9 +182,9 @@ public final class MenuChecks {
         }
         for(int width:new int[]{320,427,640,854,1280})for(int height:new int[]{240,300,360,720}){
             var l=MenuRules.fit(width,height,Kind.ORES,true);
-            require(l.bodyY()==l.y()+123&&l.cardHeight()>=48,"Category tabs overlap ore grid");
+            require(l.bodyY()==l.y()+(l.rail()>0?91:123)&&l.cardHeight()>=36,"Category tabs overlap ore grid");
             require(l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight()<=l.y()+l.height()-33,"Tabbed ore grid overlaps footer");
-            require(8+Math.min(32,l.cardHeight()-36)<=l.cardHeight()-23,"Ore icons overlap their labels");
+            require(l.cardWidth()>=95 && l.bodyWidth()-(l.cardWidth()+8)*l.columns()+8>=6,"Ore grid clips cards or scrollbar");
         }
         var shop=MenuRules.fit(640,400,Kind.SHOP);
         require(shop.rail()>0 && shop.bodyX()>shop.x()+shop.rail(),"Shop category rail overlaps the products");
@@ -193,6 +193,8 @@ public final class MenuChecks {
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
         require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==3,"Personal listings should use three columns when names and prices fit");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
+        require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
+        require(MenuRules.fit(480,300,Kind.ORES,true).capacity()>=12,"Compact ore browser leaves room for another row");
         var wideAutosell=MenuRules.fit(720,450,Kind.AUTOSELL);
         require(wideAutosell.columns()==2&&wideAutosell.capacity()>=8,"Wide autosell did not fit two columns of rules");
         var compactAutosell=MenuRules.fit(320,240,Kind.AUTOSELL);
