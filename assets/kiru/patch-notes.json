@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.35",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Passage de prestige",
+      "summary": "Consultez le coût, les conditions et les changements avant de passer un prestige.",
+      "sections": [
+        {
+          "title": "Paliers",
+          "items": [
+            "Les conditions et les changements du serveur se lisent côte à côte sur grand écran et à la suite sur petit écran.",
+            "La recherche inclut les prérequis. Parcourez les paliers avec Page précédente et Page suivante, puis faites défiler leur contenu avec la molette ou les flèches."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.34",
       "github": false,
       "date": "2026-12-11",

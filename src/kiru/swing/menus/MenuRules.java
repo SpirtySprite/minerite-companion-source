@@ -136,6 +136,10 @@ public final class MenuRules {
         boolean market=kind.library();
         if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
         if(kind==Kind.ORES)w=Math.min(808,sw-16);
+        if(kind==Kind.PRESTIGE){
+            int rail=w>=540&&h>=270?Math.min(146,w/4):0;
+            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,1,1,w-rail-32,h-130,0,rail,91);
+        }
         if(kind==Kind.SHOP){
             int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
             int gridWidth=w-32-rail-6; // Leave the scroll thumb outside the product tiles.
@@ -181,12 +185,11 @@ public final class MenuRules {
             case ORES -> 47;
             case AUTOSELL -> 54;
             case UPGRADES -> 114;
-            case PRESTIGE -> 100;
             case SERVERS -> 96;
             case BALTOP -> 68;
             default -> 76;
         };
-        if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT && kind!=Kind.PRESTIGE)target-=6;
+        if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT)target-=6;
         int top=kind==Kind.AUCTIONS?111:kind==Kind.AUTOSELL&&rail==0?117:91;
         int footer=kind==Kind.ORES?39:43;
         int available=h-top-footer-categoryHeight;

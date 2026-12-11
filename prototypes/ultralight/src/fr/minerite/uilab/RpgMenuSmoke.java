@@ -438,6 +438,48 @@ public final class RpgMenuSmoke {
                         if(age==498+types.size()*6){
                             ((ServerPreview)mc.gui.screen()).verifyEntry(9);
                             System.out.println("ORE_INDEX_PASSED filtered inspector, compact navigation, stable final row and original world actions");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                            mc.gui.setScreen(new ServerPreview(MenuRules.Kind.PRESTIGE));
+                        }
+                        if(age==504+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            capture(api,"prestige-sheet");
+                            var layout=MenuRules.fit(ranks.width,ranks.height,MenuRules.Kind.PRESTIGE);
+                            ranks.clickAt(layout.x()+20,layout.y()+115);
+                            if(ranks.clicked!=-1)throw new AssertionError("Reading another rank sent a server click");
+                        }
+                        if(age==507+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            ranks.verifyEntry(10);
+                            ranks.fixture.getSlot(5).set(item(Items.IRON_NUGGET,"Palier ajouté",0xffffff,"Prix : 8 M"));
+                        }
+                        if(age==509+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            ranks.verifyEntry(10);
+                            ranks.fixture.getSlot(5).set(ItemStack.EMPTY);
+                            ranks.view.search.setValue("astrallyth");
+                        }
+                        if(age==512+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            ranks.verifyEntry(9);ranks.clicked=-1;
+                            var old=ranks.fixture.getSlot(9).getItem().copy();
+                            ranks.fixture.getSlot(9).set(item(Items.IRON_INGOT,"Conditions révisées",0xffffff,"Prix : 500 M"));
+                            ranks.clickEntry(9);
+                            if(ranks.clicked!=-1)throw new AssertionError("Activated obsolete prestige conditions");
+                            ranks.fixture.getSlot(9).set(old);ranks.view.search.setValue("");
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                        }
+                        if(age==516+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            capture(api,"prestige-sheet-compact");
+                            ranks.prestigeBottom();
+                        }
+                        if(age==532+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
+                            ranks.checkPrestigeBottom();
+                            capture(api,"prestige-effects");
+                            ranks.verifyEntry(9);
+                            System.out.println("PRESTIGE_SHEET_PASSED rank inspection, search, complete scrollable lore, compact actions and stale slot guard");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -473,6 +515,19 @@ public final class RpgMenuSmoke {
                 var browser=ServerMenuView.class.getDeclaredField("auctionBrowser");
                 browser.setAccessible(true);browser.set(view,cachedAuction);
             }finally{mc.player.containerMenu=previous;}
+        }
+        private Object prestigeReader()throws Exception{
+            var f=ServerMenuView.class.getDeclaredField("prestigeSheet");f.setAccessible(true);return f.get(view);
+        }
+        private void prestigeBottom()throws Exception{
+            var reader=prestigeReader();
+            var wheel=reader.getClass().getDeclaredMethod("wheel",double.class);wheel.setAccessible(true);wheel.invoke(reader,-100.0);
+        }
+        private void checkPrestigeBottom()throws Exception{
+            var reader=prestigeReader();
+            var f=reader.getClass().getDeclaredField("scroll");f.setAccessible(true);
+            var scroll=(kiru.swing.ui.SmoothScroll)f.get(reader);
+            if(scroll.max()<30||Math.abs(scroll.position()-scroll.max())>1)throw new AssertionError("Cannot reach last line of prestige conditions");
         }
         private void fillOreIndex(){
             var ores=List.of(Items.COAL_ORE,Items.COPPER_ORE,Items.IRON_ORE,Items.REDSTONE_ORE,Items.LAPIS_ORE,Items.GOLD_ORE,Items.DIAMOND_ORE,
@@ -638,7 +693,11 @@ public final class RpgMenuSmoke {
                 int count=kind==MenuRules.Kind.PRESTIGE?3:ores.size();
                 for(int i=0;i<count;i++){
                     var stack=switch(kind){
-                        case PRESTIGE -> item(List.of(Items.COPPER_INGOT,Items.GOLD_INGOT,Items.NETHER_STAR).get(i),"Prestige "+(i+1),0xffda8b,"Coût : "+(10+i*10)+" M","Expérience : "+(100+i*50)+" niveaux");
+                        case PRESTIGE -> i==0?item(Items.TRIPWIRE_HOOK,"Prestige 1",0xffcf83,
+                            "Ton prestige : 0/10","Prix","✗ 10 000 000 $","✓ 100 niveaux (416)","Conditions",
+                            "✗ Atteindre la pioche Primordiale","✗ Posséder 32 lingots d’astrallyth (0)","✗ Posséder 1 lingot primordial (0)",
+                            "Changements","Retour à la pioche commune, son avancée est perdue.","Accès à de nouveaux enchants.",
+                            "×1.5 stats sur les tâches de minage","×1.3 vente autosell","Il te manque encore quelque chose."):item(List.of(Items.COPPER_INGOT,Items.GOLD_INGOT,Items.NETHER_STAR).get(i),"Prestige "+(i+1),0xffda8b,"Coût : "+(10+i*10)+" M","Expérience : "+(100+i*50)+" niveaux");
                         case AUTOSELL -> item(ores.get(i),names[i],0xe8e5ff,i==5?"Bonus actif":i%3==0?"Vente désactivée":"Vente activée",
                             "Prix : "+List.of("1 250","850","640","320","150","120").get(i)+" $",i==5?"Cliquez pour configurer":i%3==0?"Cliquez pour activer":"Cliquez pour désactiver");
                         case ORES -> item(ores.get(i),names[i],0xcac8ff,"Monde : Overworld","Rareté : "+(i%2==0?"Rare":"Commun"));
