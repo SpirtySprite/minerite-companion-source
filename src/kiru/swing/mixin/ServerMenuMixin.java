@@ -67,7 +67,7 @@ public abstract class ServerMenuMixin extends Screen implements kiru.swing.menus
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
     private void kiru$menuKey(KeyEvent event,CallbackInfoReturnable<Boolean> ci){
         var view=kiru$view();if(view==null)return;
-        if(view.key(event.key())){ci.setReturnValue(true);return;}
+        if(view.key(event.key(),event.hasControlDown(),event.hasAltDown())){ci.setReturnValue(true);return;}
         if(view.active()){
             if(view.search.isFocused()){view.search.keyPressed(event);ci.setReturnValue(true);}
             else if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE||minecraft.options.keyInventory.matches(event)){onClose();ci.setReturnValue(true);}

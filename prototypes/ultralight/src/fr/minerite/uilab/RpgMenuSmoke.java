@@ -94,7 +94,24 @@ public final class RpgMenuSmoke {
                 if(age==70){mc.options.guiScale().set(2);mc.resizeGui();mc.gui.setScreen(new ServerPreview(MenuRules.Kind.SHOP));}
                 if(age==80)capture(api,"shop");
                 if(age==85)mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUCTIONS));
-                if(age==95){capture(api,"auctions");mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
+                if(age==88){
+                    capture(api,"auctions");
+                    var view=((ServerPreview)mc.gui.screen()).view;
+                    view.search.setValue("Lingot");
+                    view.openNavigation();
+                }
+                if(age==91){capture(api,"server-navigation");((ServerPreview)mc.gui.screen()).view.search.setValue("retour");}
+                if(age==93){
+                    var view=((ServerPreview)mc.gui.screen()).view;
+                    var field=ServerMenuView.class.getDeclaredField("routes");field.setAccessible(true);
+                    var filtered=(List<?>)field.get(view);
+                    if(filtered.size()!=1)throw new AssertionError("Navigation did not isolate the server return action");
+                    ((ServerPreview)mc.gui.screen()).verifyReturnSlot(mc,filtered.getFirst());
+                    if(!view.search.getValue().equals("Lingot"))throw new AssertionError("Closing navigation lost the auction query");
+                    view.search.setValue("");
+                    System.out.println("SERVER_NAVIGATION_PASSED live slots, route filter, saved listing query");
+                }
+                if(age==95){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
                 if(age==100){
                     capture(api,"upgrades");
                     System.out.println("RPG_MENU_SMOKE_PASSED inventory, equipment lore, shulker, enderchest, shop and auction presentation; native slot coordinates retained");
@@ -181,6 +198,17 @@ public final class RpgMenuSmoke {
     }
     private static final class ServerPreview extends Screen {
         private final ServerMenuView view;
+        private ChestMenu fixture;
+        private int clicked=-1;
+        private void verifyReturnSlot(net.minecraft.client.Minecraft mc,Object route)throws Exception{
+            var previous=mc.player.containerMenu;
+            try{
+                mc.player.containerMenu=fixture;
+                var follow=ServerMenuView.class.getDeclaredMethod("follow",route.getClass());
+                follow.setAccessible(true);follow.invoke(view,route);
+                if(clicked!=53)throw new AssertionError("Navigation did not dispatch the original return slot");
+            }finally{mc.player.containerMenu=previous;}
+        }
         ServerPreview(MenuRules.Kind kind)throws Exception{
             super(Component.literal(kind.title));
             var menu=ChestMenu.sixRows(43,net.minecraft.client.Minecraft.getInstance().player.getInventory());
@@ -191,6 +219,12 @@ public final class RpgMenuSmoke {
                 var products=List.of(item(Items.DIAMOND,"Diamant",0xffffff,"Prix : 1 250 $"),item(Items.EMERALD,"Émeraude",0xffffff,"Prix : 850 $"),item(Items.GOLD_INGOT,"Lingot d’or",0xffffff,"Prix : 320 $"),item(Items.IRON_INGOT,"Fer",0xffffff,"Prix : 120 $"),new ItemStack(Items.DIAMOND_PICKAXE),new ItemStack(Items.STONE));
                 for(int i=0;i<products.size();i++)menu.slots.get(9+i).set(products.get(i));
             }
+            if(kind==MenuRules.Kind.AUCTIONS){
+                menu.slots.get(46).set(item(Items.CHEST,"Mes objets",0xdbd6ff));
+                menu.slots.get(48).set(item(Items.ARROW,"Page précédente",0xdbd6ff));
+                menu.slots.get(50).set(item(Items.ARROW,"Page suivante",0xdbd6ff));
+                menu.slots.get(53).set(item(Items.BARRIER,"Retour",0xdbd6ff));
+            }
             if(kind==MenuRules.Kind.UPGRADES){
                 for(int i=0;i<54;i++)menu.slots.get(i).set(ItemStack.EMPTY);
                 String[] names={"Distance de minage","Vitesse de minage","Vitesse de déplacement"};
@@ -200,7 +234,7 @@ public final class RpgMenuSmoke {
                     menu.slots.get(slot+4).set(item(Items.EMERALD,"Améliorer",0x83CCAC,i==2?"Maximum atteint":"Coût : "+(i+1)*25+" niveaux"));
                 }
             }
-            view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->{},()->{});
+            fixture=menu;view=new ServerMenuView(menu,Component.literal(kind.title),(slot,index,button,type)->clicked=index,()->{});
             var field=ServerMenuView.class.getDeclaredField("kind");field.setAccessible(true);field.set(view,kind);
             view.search.visible=true;view.search.active=true;
             if(kind==MenuRules.Kind.SHOP){var selection=ServerMenuView.class.getDeclaredField("selected");selection.setAccessible(true);selection.set(view,12);}
