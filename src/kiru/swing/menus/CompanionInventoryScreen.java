@@ -13,16 +13,16 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 
-public final class CompanionInventoryScreen extends InventoryScreen {
+public final class CompanionInventoryScreen extends InventoryScreen implements InventoryRecipes.Host {
     private net.minecraft.client.gui.components.Button close;
     private InventoryRecipes recipes;
+    @Override public InventoryRecipes companionRecipeBrowser(){return recipes;}
     private final InventoryButtons shortcuts=new InventoryButtons(this);
-    private kiru.swing.menus.InventoryButtonGeometry.Box recipeBounds;
     static boolean showcaseFits(int left,int height){return kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().inventory&&PlayUiSettings.get().inventoryPlayer&&left>=116&&height>=220;}
     private boolean characterShowcase(){return showcaseFits(leftPos,height);}
     public CompanionInventoryScreen(Player player){super(player);}
     @Override protected void init(){
-        recipes=null;recipeBounds=null;
+        var previous=recipes;recipes=null;
         if((kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)&&minecraft.player!=null)minecraft.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING,false);
         super.init();
         if((kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)){
@@ -30,8 +30,13 @@ public final class CompanionInventoryScreen extends InventoryScreen {
             int shift=Math.min(0,width-(leftPos+197)-8-88);
             shift=Math.max(24-leftPos,shift);
             if(shift!=0){leftPos+=shift;for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.setX(widget.getX()+shift);}
-            int rw=Math.min(220,width-(leftPos+188)-16),rx=width-rw-6;
-            if(rw>=60){recipes=new InventoryRecipes(rx,6,rw,height-12);recipeBounds=new InventoryButtonGeometry.Box(rx,6,rw,height-12);addWidget(recipes.search);}
+            int rx=leftPos+194,rw=width-rx-6,ry=Math.max(6,topPos-33);
+            if(rw>=60){
+                recipes=new InventoryRecipes(rx,ry,rw,height-ry-6,leftPos+imageWidth+2);
+                recipes.restore(previous);
+                addWidget(recipes.search);
+                if(recipes.search.isFocused())setFocused(recipes.search);
+            }
         }
 
         close=addRenderableWidget(new StatsScreen.FlatButton(leftPos+154,topPos-26,22,"×",this::onClose));
@@ -67,7 +72,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     @Override protected void extractLabels(GuiGraphicsExtractor g,int mx,int my){
         if(!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().inventory)){super.extractLabels(g,mx,my);return;}
         kiru.swing.ui.RpgSurfaces.label(g,"FABRICATION",97,7,75,.8f,UiTheme.MUTED,false);
-        kiru.swing.ui.RpgSurfaces.label(g,"OBJETS",8,74,90,.8f,UiTheme.MUTED,false);
+        kiru.swing.ui.RpgSurfaces.label(g,"OBJETS",98,74,75,.8f,UiTheme.MUTED,false);
     }
     @Override protected boolean hasClickedOutside(double mx,double my,int left,int top){
         if(shortcuts.contains(mx,my))return false;
@@ -79,7 +84,7 @@ public final class CompanionInventoryScreen extends InventoryScreen {
         boolean modal=recipes!=null&&recipes.modal();super.extractRenderState(g,modal?Integer.MIN_VALUE:mx,modal?Integer.MIN_VALUE:my,dt);
         if(recipes!=null)recipes.draw(g,mx,my,dt);
         boolean nativeBook=!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&PlayUiSettings.get().recipeSidebar)&&minecraft.player!=null&&minecraft.player.getRecipeBook().isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING);
-        shortcuts.draw(g,mx,my,leftPos-(characterShowcase()?100:0),topPos,new InventoryButtonGeometry.Box(leftPos-(characterShowcase()?112:12),topPos-33,characterShowcase()?300:200,208),recipeBounds,modal||nativeBook);
+        shortcuts.draw(g,mx,my,leftPos-(characterShowcase()?100:0),topPos,new InventoryButtonGeometry.Box(leftPos-(characterShowcase()?112:12),topPos-33,characterShowcase()?300:200,208),recipes==null?null:recipes.bounds(),modal||nativeBook);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         if(!(recipes!=null&&recipes.modal())&&shortcuts.click(event,!menu.getCarried().isEmpty()))return true;
@@ -89,10 +94,8 @@ public final class CompanionInventoryScreen extends InventoryScreen {
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(recipes!=null&&recipes.wheel(mx,my,dy))return true;return super.mouseScrolled(mx,my,dx,dy);}
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(shortcuts.contains(event.x(),event.y())||recipes!=null&&(recipes.modal()||recipes.contains(event.x(),event.y())))return true;return super.mouseDragged(event,dx,dy);}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
-        if(recipes!=null){
-            if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&recipes.escape()){setFocused(null);return true;}
-            if(recipes.modal())return true;
-            if(recipes.search.isFocused()){recipes.search.keyPressed(event);return true;}
+        if(recipes!=null&&recipes.key(event)){
+            setFocused(recipes.search.isFocused()?recipes.search:null);return true;
         }
         return super.keyPressed(event);
     }

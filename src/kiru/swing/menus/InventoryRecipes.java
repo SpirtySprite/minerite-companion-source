@@ -1,6 +1,10 @@
 package kiru.swing.menus;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kiru.swing.ui.ClientSkin;
+import kiru.swing.ui.ListScroll;
+import kiru.swing.ui.RpgSurfaces;
+import kiru.swing.ui.UiOptions;
 
 import java.util.*;
 import kiru.swing.craft.*;
@@ -17,6 +21,7 @@ import net.minecraft.world.item.crafting.display.*;
 
 
 public final class InventoryRecipes {
+    public interface Host { InventoryRecipes companionRecipeBrowser(); }
     private record Signature(RecipeItemIdentity item,int count,Map<RecipeItemIdentity,Integer> ingredients){}
     private final java.util.Set<Signature> recipeSignatures=new HashSet<>();
     private record Recipe(ItemStack output,Component title,List<ItemStack> ingredients,String station,String key){}
@@ -34,11 +39,23 @@ public final class InventoryRecipes {
     private Entry selectedItem;
     private Recipe selected;
     private String query="";
-    private int x,y,w,h,cols,rows,modalX,modalY;
+    private final int baseX,right,effectsX,y,rows;
+    private int x,w,cols;
+    private int modalX,modalY;
+    private final ListScroll scroll=new ListScroll();
+    private ListScroll.Position beforeSearch,restoreAt;
+    private static final int GRID_TOP=47,CELL=17,MODAL_W=224;
+
     public InventoryRecipes(int x,int y,int w,int h){
-        this.x=x;this.y=y;this.w=w;this.h=h;cols=Math.max(1,w/18);rows=Math.max(1,(h-54)/18);
-        search=new EditBox(mc.font,x+5,y+h-19,w-10,16,Component.literal("Rechercher une recette"));
-        search.setMaxLength(100);search.setHint(Component.literal("Rechercher\u2026"));search.setBordered(false);
+        this(x,y,w,h,-1);
+    }
+    public InventoryRecipes(int x,int y,int availableWidth,int h,int effectsX){
+        this.x=baseX=x;this.y=y;this.effectsX=effectsX;right=x+availableWidth;
+        w=Math.min(234,availableWidth);cols=Math.max(1,(w-8)/CELL);rows=Math.max(1,(h-GRID_TOP-24)/CELL);
+        search=new EditBox(mc.font,x+11,y+27,w-22,13,Component.literal("Rechercher une recette"));
+        search.setMaxLength(100);search.setBordered(false);search.setTextShadow(false);
+        search.setHint(RpgSurfaces.clientComponent(Component.literal("Rechercher…")));
+        search.addFormatter((value,index)->RpgSurfaces.clientComponent(Component.literal(value)).getVisualOrderText());
         if(mc.player==null||mc.level==null)return;
         var context=SlotDisplayContext.fromLevel(mc.level);var ids=new HashSet<RecipeDisplayId>();
         for(var collection:mc.player.getRecipeBook().getCollections())for(var entry:collection.getRecipes()){
@@ -106,60 +123,190 @@ public final class InventoryRecipes {
         }return ItemStack.EMPTY;
     }
     private String searchText(ItemStack stack,Component title){return title.getString()+" "+kiru.swing.i18n.FrenchItemNames.localize(title).getString()+" "+String.join(" ",Screen.getTooltipFromItem(mc,stack).stream().map(Component::getString).toList());}
-    public boolean contains(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
+    /** Leave the native effect list its text layout when there is room, or its hoverable icon layout. */
+    public int effectWidth(int nativeWidth){return Math.min(nativeWidth,right-effectsX>=254?120:32);}
+    private void fitEffects(){
+        boolean effects=effectsX>=0&&mc.player!=null&&!mc.player.getActiveEffects().isEmpty();
+        int left=effects?Math.max(baseX,effectsX+effectWidth(Integer.MAX_VALUE)+5):baseX;
+        if(left==x)return;
+        if(restoreAt==null)restoreAt=scroll.position();
+        x=left;w=Math.min(234,right-x);cols=Math.max(1,(w-8)/CELL);
+        search.setX(x+11);search.setWidth(Math.max(1,w-22));
+    }
+    public void restore(InventoryRecipes previous){
+        if(previous==null)return;
+        previous.updateFilter();
+        search.setValue(previous.search.getValue());
+        updateFilter();
+        search.setFocused(previous.search.isFocused());
+        beforeSearch=previous.beforeSearch;
+        restoreAt=previous.restoreAt!=null?previous.restoreAt:previous.scroll.position();
+        if(previous.selectedItem!=null){
+            var entry=catalogue.get(key(previous.selectedItem.item));
+            if(entry!=null){
+                open(entry);
+                if(!entry.recipes.isEmpty()){
+                    recipePage=Math.min(previous.recipePage,entry.recipes.size()-1);
+                    selected=entry.recipes.get(recipePage);
+                }
+            }
+        }
+    }
+    private void updateFilter(){
+        String next=search.getValue();
+        if(next.equals(query))return;
+        if(query.isEmpty())beforeSearch=scroll.position();
+        query=next;
+        filtered=query.isBlank()?List.copyOf(catalogue.values()):catalogue.values().stream()
+            .filter(r->AuctionRules.matches(r.text,query,RarityOutlines.glyphNames())).toList();
+        restoreAt=query.isEmpty()?beforeSearch:null;
+        page=0;scroll.reset();hits.clear();
+    }
+    private int visibleRows(){return Math.clamp(Math.ceilDiv(filtered.size(),cols),1,rows);}
+    private int pages(){return Math.max(1,Math.ceilDiv(filtered.size(),cols*rows));}
+    private int panelHeight(){return GRID_TOP+visibleRows()*CELL+(pages()>1?23:6);}
+    public InventoryButtonGeometry.Box bounds(){return new InventoryButtonGeometry.Box(x,y,w,panelHeight());}
+    private static boolean inside(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
+    public boolean contains(double mx,double my){return inside(mx,my,x,y,w,panelHeight());}
     public boolean modal(){return selectedItem!=null;}
-    public boolean escape(){if(selectedItem!=null){selectedItem=null;selected=null;return true;}if(search.isFocused()){search.setFocused(false);return true;}return false;}
-    private void open(Entry item){selectedItem=item;recipePage=0;selected=item.recipes.isEmpty()?null:item.recipes.getFirst();}
-    private void recipePage(int delta){if(selectedItem==null||selectedItem.recipes.isEmpty())return;recipePage=Math.floorMod(recipePage+delta,selectedItem.recipes.size());selected=selectedItem.recipes.get(recipePage);}
-    private int pages(){return Math.max(1,(filtered.size()+cols*rows-1)/(cols*rows));}
+    private int modalHeight(){return selected==null?78:selectedItem.recipes.size()>1?152:128;}
+    public boolean escape(){if(modal()){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());selectedItem=null;selected=null;return true;}if(search.isFocused()){search.setFocused(false);return true;}return false;}
+    private void open(Entry item){selectedItem=item;recipePage=0;selected=item.recipes.isEmpty()?null:item.recipes.getFirst();search.setFocused(false);}
+    private void inspect(Entry entry){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());open(entry);}
+    private void recipePage(int delta,boolean cycle){
+        if(!modal()||selectedItem.recipes.isEmpty())return;
+        int count=selectedItem.recipes.size();
+        recipePage=cycle?Math.floorMod(recipePage+delta,count):Math.clamp(recipePage+delta,0,count-1);
+        selected=selectedItem.recipes.get(recipePage);
+    }
+    private void turnPage(int delta){scroll.pageButton();page=Math.floorMod(page+delta,pages());}
+    public boolean key(net.minecraft.client.input.KeyEvent event){
+        int key=event.key();
+        if(key==InputConstants.KEY_ESCAPE)return escape();
+        if(modal()){
+            if(key==InputConstants.KEY_LEFT)recipePage(-1,true);
+            if(key==InputConstants.KEY_RIGHT)recipePage(1,true);
+            return true;
+        }
+        if(event.hasControlDown()&&key==InputConstants.KEY_F){search.setFocused(true);return true;}
+        if(!search.isFocused())return false;
+        updateFilter();
+        if(key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER){
+            if(!filtered.isEmpty())inspect(filtered.get(Math.min(filtered.size()-1,scroll.position().firstItem())));
+        }else if(key==InputConstants.KEY_PAGEDOWN||key==InputConstants.KEY_PAGEUP)turnPage(key==InputConstants.KEY_PAGEUP?-1:1);
+        else search.keyPressed(event);
+        return true;
+    }
     public boolean click(MouseButtonEvent e,boolean twice){
-        if(selectedItem!=null){
-            if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){
-                if(e.x()<modalX||e.x()>modalX+212||e.y()<modalY||e.y()>modalY+157||e.x()>modalX+181&&e.y()<modalY+24){selectedItem=null;selected=null;}
-                else if(e.y()>=modalY+29&&e.y()<modalY+43){if(e.x()<modalX+34)recipePage(-1);else if(e.x()>modalX+177)recipePage(1);}
+        double mx=e.x(),my=e.y();boolean left=e.button()==InputConstants.MOUSE_BUTTON_LEFT;
+        if(modal()){
+            if(left){
+                if(!inside(mx,my,modalX,modalY,MODAL_W,modalHeight())||inside(mx,my,modalX+MODAL_W-27,modalY+7,20,20))escape();
+                else if(inside(mx,my,modalX+8,modalY+modalHeight()-25,24,18))recipePage(-1,true);
+                else if(inside(mx,my,modalX+MODAL_W-32,modalY+modalHeight()-25,24,18))recipePage(1,true);
             }
             return true;
         }
-        if(!contains(e.x(),e.y())){search.setFocused(false);return false;}
-        if(e.y()>=y+h-23){search.setFocused(true);search.mouseClicked(e,twice);return true;}
+        if(!contains(mx,my)){search.setFocused(false);return false;}
+        if(inside(mx,my,x+5,y+21,w-10,21)){search.setFocused(true);search.mouseClicked(e,twice);return true;}
         search.setFocused(false);
-        if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&e.y()<y+21){if(e.x()<x+20)page=Math.floorMod(page-1,pages());else if(e.x()>x+w-20)page=(page+1)%pages();return true;}
-        if(e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(var hit:hits)if(e.x()>=hit.x&&e.x()<hit.x+18&&e.y()>=hit.y&&e.y()<hit.y+18){open(hit.item);break;}
+        if(!left)return true;
+        if(pages()>1&&my>=y+panelHeight()-21){
+            if(mx<x+27)turnPage(-1);else if(mx>=x+w-27)turnPage(1);
+        }else if(inside(mx,my,x,y+GRID_TOP,w,visibleRows()*CELL)){
+            for(var hit:hits)if(inside(mx,my,hit.x,hit.y,CELL,CELL)){inspect(hit.item);break;}
+        }
         return true;
     }
-    public boolean wheel(double mx,double my,double amount){if(selectedItem!=null){recipePage(amount>0?-1:1);return true;}if(!contains(mx,my))return false;page=Math.floorMod(page+(amount>0?-1:1),pages());return true;}
-    public void draw(GuiGraphicsExtractor g,int mx,int my,float dt){
-        String next=search.getValue();if(!next.equals(query)){query=next;filtered=catalogue.values().stream().filter(r->AuctionRules.matches(r.text,query,RarityOutlines.glyphNames())).toList();page=0;}
-        page=Math.clamp(page,0,pages()-1);hits.clear();
-        UiTheme.rounded(g,x,y,18,18,UiTheme.alpha(ClientSkin.RAISED,.84f));UiTheme.rounded(g,x+w-18,y,18,18,UiTheme.alpha(ClientSkin.RAISED,.84f));
-        kiru.swing.ui.RpgSurfaces.label(g,"\u2039",x+6,y+5,10,.85f,UiTheme.TEXT,false);kiru.swing.ui.RpgSurfaces.label(g,"\u203a",x+w-12,y+5,10,.85f,UiTheme.TEXT,false);
-        String counter=(page+1)+" / "+pages();kiru.swing.ui.RpgSurfaces.label(g,counter,x+(int)((w-mc.font.width(counter)*.8f)/2),y+5,w-40,.8f,UiTheme.TEXT,false);
-        int capacity=cols*rows,start=page*capacity;
-        for(int i=start;i<Math.min(filtered.size(),start+capacity);i++){
-            Entry entry=filtered.get(i);int local=i-start,rx=x+(w-cols*18)/2+local%cols*18,ry=y+24+local/cols*18;
-            boolean over=selectedItem==null&&mx>=rx&&mx<rx+18&&my>=ry&&my<ry+18;
-            if(over)g.fill(rx,ry,rx+18,ry+18,UiTheme.alpha(UiTheme.ACCENT,.32f));
-            g.item(entry.item,rx+1,ry+1);hits.add(new Hit(rx,ry,entry));
-            if(over)g.setTooltipForNextFrame(mc.font,List.of(entry.title.getVisualOrderText(),Component.literal(entry.recipes.isEmpty()?"Aucune recette connue":entry.recipes.size()+(entry.recipes.size()==1?" recette":" recettes")+" \u00b7 cliquer pour consulter").getVisualOrderText()),mx,my);
+    public boolean wheel(double mx,double my,double amount){
+        if(modal()){if(amount!=0)recipePage(amount>0?-1:1,false);return true;}
+        if(!contains(mx,my))return false;
+        if(amount!=0)page=scroll.wheel(amount);
+        return true;
+    }
+    private void surface(GuiGraphicsExtractor g,int x,int y,int w,int h,int fill,int edge,int radius){
+        UiTheme.roundedRaw(g,x,y,w,h,edge,radius);
+        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,fill,Math.max(1,radius-1));
+    }
+    private void caption(GuiGraphicsExtractor g,Component text,int x,int y,int width,float scale,int color){
+        var styled=RpgSurfaces.clientComponent(text);
+        int limit=Math.max(1,(int)(width/scale));
+        net.minecraft.network.chat.FormattedText shown=styled;
+        if(mc.font.width(styled)>limit){
+            var end=RpgSurfaces.clientComponent(Component.literal("…"));
+            shown=net.minecraft.network.chat.FormattedText.composite(mc.font.substrByWidth(styled,Math.max(1,limit-mc.font.width(end))),end);
         }
-        UiTheme.rounded(g,x,y+h-24,w,24,search.isFocused()?ClientSkin.RAISED:ClientSkin.CANVAS);search.extractWidgetRenderState(g,mx,my,dt);
-        if(selectedItem!=null)detail(g,mx,my);
+        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
+        g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,color,false);g.pose().popMatrix();
+    }
+    private void nav(GuiGraphicsExtractor g,String text,int x,int y,int width,int height,int mx,int my){
+        var ui=UiOptions.current;
+        surface(g,x,y,width,height,ui.tint(ClientSkin.RAISED),inside(mx,my,x,y,width,height)?ui.accentColor():ui.line(),4);
+        caption(g,Component.literal(text),x+width/2-3,y+(height-9)/2,width-5,1,ui.text());
+    }
+    public void draw(GuiGraphicsExtractor g,int mx,int my,float dt){
+        updateFilter();fitEffects();hits.clear();
+        var ui=UiOptions.current;int h=panelHeight(),viewport=visibleRows()*CELL;
+        surface(g,x,y,w,h,ui.tint(ClientSkin.CANVAS),ui.line(),7);
+        caption(g,Component.literal("Recettes"),x+7,y+6,w-(w>=78?32:12),1,ui.text());
+        String total=Integer.toString(filtered.size());
+        int countWidth=mc.font.width(RpgSurfaces.clientComponent(Component.literal(total)));
+        if(w>=78)caption(g,Component.literal(total),x+w-countWidth-7,y+7,countWidth+1,.85f,ui.muted());
+        surface(g,x+5,y+21,w-10,20,ui.tint(ClientSkin.PANEL),search.isFocused()?ui.accentColor():ui.line(),4);
+        search.setTextColor(ui.text());search.extractWidgetRenderState(g,mx,my,dt);
+        int offset=scroll.prepare(page,filtered.size(),cols,CELL,viewport);
+        if(restoreAt!=null){page=scroll.restore(restoreAt);offset=(int)Math.round(scroll.motion.position());restoreAt=null;}
+        int first=offset/CELL*cols,gridX=x+(w-cols*CELL)/2,gridY=y+GRID_TOP;
+        g.enableScissor(x+2,gridY,x+w-2,gridY+viewport);
+        for(int i=first;i<Math.min(filtered.size(),first+(visibleRows()+1)*cols);i++){
+            var entry=filtered.get(i);
+            int rx=gridX+i%cols*CELL,ry=gridY+i/cols*CELL-offset;
+            boolean over=!modal()&&my>=gridY&&my<gridY+viewport&&inside(mx,my,rx,ry,CELL,CELL);
+            if(over)UiTheme.roundedRaw(g,rx,ry,CELL,CELL,UiTheme.alpha(ui.accentColor(),.35f),3);
+            g.item(entry.item,rx+1,ry+1);hits.add(new Hit(rx,ry,entry));
+            if(over)g.setTooltipForNextFrame(mc.font,List.of(entry.title.getVisualOrderText(),Component.literal(entry.recipes.isEmpty()?"Aucune recette connue":entry.recipes.size()+(entry.recipes.size()==1?" recette":" recettes")).getVisualOrderText()),mx,my);
+        }
+        if(filtered.isEmpty())caption(g,Component.literal("Aucun résultat"),x+7,gridY+4,w-14,.85f,ui.muted());
+        g.disableScissor();scroll.bar(g,x+w-4,gridY,viewport);
+        if(pages()>1){
+            nav(g,"‹",x+5,y+h-19,19,15,mx,my);nav(g,"›",x+w-24,y+h-19,19,15,mx,my);
+            String counter=(page+1)+" / "+pages();
+            int tw=Math.round(mc.font.width(RpgSurfaces.clientComponent(Component.literal(counter)))*.85f);
+            caption(g,Component.literal(counter),x+(w-tw)/2,y+h-15,tw+2,.85f,ui.muted());
+        }
+        if(modal())detail(g,mx,my);
     }
     private void detail(GuiGraphicsExtractor g,int mx,int my){
-        g.fill(0,0,g.guiWidth(),g.guiHeight(),0xA0000000);modalX=(g.guiWidth()-212)/2;modalY=(g.guiHeight()-157)/2;
-        kiru.swing.ui.RpgSurfaces.frame(g,modalX,modalY,212,157,kiru.swing.ui.RpgSurfaces.GOLD,1);kiru.swing.ui.RpgSurfaces.label(g,selected==null?"Recettes":selected.station,modalX+12,modalY+13,166,.8f,UiTheme.MUTED,false);
-        kiru.swing.ui.RpgSurfaces.label(g,"\u00d7",modalX+190,modalY+12,14,1,UiTheme.TEXT,false);
+        var ui=UiOptions.current;
+        g.fill(0,0,g.guiWidth(),g.guiHeight(),0x99000000);
+        modalX=(g.guiWidth()-MODAL_W)/2;modalY=(g.guiHeight()-modalHeight())/2;
+        int x=modalX,y=modalY;
+        surface(g,x,y,MODAL_W,modalHeight(),ui.tint(ClientSkin.CANVAS),ui.line(),8);
+        caption(g,selectedItem.title,x+10,y+9,MODAL_W-49,1.12f,ui.text());
+        if(selected!=null)caption(g,Component.literal(selected.station),x+10,y+25,MODAL_W-26,.86f,ui.muted());
+        nav(g,"×",x+MODAL_W-27,y+7,20,20,mx,my);
+        g.fill(x+8,y+39,x+MODAL_W-8,y+40,ui.line());
         if(selected==null){
-            g.item(selectedItem.item,modalX+98,modalY+56);
-            kiru.swing.ui.RpgSurfaces.label(g,"Aucune recette transmise par le serveur",modalX+12,modalY+98,188,.75f,UiTheme.MUTED,false);
-            return;
+            g.item(selectedItem.item,x+11,y+49);
+            caption(g,Component.literal("Aucune recette connue"),x+36,y+54,MODAL_W-48,1,ui.muted());return;
         }
-        if(selectedItem.recipes.size()>1){kiru.swing.ui.RpgSurfaces.label(g,"\u2039",modalX+15,modalY+30,16,.85f,UiTheme.TEXT,false);kiru.swing.ui.RpgSurfaces.label(g,(recipePage+1)+" / "+selectedItem.recipes.size(),modalX+87,modalY+30,64,.75f,UiTheme.MUTED,false);kiru.swing.ui.RpgSurfaces.label(g,"\u203a",modalX+190,modalY+30,16,.85f,UiTheme.TEXT,false);}
-        for(int i=0;i<9;i++){int rx=modalX+14+i%3*25,ry=modalY+45+i/3*25;UiTheme.rounded(g,rx,ry,23,23,ClientSkin.RAISED);var stack=selected.ingredients.get(i);if(stack.isEmpty())continue;g.item(stack,rx+3,ry+3);if(mx>=rx&&mx<rx+23&&my>=ry&&my<ry+23)g.setTooltipForNextFrame(mc.font,stack,mx,my);}
-        kiru.swing.ui.RpgSurfaces.label(g,"\u2192",modalX+104,modalY+77,24,1,UiTheme.MUTED,false);
-        kiru.swing.ui.RpgSurfaces.medallion(g,modalX+148,modalY+64,35,kiru.swing.ui.RpgSurfaces.GOLD);g.item(selected.output,modalX+157,modalY+73);g.itemDecorations(mc.font,selected.output,modalX+157,modalY+73);
-        if(mx>=modalX+148&&mx<modalX+183&&my>=modalY+64&&my<modalY+99)g.setTooltipForNextFrame(mc.font,selected.title,mx,my);
-        var title=kiru.swing.i18n.FrenchItemNames.localize(selected.title);float scale=Math.min(.8f,188f/Math.max(1,mc.font.width(title)));
-        g.pose().pushMatrix();g.pose().translate(modalX+12,modalY+130);g.pose().scale(scale,scale);g.text(mc.font,title,0,0,UiTheme.TEXT,false);g.pose().popMatrix();
+        for(int i=0;i<9;i++){
+            int rx=x+16+i%3*25,ry=y+45+i/3*25;
+            surface(g,rx,ry,23,23,ui.tint(ClientSkin.PANEL),ui.line(),4);
+            var stack=selected.ingredients.get(i);if(stack.isEmpty())continue;
+            g.item(stack,rx+3,ry+3);g.itemDecorations(mc.font,stack,rx+3,ry+3);
+            if(inside(mx,my,rx,ry,23,23))g.setTooltipForNextFrame(mc.font,stack,mx,my);
+        }
+        caption(g,Component.literal("→"),x+108,y+78,23,1.1f,ui.muted());
+        surface(g,x+149,y+60,42,42,ui.tint(ClientSkin.RAISED),ui.accentColor(),7);
+        g.pose().pushMatrix();g.pose().translate(x+158,y+69);g.pose().scale(1.5f,1.5f);
+        g.item(selected.output,0,0);g.itemDecorations(mc.font,selected.output,0,0);g.pose().popMatrix();
+        if(inside(mx,my,x+149,y+60,42,42))g.setTooltipForNextFrame(mc.font,selectedItem.title,mx,my);
+        if(selectedItem.recipes.size()>1){
+            nav(g,"‹",x+8,y+modalHeight()-25,24,18,mx,my);nav(g,"›",x+MODAL_W-32,y+modalHeight()-25,24,18,mx,my);
+            String progress="Variante "+(recipePage+1)+" / "+selectedItem.recipes.size();
+            int width=mc.font.width(RpgSurfaces.clientComponent(Component.literal(progress)));
+            caption(g,Component.literal(progress),x+(MODAL_W-width)/2,y+modalHeight()-20,width+2,1,ui.muted());
+        }
     }
 }

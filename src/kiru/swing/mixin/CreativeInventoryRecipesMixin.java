@@ -15,27 +15,32 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
 @Mixin(value=CreativeModeInventoryScreen.class,remap=false)
-public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScreen<AbstractContainerMenu> {
+public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScreen<AbstractContainerMenu> implements InventoryRecipes.Host {
     @Unique private InventoryRecipes companion$recipes;
     @Unique private kiru.swing.menus.InventoryButtons companion$buttons;
-    @Unique private kiru.swing.menus.InventoryButtonGeometry.Box companion$recipeBounds;
+    @Override public InventoryRecipes companionRecipeBrowser(){return companion$recipes;}
     @Unique private int companion$mx,companion$my;
     protected CreativeInventoryRecipesMixin(AbstractContainerMenu menu,Inventory inventory,Component title){super(menu,inventory,title,195,136);}
     @Inject(method="init",at=@At("RETURN"))
     private void companion$init(CallbackInfo ci){
-        companion$buttons=new kiru.swing.menus.InventoryButtons(this);companion$recipeBounds=null;
+        companion$buttons=new kiru.swing.menus.InventoryButtons(this);
+        var previous=companion$recipes;
         companion$recipes=null;if(!(kiru.swing.modules.RemoteModules.allowed("inventoryStyle")&&kiru.swing.hud.PlayUiSettings.get().recipeSidebar))return;
         int shift=Math.min(0,width-leftPos-imageWidth-18-88);shift=Math.max(4-leftPos,shift);
         if(shift!=0){leftPos+=shift;for(var child:children())if(child instanceof AbstractWidget widget)widget.setX(widget.getX()+shift);}
-        int w=Math.min(220,width-leftPos-imageWidth-16);if(w<60)return;
-        companion$recipes=new InventoryRecipes(width-w-6,6,w,height-12);companion$recipeBounds=new kiru.swing.menus.InventoryButtonGeometry.Box(width-w-6,6,w,height-12);addWidget(companion$recipes.search);
+        int x=leftPos+imageWidth+10,w=width-x-6,y=Math.max(6,topPos-30);
+        if(w<60)return;
+        companion$recipes=new InventoryRecipes(x,y,w,height-y-6,leftPos+imageWidth+2);
+        companion$recipes.restore(previous);
+        addWidget(companion$recipes.search);
+        if(companion$recipes.search.isFocused())setFocused(companion$recipes.search);
     }
     @ModifyVariable(method="extractRenderState",at=@At("HEAD"),argsOnly=true,ordinal=0)
     private int companion$mouseX(int x){companion$mx=x;return companion$recipes!=null&&companion$recipes.modal()?Integer.MIN_VALUE:x;}
     @ModifyVariable(method="extractRenderState",at=@At("HEAD"),argsOnly=true,ordinal=1)
     private int companion$mouseY(int y){companion$my=y;return companion$recipes!=null&&companion$recipes.modal()?Integer.MIN_VALUE:y;}
     @Inject(method="extractRenderState",at=@At("RETURN"))
-    private void companion$draw(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){if(companion$recipes!=null)companion$recipes.draw(g,companion$mx,companion$my,dt);if(companion$buttons!=null)companion$buttons.draw(g,companion$mx,companion$my,leftPos,topPos,new kiru.swing.menus.InventoryButtonGeometry.Box(leftPos-6,topPos-30,imageWidth+12,imageHeight+48),companion$recipeBounds,companion$recipes!=null&&companion$recipes.modal());}
+    private void companion$draw(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){if(companion$recipes!=null)companion$recipes.draw(g,companion$mx,companion$my,dt);if(companion$buttons!=null)companion$buttons.draw(g,companion$mx,companion$my,leftPos,topPos,new kiru.swing.menus.InventoryButtonGeometry.Box(leftPos-6,topPos-30,imageWidth+12,imageHeight+48),companion$recipes==null?null:companion$recipes.bounds(),companion$recipes!=null&&companion$recipes.modal());}
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void companion$click(MouseButtonEvent event,boolean twice,CallbackInfoReturnable<Boolean> ci){
         if(companion$buttons!=null&&!(companion$recipes!=null&&companion$recipes.modal())&&companion$buttons.click(event,!menu.getCarried().isEmpty())){ci.setReturnValue(true);return;}
@@ -51,10 +56,10 @@ public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScr
     private void companion$outside(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> ci){if(companion$buttons!=null&&companion$buttons.contains(x,y))ci.setReturnValue(false);}
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
     private void companion$key(KeyEvent event,CallbackInfoReturnable<Boolean> ci){
-        if(companion$recipes==null)return;
-        if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&companion$recipes.escape()){setFocused(null);ci.setReturnValue(true);}
-        else if(companion$recipes.modal())ci.setReturnValue(true);
-        else if(companion$recipes.search.isFocused()){companion$recipes.search.keyPressed(event);ci.setReturnValue(true);}
+        if(companion$recipes!=null&&companion$recipes.key(event)){
+            setFocused(companion$recipes.search.isFocused()?companion$recipes.search:null);
+            ci.setReturnValue(true);
+        }
     }
     @Inject(method="charTyped",at=@At("HEAD"),cancellable=true)
     private void companion$type(CharacterEvent event,CallbackInfoReturnable<Boolean> ci){if(companion$recipes!=null&&companion$recipes.search.isFocused()){companion$recipes.search.charTyped(event);ci.setReturnValue(true);}}

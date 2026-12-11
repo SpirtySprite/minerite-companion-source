@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.36",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Recettes de l’inventaire",
+      "summary": "Consultez les recettes à côté de l’inventaire en survie et en créatif.",
+      "sections": [
+        {
+          "title": "Catalogue",
+          "items": [
+            "Les objets défilent par lignes. La molette s’arrête au dernier objet. Effacer une recherche restaure la position précédente.",
+            "Ctrl + F ouvre la recherche et Entrée affiche une recette. La fiche et la recherche restent ouvertes après un changement d’échelle."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.35",
       "github": false,
       "date": "2026-12-11",

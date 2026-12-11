@@ -3,6 +3,8 @@ package fr.minerite.uilab;
 import fr.minerite.companion.api.CompanionApi;
 import java.nio.file.Path;
 import java.util.List;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.KeyEvent;
 import kiru.swing.menus.*;
 import kiru.swing.ui.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -480,6 +482,58 @@ public final class RpgMenuSmoke {
                             capture(api,"prestige-effects");
                             ranks.verifyEntry(9);
                             System.out.println("PRESTIGE_SHEET_PASSED rank inspection, search, complete scrollable lore, compact actions and stale slot guard");
+                            mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
+                            mc.player.containerMenu=mc.player.inventoryMenu;
+                            mc.gui.setScreen(new CompanionInventoryScreen(mc.player));
+                        }
+                        if(age==538+types.size()*6){
+                            capture(api,"inventory-recipes");
+                            mc.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED,1200));
+                        }
+                        if(age==541+types.size()*6){
+                            capture(api,"inventory-recipes-effects");
+                            recipeSearch(mc.gui.screen(),"diamant");
+                        }
+                        if(age==544+types.size()*6){
+                            var screen=mc.gui.screen();
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                            if(!recipeBrowser(screen).modal())throw new AssertionError("Search result did not open a recipe");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                        }
+                        if(age==548+types.size()*6){
+                            var screen=mc.gui.screen();var browser=recipeBrowser(screen);
+                            if(!browser.modal()||!browser.search.getValue().equals("diamant"))throw new AssertionError("Lost open recipe or query during resize");
+                            capture(api,"inventory-recipe-detail");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
+                            if(browser.modal()||screen!=mc.gui.screen())throw new AssertionError("Esc closed inventory with its recipe");
+                            mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);
+                            mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),false));
+                        }
+                        if(age==554+types.size()*6){
+                            capture(api,"creative-recipes");
+                            recipeSearch(mc.gui.screen(),"diamant");
+                            mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                            if(!recipeBrowser(mc.gui.screen()).modal())throw new AssertionError("Creative recipe input routed to vanilla search");
+                            mc.gui.setScreen(new RecipeViewportPreview());
+                        }
+                        if(age==558+types.size()*6){
+                            var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
+                            browser.wheel(22,70,-100);
+                        }
+                        if(age==572+types.size()*6){
+                            var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
+                            checkRecipeEnd(browser);
+                            browser.wheel(22,70,-100);
+                        }
+                        if(age==584+types.size()*6){
+                            var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
+                            checkRecipeEnd(browser);browser.search.setValue("diamant");
+                        }
+                        if(age==589+types.size()*6)((RecipeViewportPreview)mc.gui.screen()).browser.search.setValue("");
+                        if(age==594+types.size()*6){
+                            var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
+                            checkRecipeEnd(browser);
+                            System.out.println("INVENTORY_RECIPES_PASSED survival and creative search, native recipe detail, GUI resize and stable last row after wheel and filter");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -492,6 +546,25 @@ public final class RpgMenuSmoke {
                 }
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
+    }
+    private static InventoryRecipes recipeBrowser(Screen screen)throws Exception{
+        if(screen instanceof InventoryRecipes.Host host&&host.companionRecipeBrowser()!=null)return host.companionRecipeBrowser();
+        throw new AssertionError("No inventory recipe sidebar");
+    }
+    private static void recipeSearch(Screen screen,String query)throws Exception{
+        screen.keyPressed(new KeyEvent(InputConstants.KEY_F,0,InputConstants.MOD_CONTROL));
+        for(int cp:query.codePoints().toArray())screen.charTyped(new net.minecraft.client.input.CharacterEvent(cp));
+        if(!recipeBrowser(screen).search.getValue().equals(query))throw new AssertionError("Inventory did not route search input");
+    }
+    private static void checkRecipeEnd(InventoryRecipes browser)throws Exception{
+        var field=InventoryRecipes.class.getDeclaredField("scroll");field.setAccessible(true);
+        var motion=((ListScroll)field.get(browser)).motion;
+        if(motion.max()<=0||Math.abs(motion.position()-motion.max())>1||motion.target()!=motion.max())throw new AssertionError("Recipe list left its last row");
+    }
+    private static final class RecipeViewportPreview extends Screen {
+        private final InventoryRecipes browser=new InventoryRecipes(10,10,102,115);
+        RecipeViewportPreview(){super(Component.literal("Recettes"));}
+        @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){browser.draw(g,mx,my,dt);}
     }
     private static final class LorePreview extends Screen {
         LorePreview(){super(Component.literal("Equipment"));}
