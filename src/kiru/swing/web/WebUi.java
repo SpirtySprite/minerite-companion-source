@@ -158,7 +158,7 @@ public final class WebUi {
     public static void removed(Screen screen){
         if(screen!=ownerScreen)return;
         if(view!=null){
-            if(screen instanceof kiru.swing.hud.SettingsScreen||screen instanceof kiru.swing.modules.AppearanceScreen){
+            if(screen instanceof kiru.swing.hud.SettingsScreen||screen instanceof kiru.swing.modules.AppearanceScreen||screen instanceof kiru.swing.modules.HubScreen){
                 try{
                     String place=view.evaluate("window.captureBrowsePlace?window.captureBrowsePlace():''");
                     if(place.startsWith("{"))browsePlaces.put(screen,JsonParser.parseString(place).getAsJsonObject());

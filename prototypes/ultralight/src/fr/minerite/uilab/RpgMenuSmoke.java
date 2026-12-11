@@ -53,7 +53,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1400)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1520)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(age==10){
@@ -181,7 +181,10 @@ public final class RpgMenuSmoke {
                     UiOptions.current.webUi=true;
                     mc.gui.setScreen(new kiru.swing.modules.HubScreen());
                 }
-                if(age==132){capture(api,"vector-modules");mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));}
+                if(age==132){
+                    if(!reviewDirectory(api,mc)){age--;return;}
+                    mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));
+                }
                 if(age==164){
                     capture(api,"vector-settings");
                     kiru.swing.hud.HudLayout.settings.pvpOverlay=false;
@@ -897,6 +900,98 @@ public final class RpgMenuSmoke {
     }
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
+    }
+    private static int directoryReview,directoryWidth,directoryHeight;
+    private static kiru.swing.modules.HubScreen directory,nativeDirectory;
+    private static boolean reviewDirectory(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        switch(directoryReview++){
+            case 0 -> {
+                directory=(kiru.swing.modules.HubScreen)mc.gui.screen();
+                capture(api,"vector-modules");
+                inspector("function hubList(){return document.querySelector('.directory-results')} function hubQuery(q){var f=document.getElementById('search');f.focus({preventScroll:true});f.value=q;f.dispatchEvent(new Event('input',{bubbles:true}))} function hubKey(k){document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}))} function hubEnd(){var s=hubList();return s.scrollTop>0&&Math.abs(s.scrollTop+s.clientHeight-s.scrollHeight)<2} hubList().scrollTop=hubList().scrollHeight");
+                inspectorCheck("hubEnd()");
+                inspector("hubQuery('zoom');hubKey('Enter')");
+            }
+            case 7 -> {
+                inspectorCheck("current.kind==='settings'&&current.module.id==='zoom'");
+                mc.gui.screen().onClose();
+            }
+            case 13 -> {
+                if(mc.gui.screen()!=directory)throw new AssertionError("Module settings lost the parent directory");
+                inspectorCheck("current.query==='zoom'&&document.activeElement.dataset.action==='open:zoom'");
+                directoryWidth=mc.getWindow().getWidth();directoryHeight=mc.getWindow().getHeight();
+                mc.getWindow().setWindowed(1024,768);mc.resizeGui();
+                inspector("hubQuery('minage')");
+            }
+            case 18 -> {
+                inspectorCheck("current.query==='minage'&&document.querySelectorAll('.search-results .result-help').length>=2");
+                inspector("document.getElementById('search').focus();hubKey('ArrowDown');var firstResult=document.activeElement.dataset.action;hubKey('End')");
+                inspectorCheck("document.activeElement.dataset.action!==firstResult&&document.activeElement.matches('.tile-name')");
+                inspector("hubKey('Home')");
+                inspectorCheck("document.activeElement.dataset.action===firstResult");
+                capture(api,"directory-search");
+                inspector("hubQuery('inexistant-zz')");
+            }
+            case 21 -> {
+                inspectorCheck("!!document.querySelector('.library-empty [data-directory-clear]')");
+                inspector("document.querySelector('.library-empty button').click()");
+            }
+            case 23 -> {
+                inspectorCheck("current.query===''&&hubEnd()");
+                inspector("document.querySelector('[data-action=\"category:1\"]').click()");
+            }
+            case 28 -> {
+                inspectorCheck("hubList().scrollTop===0");
+                inspector("document.querySelector('[data-action=\"category:0\"]').click()");
+            }
+            case 33 -> {
+                inspectorCheck("hubEnd()");
+                inspector("document.querySelector('[data-module-filter=favourites]').click()");
+                inspectorCheck("moduleFilter==='favourites'&&hubList().scrollTop===0");
+                inspector("document.querySelector('[data-module-filter=all]').click()");
+                inspectorCheck("hubEnd()");
+                inspector("document.querySelector('[data-action=shortcuts]').click()");
+            }
+            case 39 -> {
+                if(!(mc.gui.screen() instanceof kiru.swing.modules.KeybindScreen))throw new AssertionError("Shortcut route missed");
+                mc.gui.screen().onClose();
+            }
+            case 45 -> {
+                if(mc.gui.screen()!=directory)throw new AssertionError("Shortcut route created another directory");
+                inspectorCheck("hubEnd()");
+                mc.getWindow().setWindowed(directoryWidth,directoryHeight);mc.resizeGui();
+                UiOptions.current.webUi=false;nativeDirectory=new kiru.swing.modules.HubScreen();mc.gui.setScreen(nativeDirectory);
+            }
+            case 51 -> {
+                var geometry=(kiru.swing.hud.HubGeometry)hubField("layout");
+                var motion=(kiru.swing.ui.SmoothScroll)hubField("scroll");
+                nativeDirectory.mouseScrolled(geometry.contentX()+2,geometry.listTop()+5,0,-200);
+                if(motion.max()<=0||motion.target()!=motion.max())throw new AssertionError("Native module fixture needs overflow");
+            }
+            case 56 -> {
+                var field=(net.minecraft.client.gui.components.EditBox)hubField("search");
+                field.setValue("zoom");
+                if(((kiru.swing.ui.SmoothScroll)hubField("scroll")).target()!=0)throw new AssertionError("Filtered native list opened below the first row");
+                mc.options.guiScale().set(3);mc.resizeGui();
+            }
+            case 61 -> {
+                ((net.minecraft.client.gui.components.EditBox)hubField("search")).setValue("");
+                var motion=(kiru.swing.ui.SmoothScroll)hubField("scroll");
+                if(motion.max()<=0||motion.position()!=motion.max())throw new AssertionError("Clearing native search after resize lost last row");
+                var category=kiru.swing.modules.HubScreen.class.getDeclaredMethod("chooseCategory",int.class);category.setAccessible(true);
+                category.invoke(nativeDirectory,1);category.invoke(nativeDirectory,0);
+                if(motion.position()!=motion.max())throw new AssertionError("Native category switch lost last row");
+                mc.options.guiScale().set(2);mc.resizeGui();UiOptions.current.webUi=true;mc.gui.setScreen(directory);
+            }
+            case 67 -> {
+                System.out.println("MODULE_DIRECTORY_RETURN_PASSED web keyboard settings, search and filter return, shortcuts parent, native resize and category bookmarks");
+                return true;
+            }
+        }
+        return false;
+    }
+    private static Object hubField(String name)throws Exception{
+        var field=kiru.swing.modules.HubScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(nativeDirectory);
     }
     private static String inspector(String script)throws Exception{
         var field=kiru.swing.web.WebUi.class.getDeclaredField("view");field.setAccessible(true);

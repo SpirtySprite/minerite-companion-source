@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.45",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Parcourir les modules",
+      "summary": "Retrouvez la même rangée après une recherche ou un passage dans les réglages.",
+      "sections": [
+        {
+          "title": "Bibliothèque",
+          "items": [
+            "La recherche reste visible. Une croix permet de l’effacer et de reprendre la liste à sa position précédente.",
+            "Dans la grille Vector, la flèche bas sélectionne le premier résultat et Entrée ouvre ses réglages.",
+            "Chaque catégorie conserve sa position. Le bouton Raccourcis ramène à la bibliothèque depuis laquelle il a été ouvert."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.44",
       "github": false,
       "date": "2026-12-11",

@@ -36,7 +36,7 @@ function vectorSidebar(model){
     }).join('')+'</nav><div class="library-dock">'+libraryNav('overlay','Réglages','data-action="settings"')+
         libraryNav('coordinates','Modifier le HUD','data-action="hud"')+'</div></aside>';
 }
-function directoryRow(c){
+function vectorDirectoryRow(c,searching){
     var identity=window.vectorIdentities&&window.vectorIdentities[c.id],color=c.customAccent||(identity&&identity.color);
     var id=esc(c.id),label=esc(c.label),off=c.disabled?' disabled':'',accent=color?' style="--module-accent:#'+esc(color)+'"':'';
     if(c.customAccent)accent=' style="--module-accent:#'+esc(c.customAccent)+';--library-icon:#'+esc(c.customAccent)+'"';
@@ -50,20 +50,59 @@ function directoryRow(c){
     return '<article class="module-card vector-tile compact-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
         '<button class="tile-identity" role="switch" aria-checked="'+!!c.checked+'" data-action="toggle:'+id+'" title="'+state+' · '+label+'" aria-label="Activer '+label+'"'+off+'>'+
         (c.showIcon===false?(c.checked?'✓':'○'):'<span>'+moduleIcon(c.id)+'</span>')+'</button>'+
-        '<div class="tile-details"><button class="tile-name" data-action="open:'+id+'" title="'+hint+'"'+off+'>'+label+'</button>'+
-        '<div class="tile-tools">'+tool('pin','Favori',pin,'aria-pressed="'+!!c.favourite+'"')+tool('open','Réglages',gear)+'</div></div></article>';
+        '<div class="tile-details">'+(searching?'<small class="result-category">'+esc(c.category)+'</small>':'')+
+        '<button class="tile-name" data-action="open:'+id+'" title="'+hint+'"'+off+'>'+label+'</button>'+
+        (searching?(hint?'<span class="result-help">'+hint+'</span>':'')+'</div>':'')+
+        '<div class="tile-tools">'+tool('pin','Favori',pin,'aria-pressed="'+!!c.favourite+'"')+tool('open','Réglages',gear)+'</div>'+(searching?'':'</div>')+'</article>';
 }
 function moduleDirectory(model){
     vectorLastDirectory=model;renderedModuleFilter=moduleFilter;
     var list=filteredCards(model);
     var heading=moduleFilter==='favourites'?'Favoris':moduleFilter==='active'?'Modules actifs':'Modules';
+    var searching=!!(model.query||'').trim(),count=list.length+' '+(searching?'résultat':'module')+(list.length===1?'':'s');
+    var empty=searching?'Aucun module trouvé.':moduleFilter==='favourites'?'Aucun favori dans cette catégorie.':'Aucun module dans cette vue.';
     return '<div class="vector-shell library-window">'+vectorSidebar(model)+'<main class="vector-main library-main">'+
-        '<header class="library-head"><div><h1>'+heading+'</h1><p>'+esc(list.length)+' modules</p></div>'+
-        '<label class="library-find">'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Rechercher…" value="'+esc(model.query||'')+'"></label>'+
+        '<header class="library-head"><div><h1>'+heading+'</h1><p role="status">'+count+'</p></div>'+
+        '<div class="library-find'+(searching?' has-query':'')+'">'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Rechercher un module…" value="'+esc(model.query||'')+'">'+
+        (searching?'<button type="button" data-directory-clear aria-label="Effacer la recherche" title="Effacer la recherche">×</button>':'<kbd aria-hidden="true">/</kbd>')+'</div>'+
         '<button class="library-dismiss" data-action="back" title="Retour au jeu" aria-label="Retour au jeu">×</button></header>'+
         '<nav class="library-tabs" aria-label="Catégories">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'">'+esc(a.label)+'</button>';}).join('')+'</nav>'+
-        '<div class="scroll directory-results">'+(list.length?'<div class="library-grid">'+list.map(directoryRow).join('')+'</div>':'<div role="status" class="empty">Aucun module trouvé.</div>')+'</div></main></div>';
+        '<div class="scroll directory-results">'+(list.length?'<div class="library-grid'+(searching?' search-results':'')+'">'+list.map(function(c){return vectorDirectoryRow(c,searching)}).join('')+'</div>':'<div class="empty library-empty">'+empty+(searching?'<button type="button" data-directory-clear>Effacer la recherche</button>':'')+'</div>')+'</div></main></div>';
 }
+document.addEventListener('click',function(event){
+    if(!event.target.closest('[data-directory-clear]'))return;
+    var field=document.getElementById('search');
+    field.value='';field.focus({preventScroll:true});field.dispatchEvent(new Event('input',{bubbles:true}));
+});
+var directoryIntent=null;
+document.addEventListener('input',function(event){if(event.target.id==='search')directoryIntent=null});
+document.addEventListener('mousedown',function(){directoryIntent=null});
+function jumpToDirectoryResult(open){
+    var button=document.querySelector('.library-grid .tile-name:not(:disabled)');
+    if(!button)return;
+    button.focus({preventScroll:true});button.scrollIntoView({block:'nearest',inline:'nearest'});
+    if(open)button.click();
+}
+document.addEventListener('keydown',function(event){
+    if(event.altKey||event.metaKey||event.ctrlKey||!event.target.closest||!event.target.closest('.library-window'))return;
+    if(event.target.id==='search'&&(event.key==='Enter'||event.key==='ArrowDown')){
+        event.preventDefault();
+        if(event.repeat)return;
+        if(current.query===event.target.value)jumpToDirectoryResult(event.key==='Enter');
+        else directoryIntent={id:current.directoryId,query:event.target.value,open:event.key==='Enter'};
+        return;
+    }
+    if(!event.target.matches('.tile-name')||!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    var buttons=Array.from(document.querySelectorAll('.library-grid .tile-name'));
+    var first=buttons[0].closest('.module-card').getBoundingClientRect().top;
+    var cols=buttons.filter(function(b){return Math.abs(b.closest('.module-card').getBoundingClientRect().top-first)<1}).length;
+    var i=buttons.indexOf(event.target),delta={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:-1,ArrowRight:1}[event.key];
+    var step=event.key==='End'?-1:event.key==='Home'?1:Math.sign(delta);
+    var next=event.key==='Home'?0:event.key==='End'?buttons.length-1:Math.max(0,Math.min(buttons.length-1,i+delta));
+    while(buttons[next]&&buttons[next].disabled)next+=step;
+    event.preventDefault();
+    if(buttons[next]){buttons[next].focus({preventScroll:true});buttons[next].scrollIntoView({block:'nearest',inline:'nearest'});}
+});
 function vectorSectionNavigation(model){
     var groups=(model.navigation||[]).map(function(item){
         return '<button data-action="'+esc(item.id)+'" aria-current="'+(item.selected?'page':'false')+'"><strong>'+esc(item.label)+'</strong>'+
@@ -351,6 +390,7 @@ hudEditor=function(m){
 
 // Minecraft reuses a parent Screen when a child closes. The host gives its saved place back on the first render.
 var studioBeforeSearch=null;
+var directoryHomes={};
 function studioPlace(scroller){
     return {top:scroller.scrollTop,bottom:scroller.scrollTop>0&&scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<1};
 }
@@ -358,6 +398,10 @@ function restoreStudioScroll(scroller,place){
     scroller.scrollTop=place.bottom?scroller.scrollHeight:place.top;
 }
 window.captureBrowsePlace=function(){
+    if(current&&current.kind==='modules'){
+        rememberDirectory();
+        return JSON.stringify({directory:directoryReturn,homes:directoryHomes});
+    }
     var studio=document.querySelector('.studio-model-scroll');
     if(studio)return JSON.stringify({studio:studioPlace(studio),beforeSearch:studioBeforeSearch,page:current.page,query:current.query});
     var fields=document.querySelector('.vector-preferences .vector-settings-scroll,#vector-module-fields');
@@ -368,6 +412,14 @@ window.captureBrowsePlace=function(){
         mode:browse.mode,fields:vectorBookmark(fields),rail:rail?rail.scrollTop:0,action:document.activeElement.dataset.action});
 };
 window.restoreBrowsePlace=function(place){
+    if(place.directory&&current&&current.kind==='modules'&&place.directory.id===current.directoryId){
+        if(moduleFilter!==place.directory.filter||inspectedId!==place.directory.inspected){
+            moduleFilter=place.directory.filter;inspectedId=place.directory.inspected;
+            signature='';window.updatePage(current);
+        }
+        directoryHomes=place.homes||{};directoryReturn=place.directory;restoreDirectory(current);
+        return;
+    }
     if(place.studio){
         var studio=document.querySelector('.studio-model-scroll');
         if(studio&&current.page===place.page&&current.query===place.query){
@@ -420,6 +472,16 @@ function revealSection(model){
 }
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
+    var directory=same&&model.kind==='modules'&&directoryScroller(),directoryChanged=false,restoreHome=null;
+    if(!same)directoryHomes={};
+    if(directory){
+        var previousScope=directoryScope(current,renderedModuleFilter),nextScope=directoryScope(model,moduleFilter);
+        directoryChanged=previousScope!==nextScope||current.query!==model.query;
+        if(directoryChanged){
+            if(!(current.query||'').trim())directoryHomes[previousScope]=directoryPlace(directory);
+            if(!(model.query||'').trim())restoreHome=directoryHomes[nextScope];
+        }
+    }
     var studio=same&&model.kind==='studio'&&!model.fullscreen&&document.querySelector('.studio-model-scroll');
     var nextStudioPlace=null;
     if(!same)studioBeforeSearch=null;
@@ -449,6 +511,12 @@ window.updatePage=function(model){
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    if(directoryChanged)restoreDirectoryPlace(directoryScroller(),restoreHome);
+    if(directoryIntent){
+        var intent=directoryIntent,field=document.getElementById('search');
+        if(model.directoryId!==intent.id||!field||field.value!==intent.query)directoryIntent=null;
+        else if(model.query===intent.query){directoryIntent=null;jumpToDirectoryResult(intent.open);}
+    }
     if(nextStudioPlace)restoreStudioScroll(document.querySelector('.studio-model-scroll'),nextStudioPlace);
     if(preferences){
         var pane=document.querySelector('.vector-preferences .vector-settings-scroll');
