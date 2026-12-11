@@ -6,6 +6,8 @@ import java.util.List;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.KeyEvent;
 import kiru.swing.menus.*;
+import kiru.swing.modules.AutoMining;
+import kiru.swing.modules.ModuleSettings;
 import kiru.swing.ui.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,9 +55,10 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1520)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1640)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
+                if(drillTick>=0){verifyAdaptiveMining(mc);return;}
                 if(age==10){
                     mc.options.pauseOnLostFocus=false;
                     if(Boolean.getBoolean("companion.uilab.disposable")){
@@ -182,6 +185,7 @@ public final class RpgMenuSmoke {
                     UiOptions.current.webUi=true;
                     mc.gui.setScreen(new kiru.swing.modules.HubScreen());
                 }
+                if(age==122&&!reviewAutoMining(api,mc)){age--;return;}
                 if(age==132){
                     if(!reviewDirectory(api,mc)){age--;return;}
                     mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));
@@ -883,7 +887,7 @@ public final class RpgMenuSmoke {
                         if(age>995+types.size()*6&&!kiru.swing.modules.PickaxeLibrary.reloading&&"true".equals(inspector("!!current.status&&current.status.indexOf('importé')>=0"))){
                             inspectorCheck("current.page===2&&Math.abs(gallery().scrollTop-reloadDepth)<2");
                             System.out.println("STUDIO_RESOURCE_RELOAD_PASSED real reload retained the current gallery page and offset");
-                            System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
+                            System.out.println("VECTOR_WORKSPACES_CAPTURED");drillTick=0;
                         }
                         return;
                     }
@@ -901,6 +905,97 @@ public final class RpgMenuSmoke {
     }
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
+    }
+    private static int autoReview,originalSlot;
+    private static int drillTick=-1;
+    private static boolean drillStarted;
+    private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
+    private static void verifyAdaptiveMining(net.minecraft.client.Minecraft mc)throws Exception{
+        var target=new net.minecraft.core.BlockPos(0,146,3);
+        var server=mc.getSingleplayerServer();
+        var dimension=mc.level.dimension();
+        if(++drillTick==1){
+            mc.gui.setScreen(null);mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
+            mc.player.getInventory().setSelectedSlot(0);
+            ModuleSettings.data.autoMining=new ModuleSettings.AutoMiningSettings();ModuleSettings.data.autoMiningEnabled=true;
+            server.execute(()->{
+                var commands=server.getCommands();var source=server.createCommandSourceStack();
+                commands.performPrefixedCommand(source,"gamemode survival @a");
+                commands.performPrefixedCommand(source,"tp @a 0.5 145 0.5 0 0");
+                commands.performPrefixedCommand(source,"item replace entity @a hotbar.0 with torch");
+                commands.performPrefixedCommand(source,"item replace entity @a hotbar.5 with diamond_pickaxe");
+                commands.performPrefixedCommand(source,"fill 0 145 0 0 145 5 air");
+                commands.performPrefixedCommand(source,"setblock 0 146 3 stone");
+            });
+        }
+        if(drillTick>120)throw new AssertionError("Shortcut drill timed out: "+AutoMining.status()+" · "+AutoMining.detectedTool()+" · "+mc.player.position()+" · focus "+mc.isWindowActive());
+        var inv=mc.player.getInventory();
+        if(!drillStarted&&drillTick>=5&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)&&mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.STONE)){
+            // Deliver the synthetic shortcut under the same focused-window condition as a physical keypress.
+            var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
+            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+            drillStarted=true;
+        }else if(drillStarted&&blockMined==null&&mc.level.getBlockState(target).isAir()&&AutoMining.active()){
+            if(!inv.getSelectedItem().is(net.minecraft.tags.ItemTags.PICKAXES))throw new AssertionError("Mining without hotbar tool");
+            blockMined=server.submit(()->server.getLevel(dimension).getBlockState(target).isAir());
+        }else if(blockMined!=null&&blockMined.isDone()){
+            if(!blockMined.join()){blockMined=null;return;}
+            AutoMining.stop();ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
+            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED actual shortcut, survival hotbar equip and integrated-server block removal");
+            done=true;mc.stop();
+        }
+        if(drillTick==12||drillTick==60)System.out.println("ADAPTIVE_DRILL_STATE key="+drillStarted+" status="+AutoMining.status()+" position="+mc.player.position()+" tool="+inv.getSelectedItem()+" target="+mc.level.getBlockState(target));
+    }
+    private static final ItemStack[] originalBar=new ItemStack[9];
+    private static ModuleSettings.AutoMiningSettings originalAuto;
+    private static boolean originalShortcut;
+    private static boolean reviewAutoMining(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        var inv=mc.player.getInventory();
+        switch(autoReview++){
+            case 0 -> {
+                originalAuto=ModuleSettings.data.autoMining;originalShortcut=ModuleSettings.data.autoMiningEnabled;
+                ModuleSettings.data.autoMining=new ModuleSettings.AutoMiningSettings();ModuleSettings.data.autoMiningEnabled=true;
+                originalSlot=inv.getSelectedSlot();
+                for(int i=0;i<9;i++){originalBar[i]=inv.getItem(i).copy();inv.setItem(i,ItemStack.EMPTY);}
+                inv.setSelectedSlot(0);inv.setItem(0,new ItemStack(Items.TORCH));
+                var worn=new ItemStack(Items.NETHERITE_PICKAXE);worn.setDamageValue(worn.getMaxDamage()-2);
+                inv.setItem(1,worn);inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));
+                inv.setItem(5,item(Items.DIAMOND_PICKAXE,"Pioche des galeries",0xabdaff,"Zone de minage : 3 × 3 × 2"));
+                if(!AutoMining.detectedTool().contains("case 6")||!AutoMining.dimensions().contains("3 × 3 × 2")||inv.getSelectedSlot()!=0)
+                    throw new AssertionError("Incorrect tool preview or hotbar changed during preview");
+                inspector("document.querySelector('[data-action=\"open:auto\"]').click()");
+            }
+            case 8 -> {
+                inspectorCheck("current.module.id==='auto'&&document.body.textContent.includes('Pioche des galeries')");
+                capture(api,"automine-start");
+                inspector("document.querySelector('.vector-essentials [data-action=\"row:0:0\"]').click()");
+            }
+            case 17 -> {
+                if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.mining()||!AutoMining.status().contains("pause"))
+                    throw new AssertionError("Start control failed to equip the predicted tool and pause during settings");
+                inv.setSelectedSlot(0);AutoMining.tick();
+                if(AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual tool switch was overridden");
+                inv.setSelectedSlot(2);AutoMining.start();
+                if(!AutoMining.active()||inv.getSelectedSlot()!=2)throw new AssertionError("Healthy held pickaxe was replaced");
+                AutoMining.stop();inv.setItem(2,ItemStack.EMPTY);inv.setItem(5,ItemStack.EMPTY);inv.setSelectedSlot(1);
+                AutoMining.start();
+                if(AutoMining.active()||!AutoMining.status().contains("bon état"))throw new AssertionError("Critical pickaxe accepted");
+                inv.setSelectedSlot(0);inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
+                ModuleSettings.data.autoMining.mine=false;AutoMining.start();
+                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Walking-only session changed hotbar");
+                AutoMining.stop();ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.adaptive=false;
+                AutoMining.start();
+                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual mining changed hotbar");
+                AutoMining.stop();
+                for(int i=0;i<9;i++)inv.setItem(i,originalBar[i]);
+                inv.setSelectedSlot(originalSlot);
+                ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
+                mc.gui.screen().onClose();
+                System.out.println("AUTOMINE_START_PASSED settings action, tool preview, footprint, healthy held preference, worn tool, manual handover, walking and manual mode");
+                return true;
+            }
+        }
+        return false;
     }
     private static int directoryReview,directoryWidth,directoryHeight;
     private static kiru.swing.modules.HubScreen directory,nativeDirectory;

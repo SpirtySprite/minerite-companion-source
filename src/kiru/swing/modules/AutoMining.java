@@ -6,6 +6,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import kiru.swing.compat.NativeInput;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.level.block.Blocks;
 
 public final class AutoMining {
     private static KeyMapping toggle;
@@ -20,7 +22,37 @@ public final class AutoMining {
     public static boolean optimising(){return optimising&&active()&&(ModuleSettings.data.autoMining.adaptive||ModuleSettings.data.autoMining.optimiseBps);}
     public static boolean mining(){return active()&&ModuleSettings.data.autoMining.mine&&(ModuleSettings.data.autoMining.adaptive?!pilot.paused(Minecraft.getInstance())&&pilot.mine():!optimising()||aim.aligned());}
     public static String status(){return active()?ModuleSettings.data.autoMining.adaptive?pilot.status():"Mode manuel : réglages conservés":lastStatus;}
-    public static String detectedTool(){var mc=Minecraft.getInstance();if(mc.player==null)return "En jeu uniquement";var size=aim.footprint(mc,null);return size.width()+" × "+size.height()+" × "+size.depth()+" blocs · portée "+String.format(java.util.Locale.ROOT,"%.1f",mc.player.blockInteractionRange());}
+    private static int toolSlot(Minecraft mc){
+        var inventory=mc.player.getInventory();
+        int held=inventory.getSelectedSlot();
+        var settings=ModuleSettings.data.autoMining;
+        if(!settings.adaptive||!settings.mine||active())return inventory.getItem(held).is(ItemTags.PICKAXES)?held:-1;
+        int best=-1;
+        float speed=-1;
+        for(int i=0;i<9;i++){
+            var tool=inventory.getItem(i);
+            if(!tool.is(ItemTags.PICKAXES)||kiru.swing.modules.mining.AdaptiveMiningPilot.almostBroken(tool))continue;
+            if(i==held)return held;
+            float candidate=tool.getDestroySpeed(Blocks.STONE.defaultBlockState());
+            if(candidate>speed){speed=candidate;best=i;}
+        }
+        return best;
+    }
+    public static String detectedTool(){
+        var mc=Minecraft.getInstance();
+        if(mc.player==null)return "En jeu uniquement";
+        int slot=toolSlot(mc);
+        if(slot<0)return "Aucune pioche disponible";
+        return mc.player.getInventory().getItem(slot).getHoverName().getString()+" · case "+(slot+1);
+    }
+    public static String dimensions(){
+        var mc=Minecraft.getInstance();
+        if(mc.player==null)return "En jeu uniquement";
+        int slot=toolSlot(mc);
+        if(slot<0)return "—";
+        var size=aim.footprint(mc.player.getInventory().getItem(slot));
+        return size.width()+" × "+size.height()+" × "+size.depth()+" blocs · portée "+String.format(java.util.Locale.ROOT,"%.1f",mc.player.blockInteractionRange());
+    }
     public static boolean aimAligned(){return aim.aligned();}
     public static String rate(){return String.format(java.util.Locale.ROOT,"%.1f BPS · %s",kiru.swing.modules.mining.MiningFeedback.bps(),aim.sprint()?"sprint":"marche");}
     public static void initialize(KeyMapping.Category category) {
@@ -47,11 +79,20 @@ public final class AutoMining {
         if(mc.player==null||mc.level==null||!mc.player.isAlive()||mc.player.isSpectator()){lastStatus="Rejoignez une mine avant de démarrer";return;}
         var settings=ModuleSettings.data.autoMining;
         if(!settings.forward&&!settings.mine){lastStatus="Activez le déplacement ou le minage dans les commandes manuelles";return;}
-        if(settings.adaptive&&settings.mine&&!mc.player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES)){lastStatus="Tenez une pioche en main";return;}
-        ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.save();
+        if(settings.adaptive&&settings.mine){
+            int slot=toolSlot(mc);
+            if(slot<0){lastStatus="Placez une pioche en bon état dans la barre rapide";return;}
+            mc.player.getInventory().setSelectedSlot(slot);
+        }
+        if(!ModuleSettings.data.autoMiningEnabled){ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.save();}
         SmartMining.stop("Minage automatique activé");state.start(modeHeld(mc));sessionLevel=mc.level;sessionPlayer=mc.player;
         var target=settings.target;target.sanitize();
-        if(settings.applyAngles&&target.configured){mc.player.setYRot((float)target.yaw);mc.player.setXRot((float)target.pitch);mc.player.yHeadRot=(float)target.yaw;}
+        if(settings.applyAngles&&target.configured){
+            float yaw=(float)target.yaw,pitch=(float)target.pitch;
+            mc.player.setYRot(yaw);mc.player.yRotO=yaw;
+            mc.player.setXRot(pitch);mc.player.xRotO=pitch;
+            mc.player.yHeadRot=yaw;mc.player.yHeadRotO=yaw;
+        }
         kiru.swing.modules.mining.MiningFeedback.reset();aim.reset();miningYaw=mc.player.getYRot();pilot.start(mc);
     }
     public static void tick() {
@@ -62,18 +103,9 @@ public final class AutoMining {
             if (!allowed(mc) || !mc.isWindowActive() || mc.gui.screen()!=null) { continue; }
             if (state.active) { stop(); notify(mc, "Auto mining off"); }
             else {
-                var settings = ModuleSettings.data.autoMining;
-                if (!settings.forward && !settings.mine) { notify(mc, "Activez le déplacement ou le minage dans les réglages du module."); continue; }
-                SmartMining.stop("Minage simple activé");state.start(shift); sessionLevel = mc.level;sessionPlayer=mc.player;
-                var target = settings.target; target.sanitize();
-                if (settings.applyAngles && target.configured) {
-                    float yaw = (float) target.yaw, pitch = (float) target.pitch;
-                    mc.player.setYRot(yaw); mc.player.yRotO = yaw;
-                    mc.player.setXRot(pitch); mc.player.xRotO = pitch;
-                    mc.player.yHeadRot = yaw; mc.player.yHeadRotO = yaw;
-                }
-                aim.reset();pilot.start(mc);
-                notify(mc,settings.adaptive?"Minage adaptatif démarré · pioche et terrain détectés":"Auto mining on · walking · Left Shift switches sprint");
+                start();
+                if(!active())notify(mc,lastStatus);
+                else notify(mc,ModuleSettings.data.autoMining.adaptive?"Minage adaptatif démarré":"Marche automatique · "+modeBinding()+" pour changer d’allure");
             }
         }
         if(active()&&ModuleSettings.data.autoMining.adaptive){

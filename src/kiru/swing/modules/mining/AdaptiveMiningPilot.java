@@ -21,23 +21,28 @@ public final class AdaptiveMiningPilot {
     public boolean forward() { return forward; }
     public boolean mine() { return mine; }
     public String status() { return status; }
+    public static boolean almostBroken(net.minecraft.world.item.ItemStack tool){
+        return tool.isDamageableItem()&&tool.getMaxDamage()-tool.getDamageValue()<=2;
+    }
     public boolean paused(Minecraft mc) { return mc.gui.screen()!=null||mc.gui.overlay()!=null; }
     public boolean tick(Minecraft mc,MiningAim aim,boolean wantsForward,boolean wantsMine) {
         var tool=mc.player.getMainHandItem();var pos=mc.player.position();boolean paused=paused(mc);
         boolean displaced=last!=null&&pos.distanceTo(last)>8;
         boolean damaged=mc.player.getHealth()<health-.01f;
         health=mc.player.getHealth();
+        boolean senseTerrain=!paused&&!damaged&&!displaced&&(!wantsMine||tool.is(ItemTags.PICKAXES)&&!almostBroken(tool));
         if(paused){progress.reset(pos.x,pos.z,MiningFeedback.total());wasPaused=true;}
-        else{
+        var size=aim.footprint(mc,null);
+        if(senseTerrain){
             if(wasPaused){aim.reset();progress.reset(pos.x,pos.z,MiningFeedback.total());wasPaused=false;}
-            aim.tick(mc,controller.yaw(),aim.footprint(mc,null),30,true);
+            aim.tick(mc,controller.yaw(),size,30,true);
         }
         double speed=Math.hypot(mc.player.getDeltaMovement().x,mc.player.getDeltaMovement().z);
-        boolean path=safe(mc,controller.yaw(),speed,aim.footprint(mc,null));
-        boolean blocked=!paused&&progress.blocked(pos.x,pos.z,forward||mine,mc.player.horizontalCollision,MiningFeedback.total(),controller.yaw());
-        Float alternative=wantsForward&&(!path||blocked)?alternative(mc,controller.yaw(),speed,aim.footprint(mc,null)):null;
+        boolean path=senseTerrain&&wantsForward&&safe(mc,controller.yaw(),speed,size);
+        boolean blocked=senseTerrain&&wantsForward&&progress.blocked(pos.x,pos.z,forward||mine,mc.player.horizontalCollision,MiningFeedback.total(),controller.yaw());
+        Float alternative=senseTerrain&&wantsForward&&(!path||blocked)?alternative(mc,controller.yaw(),speed,size):null;
         var decision=controller.tick(new AdaptiveMiningController.Observation(paused,tool.is(ItemTags.PICKAXES),
-            tool.isDamageableItem()&&tool.getMaxDamage()-tool.getDamageValue()<=2,displaced,damaged,path,blocked,
+            almostBroken(tool),displaced,damaged,path,blocked,
             aim.aligned(),aim.hasTarget(),wantsForward,wantsMine,alternative,recovery==null?0:pos.distanceTo(recovery)));
         forward=decision.forward();mine=decision.mine();status=decision.reason();
         if(decision.turned()){aim.reset();recovery=pos;progress.reset(pos.x,pos.z,MiningFeedback.total());mc.gameMode.stopDestroyBlock();}

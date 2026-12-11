@@ -6,18 +6,19 @@ import java.util.Locale;
 public final class AutoMiningScreen extends SettingsScreen {
     private String yaw,pitch;
     public AutoMiningScreen(){
-        super("Minage automatique","Tenez votre pioche, regardez la direction souhaitée, puis démarrez. Le mode adaptatif s’occupe du reste.");
+        super("Minage automatique","Regardez vers la galerie et démarrez. Le mode adaptatif choisit une pioche dans votre barre rapide.");
         var t=ModuleSettings.data.autoMining.target;var p=net.minecraft.client.Minecraft.getInstance().player;
         yaw=fmt(t.configured?t.yaw:p==null?0:ViewTarget.wrapYaw(p.getYRot()));pitch=fmt(t.configured?t.pitch:p==null?0:p.getXRot());
     }
     @Override protected void describe(){
         var s=ModuleSettings.data.autoMining;
-        group("Pour commencer","Aucun angle ni gabarit à saisir. Le terrain chargé, la portée du serveur et les informations de la pioche guident les décisions.");
-        action("Démarrer le minage","Le mode adaptatif attend votre retour au jeu pour agir. Tenez une pioche en main.",()->AutoMining.active()?"En cours":"Démarrer",AutoMining::start);
+        group("Pour commencer","Choisissez votre direction en jeu. Le minage commence à la fermeture du menu.");
+        action("Démarrer le minage","Le mode adaptatif garde votre pioche si elle est en bon état, ou en équipe une depuis la barre rapide.",()->AutoMining.active()?"En cours":"Démarrer",AutoMining::start);
         action("Arrêter le minage","Rend immédiatement le contrôle du déplacement et de la visée",()->AutoMining.active()?"Arrêter":"À l’arrêt",AutoMining::stop);
         info("État actuel","Le module explique ses pauses et son activité",AutoMining::status);
         toggle("Mode adaptatif","Visée, allure, détection de la pioche et contournement. Désactivez-le pour retrouver les commandes manuelles.",()->s.adaptive,()->{AutoMining.stop();s.adaptive=!s.adaptive;ModuleSettings.save();});
-        info("Pioche détectée","Dimensions connues dans sa description et portée réelle ; un gabarit inconnu reste à 1 × 1 × 1",AutoMining::detectedTool);
+        info("Pioche détectée","Outil utilisé au démarrage. Entre plusieurs pioches disponibles, la vitesse de base sur la pierre départage les outils.",AutoMining::detectedTool);
+        info("Zone de minage","Dimensions indiquées sur la pioche et portée du joueur. Sans dimensions connues, le module vise un seul bloc.",AutoMining::dimensions);
         info("Pendant une interface","Le mode adaptatif suspend ses entrées. Le déplacement manuel, les dégâts et une pioche presque cassée l’arrêtent.",()->"Contrôle immédiat");
         group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
         action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this)));

@@ -24,7 +24,10 @@ public final class MiningAim {
     public double best(){return optimiser.best();}
     public MiningFootprint footprint(Minecraft mc,SmartMiningSettings settings){
         if(settings!=null&&settings.manualFootprint)return new MiningFootprint(settings.width,settings.height,settings.depth);
-        var lore=mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.LORE);
+        return footprint(mc.player.getMainHandItem());
+    }
+    public MiningFootprint footprint(net.minecraft.world.item.ItemStack tool){
+        var lore=tool.get(net.minecraft.core.component.DataComponents.LORE);
         if(lore!=cachedLore){cachedLore=lore;cachedFootprint=MiningFootprint.fromLore(lore==null?List.of():lore.lines().stream().map(line->line.getString()).toList());}
         return cachedFootprint;
     }

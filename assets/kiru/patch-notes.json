@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.47",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Démarrage du minage adaptatif",
+      "summary": "Le minage adaptatif trouve une pioche utilisable dans la barre rapide au démarrage.",
+      "sections": [
+        {
+          "title": "Minage automatique",
+          "items": [
+            "La fiche présente la pioche et sa case avant le démarrage. Sa zone de minage et votre portée sont visibles dans Pour commencer.",
+            "Le bouton Démarrer et le raccourci conservent une pioche en bon état déjà en main. Si nécessaire, ils équipent la pioche disponible la plus rapide sur la pierre."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.46",
       "github": false,
       "date": "2026-12-11",
