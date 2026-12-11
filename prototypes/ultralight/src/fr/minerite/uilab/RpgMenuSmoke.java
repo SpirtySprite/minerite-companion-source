@@ -21,6 +21,9 @@ public final class RpgMenuSmoke {
     private static int ticks,age,initialLapisBlocks;
     private static ItemStack pickaxe;
     private static kiru.swing.hud.PanelLayout.Bounds compactBounds;
+    private static String fullPageHeight;
+    private static long pageWaitStarted;
+    private static long lastPageSeen;
     private static kiru.swing.hud.HudEditHistory.Snapshot beforePlacement;
     private static String sessionDom(String script)throws Exception{
         var field=kiru.swing.web.WebHud.class.getDeclaredField("view");
@@ -50,7 +53,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1200)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1400)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(age==10){
@@ -195,10 +198,15 @@ public final class RpgMenuSmoke {
                     if(!"ok".equals(geometry))throw new AssertionError("Compact session label and clock overlap or wrap "+geometry);
                     System.out.println("IDLE_WEB_BOUNDS "+compactBounds+" gui="+mc.getWindow().getGuiScaledWidth()+"x"+mc.getWindow().getGuiScaledHeight());
                     capture(api,"hud-idle-web");
+                    var deadline=kiru.swing.web.WebHud.class.getDeclaredField("nextCollect");
+                    deadline.setAccessible(true);deadline.setLong(null,Long.MAX_VALUE);
                     UiOptions.current.webHud=false;
                 }
                 if(age==201){
                     var box=sessionBounds();
+                    var deadline=kiru.swing.web.WebHud.class.getDeclaredField("nextCollect");
+                    deadline.setAccessible(true);
+                    if(deadline.getLong(null)!=0)throw new AssertionError("Native handoff retained the previous web collection deadline");
                     // Compare content width in GUI units. HUD packing may choose a different scale for each renderer.
                     if(box.height()>32||Math.abs(box.width()/box.scale()-compactBounds.width()/compactBounds.scale())>2)throw new AssertionError("Compact native session bounds "+box);
                     System.out.println("IDLE_NATIVE_BOUNDS "+box);
@@ -223,12 +231,37 @@ public final class RpgMenuSmoke {
                 if(age==230){
                     capture(api,"pvp-hud");
                     kiru.swing.hud.HudLayout.settings.pvpOverlay=false;
+                    var session=kiru.swing.stats.MiningStats.book.active;
+                    session.paused=true;
+                    kiru.swing.hud.HudLayout.settings.dropRows=3;
+                    for(var item:List.of(Items.EMERALD,Items.AMETHYST_SHARD,Items.RAW_GOLD)){
+                        var id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+                        var drop=new kiru.swing.stats.SessionBook.Drop(id,"",new ItemStack(item).getHoverName().getString());
+                        drop.count=1+session.drops.size();session.drops.put(id,drop);
+                    }
                     kiru.swing.web.WebHud.invalidate();
                 }
                 if(age==236){
-                    if(!"true".equals(sessionDom("!!document.querySelector('#SESSION .row')&&!document.querySelector('#SESSION .session-idle')")))
-                        throw new AssertionError("New drops did not expand the web session");
-                    capture(api,"hud-active-web");
+                    String height="['#SESSION','#SESSION .session-loot'].map(s=>document.querySelector(s).getBoundingClientRect().height).join('/')";
+                    if(pageWaitStarted==0)pageWaitStarted=System.nanoTime();
+                    if(System.nanoTime()-pageWaitStarted>12_000_000_000L)throw new AssertionError("Session did not display both pages of paused loot");
+                    if(fullPageHeight==null){
+                        if("true".equals(sessionDom("document.querySelectorAll('#SESSION .row').length===3&&document.querySelector('#SESSION').textContent.includes('Session en pause')&&document.querySelector('#SESSION .session-drops').textContent.includes('1/2')"))){
+                            fullPageHeight=sessionDom(height);
+                            sessionDom("window.firstLootLabel=document.querySelector('#SESSION .row-label')");
+                            capture(api,"hud-active-web");
+                        }
+                        age--;return;
+                    }
+                    if(!"true".equals(sessionDom("document.querySelectorAll('#SESSION .row').length===1&&document.querySelector('#SESSION .session-drops').textContent.includes('2/2')"))){age--;return;}
+                    if(lastPageSeen==0)lastPageSeen=System.nanoTime();
+                    if(System.nanoTime()-lastPageSeen<300_000_000L){age--;return;}
+                    String lastLabel=sessionDom("document.querySelector('#SESSION .row-label').textContent");
+                    if(!lastLabel.equals("Émeraude"))throw new AssertionError("Emerald drop displayed as "+lastLabel);
+                    if(!"false".equals(sessionDom("firstLootLabel.isConnected")))throw new AssertionError("Paged loot kept the previous painted label");
+                    if(!fullPageHeight.equals(sessionDom(height)))throw new AssertionError("Partial drop page changed panel/loot height from "+fullPageHeight+" to "+sessionDom(height));
+                    capture(api,"hud-loot-last-page");
+                    System.out.println("SESSION_HANDOFF_AND_PAGING_PASSED native handoff, paused title, full and partial pages at "+fullPageHeight+"px");
                     var menu=ChestMenu.sixRows(884,mc.player.getInventory());
                     for(int i=1;i<=24;i++)menu.slots.get(i+8).set(new ItemStack(Items.CHEST,i));
                     mc.player.containerMenu=menu;

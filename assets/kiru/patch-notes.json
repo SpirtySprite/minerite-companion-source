@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.42",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Lecture du HUD de minage",
+      "summary": "Les pages de butin restent lisibles et le HUD indique quand la session est en pause.",
+      "sections": [
+        {
+          "title": "Session de minage",
+          "items": [
+            "La première page de butin reste affichée six secondes quand la liste déborde.",
+            "Le panneau garde sa hauteur sur la dernière page, même quand elle contient un seul objet.",
+            "Le HUD actualise ses données à la réouverture et utilise le rendu natif pendant le chargement du rendu Web."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.41",
       "github": false,
       "date": "2026-12-11",

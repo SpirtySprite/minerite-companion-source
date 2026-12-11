@@ -3,8 +3,24 @@ package kiru.swing.hud;
 import com.google.gson.Gson;
 
 public final class HudChecks {
+    private static void checkSessionPaging() {
+        var pager = new SessionDropPager();
+        var session = new kiru.swing.stats.SessionBook.Session();
+        long start = 10_400_000_000L;
+        require(pager.current(session, 1, start - 1) == 0, "Single drop page");
+        require(pager.current(session, 2, start) == 0, "New drops skipped the first page");
+        require(pager.current(session, 3, start + 5_999_999_999L) == 0, "Adding drops shortened the reading time");
+        require(pager.current(session, 3, start + 6_000_000_000L) == 1, "Second drop page never appeared");
+        require(pager.current(session, 3, start + 12_000_000_000L) == 2, "Third drop page never appeared");
+        require(pager.current(session, 2, start + 13_000_000_000L) == 1, "Removed drop page remained selected");
+        require(pager.current(session, 2, start + 19_000_000_000L) == 0, "Drop pages failed to wrap");
+        require(pager.current(session, 2, start + 25_000_000_000L) == 1, "Second cycle failed");
+        require(pager.current(new kiru.swing.stats.SessionBook.Session(), 2, start + 26_000_000_000L) == 0, "New session inherited old page");
+    }
+
     public static void main(String[] args) {
         checkEditHistory();
+        checkSessionPaging();
         var manual = new PanelLayout.Bounds(4, 4, 40, 85, 1);
         var statusAnchor = new PanelLayout.Bounds(70, 95, 90, 22, 1);
         var automatic = new HudPacking.Request(new PanelLayout.Bounds(6, 8, 92, 63, 1), false, false);

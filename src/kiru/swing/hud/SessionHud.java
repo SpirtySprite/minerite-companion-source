@@ -15,6 +15,7 @@ public final class SessionHud {
     private static final List<SessionBook.Drop> SAMPLES = List.of(sample("Diamond", "minecraft:diamond", 1248), sample("Emerald", "minecraft:emerald", 642),
             sample("Ancient debris", "minecraft:ancient_debris", 109), sample("Amethyst shard", "minecraft:amethyst_shard", 36));
 
+    private static final SessionDropPager pager = new SessionDropPager();
     private static SessionBook.Session noticeSession;
     private static SessionBook.Drop recentDrop;
     private static long recentAmount, noticeUntil;
@@ -50,11 +51,12 @@ public final class SessionHud {
         boolean idle = drops.isEmpty() && (session == null || session.payoutCount == 0 || session.earnings.signum() == 0);
         int rows = Math.min(HudLayout.settings.dropRows, drops.size());
         int pages = rows == 0 ? 1 : (drops.size() + rows - 1) / rows;
-        int page = preview ? 0 : (int) ((System.nanoTime() / 6_000_000_000L) % pages);
+        int page = preview ? 0 : pager.current(session, pages, System.nanoTime());
         boolean income = sample || (session != null && session.payoutCount > 0 && session.earnings.signum() != 0);
         int rawWidth = idle ? 140 : 212;
         int dropsTop = income ? 45 : 24;
         int rawHeight = idle ? 30 : drops.isEmpty() ? 46 : dropsTop + 16 + 17 * rows + 5;
+        String title = session != null && session.paused ? "Session en pause" : "Session de minage";
         String time = StatsScreen.duration(sample ? 754000 : session == null ? 0 : session.elapsedMillis);
         String money = sample ? "18.94k $" : income ? HudNumbers.compact(session.earnings) + " $" : "";
         String rate = "";
@@ -70,20 +72,21 @@ public final class SessionHud {
         var box = HudLayout.place(HudLayout.Widget.SESSION, g, rawWidth, rawHeight, 10, Math.max(48, g.guiHeight() - dimensions.height() - 45));
         if(kiru.swing.web.WebHud.collecting()){
             if (idle) {
-                String html="<div class='session-idle'>"+kiru.swing.ui.ModuleIdentity.svg("session")+"<span>Session de minage</span><span class='session-time'>"+kiru.swing.web.WebHud.text(time)+"</span></div>";
+                String html="<div class='session-idle'>"+kiru.swing.ui.ModuleIdentity.svg("session")+"<span>"+WebHud.text(title)+"</span><span class='session-time'>"+WebHud.text(time)+"</span></div>";
                 kiru.swing.web.WebHud.panel(HudLayout.Widget.SESSION,box,rawWidth,rawHeight,html);
                 return;
             }
-            var html = new StringBuilder(WebHud.header("Session de minage",time));
+            var html = new StringBuilder(WebHud.header(title,time));
             if (income) html.append("<div class='session-earned'><strong>").append(WebHud.text(money))
                     .append("</strong><span>").append(WebHud.text(rate)).append("</span></div>");
             if (!drops.isEmpty()) html.append("<div class='session-drops'><span>Objets obtenus</span><span>")
-                    .append(WebHud.text(dropCount)).append("</span></div>");
+                    .append(WebHud.text(dropCount)).append("</span></div><div class='session-loot' style='--rows:").append(rows).append("'>");
             for (int index = page * rows; index < Math.min(drops.size(), (page + 1) * rows); index++) {
                 var drop = drops.get(index);
                 html.append(WebHud.row(WebHud.icon(MiningStats.icon(drop)), WebHud.rich(DropTitleRenderer.title(drop)),
                         HudNumbers.compact(BigDecimal.valueOf(drop.count)), -1));
             }
+            if (!drops.isEmpty()) html.append("</div>");
             WebHud.panel(HudLayout.Widget.SESSION, box, rawWidth, rawHeight, html.toString());
             return;
         }
@@ -93,11 +96,11 @@ public final class SessionHud {
             HudLayout.background(g,HudLayout.Widget.SESSION,rawWidth,rawHeight);
             if (idle) {
                 int clockWidth=Math.round(mc.font.width(time)*.76f);
-                UiTheme.label(g,"Session de minage",9,10,rawWidth-clockWidth-23,.84f,UiTheme.TEXT,false);
+                UiTheme.label(g,title,9,10,rawWidth-clockWidth-23,.84f,UiTheme.TEXT,false);
                 UiTheme.title(g,mc.font,time,rawWidth-9-clockWidth,11,.76f,UiTheme.MUTED);
                 return;
             }
-            UiTheme.title(g, mc.font, "Session de minage", 9, 8, .86f, UiTheme.TEXT);
+            UiTheme.title(g, mc.font, title, 9, 8, .86f, UiTheme.TEXT);
             int clockX = rawWidth - 9 - Math.round(mc.font.width(time) * .75f);
             UiTheme.title(g, mc.font, time, clockX, 9, .75f, UiTheme.MUTED);
             if (session != null && session.paused) UiTheme.rounded(g, clockX - 7, 11, 3, 3, UiTheme.GOLD);
