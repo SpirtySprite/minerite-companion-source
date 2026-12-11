@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.52",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Raccourcis clavier et souris",
+      "summary": "Retrouvez les actions qui partagent une touche et celles qui attendent une affectation.",
+      "sections": [
+        {
+          "title": "Commandes",
+          "items": [
+            "Depuis le zoom, le minage automatique, le contour de bloc et l’aperçu de l’inventaire, le gestionnaire s’ouvre sur le raccourci de l’action.",
+            "Les vues Tous, Partagées et Sans touche permettent de retrouver les raccourcis à modifier. La recherche reconnaît aussi le nom de l’autre action associée à une touche.",
+            "Pendant une affectation, Échap conserve la touche précédente et Suppr la libère. Chaque action peut retrouver son raccourci par défaut."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.51",
       "github": false,
       "date": "2026-12-12",

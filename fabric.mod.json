@@ -4,7 +4,7 @@
   "provides": [
     "kiru_pickaxe_swing"
   ],
-  "version": "1.46.1-major-beta.51",
+  "version": "1.46.1-major-beta.52",
   "name": "Vector",
   "description": "Interface de jeu, suivi du minage et outils pour Minerite.",
   "environment": "client",

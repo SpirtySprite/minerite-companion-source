@@ -22,6 +22,30 @@ function vectorHeader(model,mode){
 function libraryWordmark(model){
     return '<div class="library-wordmark"><span class="vector-mark"></span><strong>'+esc(model.brand)+'<small>CLIENT</small></strong></div>';
 }
+function shortcutWorkspace(model){
+    var entries=model.entries||[];
+    var filters=model.navigation.map(function(tab){
+        return '<button data-action="'+esc(tab.id)+'" aria-pressed="'+!!tab.selected+'">'+esc(tab.label)+'</button>';
+    }).join('');
+    var rows=entries.map(function(row){
+        var id=esc(row.id),label=esc(row.label);
+        var help=row.clashes?'<small class="shortcut-clash">Aussi utilisé par '+esc(row.clashes)+'</small>':'';
+        var binding=row.listening?'Appuyez…':esc(row.binding);
+        return '<article id="binding-'+id+'" class="shortcut-row" data-setting-row="'+id+'"><div class="shortcut-name"><strong>'+label+'</strong>'+help+'</div>'+
+            '<button class="shortcut-key" data-action="bind:'+id+'" aria-label="Modifier la touche de '+label+'" aria-pressed="'+!!row.listening+'">'+binding+'</button>'+
+            '<div class="shortcut-row-tools"><button data-action="reset:'+id+'" title="Par défaut · '+esc(row.defaultKey)+'" aria-label="Rétablir '+label+'">Rétablir</button>'+
+            '<button data-action="clear:'+id+'" aria-label="Effacer la touche de '+label+'"'+(row.unbound?' disabled':'')+'>Effacer</button></div></article>';
+    }).join('');
+    var active=model.capture;
+    return '<main class="vector-shell shortcut-window"><header class="shortcut-head"><h1>Raccourcis</h1>'+
+        '<div class="library-find">'+moduleIcon('zoom')+'<input id="search" maxlength="80" placeholder="Action ou touche…" aria-label="Rechercher une action ou une touche" value="'+esc(model.query||'')+'">'+
+        (model.query?'<button data-directory-clear aria-label="Effacer la recherche">×</button>':'')+'</div>'+
+        button({id:'back',label:'Retour'},'quiet')+'</header>'+
+        '<nav class="shortcut-filters" aria-label="Afficher les raccourcis">'+filters+'</nav>'+
+        '<section class="scroll shortcut-list" aria-label="Affectations">'+(rows||'<p class="empty">Aucun raccourci dans cette vue.</p>')+'</section>'+
+        '<footer class="shortcut-footer'+(active?' listening':'')+'"><div role="status">'+(active?'<strong>'+esc(active)+'</strong><span>Appuyez sur une touche ou un bouton de souris. Échap annule, Suppr efface.</span>':esc(model.status))+'</div>'+
+        (!active?button({id:'reset-all',label:'Tout rétablir'},'quiet'):'')+'</footer></main>';
+}
 function libraryNav(icon,label,attributes,caption){
     return '<button '+attributes+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+moduleIcon(icon)+'<span>'+esc(caption||label)+'</span></button>';
 }
@@ -471,6 +495,7 @@ window.restoreBrowsePlace=function(place){
 };
 
 var vectorOriginalUpdatePage=window.updatePage;
+var shortcutPlaces={};
 function activeSection(model){
     if(model.kind==='settings')return model.section;
     if(model.kind==='modules'){
@@ -489,6 +514,11 @@ function revealSection(model){
 }
 window.updatePage=function(model){
     var same=current&&pageKey(current)===pageKey(model);
+    var shortcuts=same&&model.presentation==='keybindings'&&document.querySelector('.shortcut-list');
+    var shortcutScope=shortcuts&&(model.filter!==current.filter||model.query!==current.query);
+    var shortcutAtEnd=shortcuts&&shortcuts.scrollTop>0&&shortcuts.scrollHeight-shortcuts.clientHeight-shortcuts.scrollTop<1;
+    if(!same)shortcutPlaces={};
+    if(shortcutScope&&!current.query)shortcutPlaces[current.filter]=vectorBookmark(shortcuts);
     var directory=same&&model.kind==='modules'&&directoryScroller(),directoryChanged=false,restoreHome=null;
     if(!same)directoryHomes={};
     if(directory){
@@ -528,6 +558,13 @@ window.updatePage=function(model){
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    if(shortcutScope){
+        var list=document.querySelector('.shortcut-list');
+        list.scrollTop=0;
+        if(!model.query)vectorRestore(list,shortcutPlaces[model.filter]);
+    }else if(shortcutAtEnd){
+        shortcuts.scrollTop=shortcuts.scrollHeight;
+    }
     if(directoryChanged)restoreDirectoryPlace(directoryScroller(),restoreHome);
     if(directoryIntent){
         var intent=directoryIntent,field=document.getElementById('search');

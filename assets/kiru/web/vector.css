@@ -478,6 +478,32 @@ body.high-contrast #root .library-grid .compact-tile{border-color:var(--muted);}
 @media(max-width:475px){#root .library-grid{grid-template-columns:1fr;}#root .inspector-rail nav svg{display:none;}}
 
 /* Whole screens are composited by the game. Keep in-page movement local to the changing surface. */
+#root .vector-shell.shortcut-window{display:flex;flex-direction:column;width:88%;max-width:980px;height:82%;max-height:730px;margin:auto;padding:20px;gap:12px;border:1px solid var(--line);border-radius:20px;background:var(--canvas);color:var(--text);overflow:hidden;}
+#root .shortcut-head,#root .shortcut-footer,#root .shortcut-filters,#root .shortcut-row-tools{display:flex;align-items:center;gap:10px;}
+#root .shortcut-head h1{margin:0;font-size:26px;font-weight:600;}
+#root .shortcut-head .library-find{flex:1;min-width:80px;}
+#root .shortcut-head .library-find input{padding-right:33px;}
+#root .shortcut-head .library-find button{padding:0;border:0;background:transparent;}
+#root .shortcut-filters{flex-wrap:wrap;gap:4px;}
+#root .shortcut-window button{border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--panel);padding:6px 10px;}
+#root .shortcut-filters [aria-pressed=true],#root .shortcut-window .shortcut-key[aria-pressed=true]{border-color:var(--accent);background:var(--raised);}
+#root .shortcut-list{flex:1;min-height:0;overflow:auto;padding-right:4px;}
+#root .shortcut-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,18%) auto;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);}
+#root .shortcut-row:focus-within{background:var(--panel);}
+#root .shortcut-name strong,#root .shortcut-footer strong{display:block;color:var(--text);font-size:15px;font-weight:600;overflow-wrap:anywhere;}
+#root .shortcut-clash{display:block;color:var(--muted);font-size:12px;margin-top:3px;overflow-wrap:anywhere;}
+#root .shortcut-key{white-space:normal;overflow-wrap:anywhere;box-shadow:0 2px var(--line);}
+#root .shortcut-row-tools{gap:4px;}
+#root .shortcut-row-tools button{border-color:transparent;background:transparent;color:var(--muted);}
+#root .shortcut-window button:focus-visible,#root .shortcut-window button:hover:enabled{outline:1px solid var(--accent);outline-offset:-1px;}
+#root .shortcut-footer{border-top:1px solid var(--line);padding-top:10px;justify-content:space-between;color:var(--muted);font-size:13px;}
+#root .shortcut-footer.listening{border-color:var(--accent);}
+#root .shortcut-footer button{flex:none;}
+#root .shortcut-footer [role=status]{min-width:0;max-height:5em;overflow:auto;overflow-wrap:anywhere;}
+@media(max-width:670px){#root .vector-shell.shortcut-window{width:calc(100% - 18px);height:calc(100% - 18px);padding:12px;gap:7px;}
+#root .shortcut-row{grid-template-columns:minmax(0,1fr) minmax(74px,30%);gap:4px 8px;padding:7px 4px;}
+#root .shortcut-row-tools{grid-column:1/-1;justify-content:flex-end;}#root .shortcut-row-tools button{padding:3px 7px;}
+#root .shortcut-head h1{font-size:19px;}}
 body.game-transitions #root>.shell.enter,body.game-transitions #root>.entry-screen.enter,
 body.game-transitions #root .page-arrive{animation:none;}
 #root .vector-setting-toggle i:after,#root .vector-power i:after{

@@ -21,7 +21,7 @@ public final class AutoMiningScreen extends SettingsScreen {
         info("Zone de minage","Dimensions indiquées sur la pioche et portée du joueur. Sans dimensions connues, le module vise un seul bloc.",AutoMining::dimensions);
         info("Pendant une interface","Le mode adaptatif suspend ses entrées. Le déplacement manuel, les dégâts et une pioche presque cassée l’arrêtent.",()->"Contrôle immédiat");
         group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
-        action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this)));
+        action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this,"key.kiru.auto_mining")));
         toggle("Enable shortcut","Autoriser le raccourci de ce module. Le bouton Démarrer l’active également.",()->ModuleSettings.data.autoMiningEnabled,()->{ModuleSettings.data.autoMiningEnabled=!ModuleSettings.data.autoMiningEnabled;if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();ModuleSettings.save();});
         info("Débit observé","Estimation locale des deux dernières secondes ; ce n’est pas un compteur personnel du serveur",AutoMining::rate);
         action("Galeries automatiques","Minage intelligent reste indépendant pour les parcours en galeries",()->"Ouvrir",()->minecraft.gui.setScreen(new SmartMiningScreen()));

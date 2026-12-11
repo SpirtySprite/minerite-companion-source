@@ -14,7 +14,7 @@ public final class BlockOverlayScreen extends SettingsScreen {
         choice("Overlay style","Choisissez directement ce qui entoure le bloc",java.util.List.of("Contour","Remplissage","Les deux"),()->s().style.ordinal(),index->{s().style=BlockOverlaySettings.Style.values()[index];save();});
         toggle("Full cube","Off follows the block's actual selection shape",()->s().fullCube,()->{s().fullCube=!s().fullCube;save();});
         toggle("Only while mining","Show only while your mining input is held",()->s().onlyMining,()->{s().onlyMining=!s().onlyMining;save();});
-        action("Toggle shortcut","Assign a key in Kiru's keybind manager",()->"Keybinds",()->minecraft.gui.setScreen(new KeybindScreen(this)));
+        action("Toggle shortcut","Assign a key in Kiru's keybind manager",()->"Keybinds",()->minecraft.gui.setScreen(new KeybindScreen(this,"key.kiru.block_overlay")));
         group("Border");
         action("Border colour","Open the visual colour picker",()->"#"+s().borderHex,()->minecraft.gui.setScreen(new ColourPickerScreen(this,s().borderHex,v->{s().borderHex=v;save();})));
         field("Border hex","Use #RRGGBB; used in Static colour mode",()->s().borderHex,v->hex(false,v));

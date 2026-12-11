@@ -1219,7 +1219,7 @@ public final class RpgMenuSmoke {
         }
         return false;
     }
-    private static int directoryReview,directoryWidth,directoryHeight;
+    private static int directoryReview,directoryWidth,directoryHeight,zoomBindingStep;
     private static boolean directoryFps;
     private static kiru.swing.modules.HubScreen directory,nativeDirectory;
     private static boolean reviewDirectory(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
@@ -1232,6 +1232,15 @@ public final class RpgMenuSmoke {
                 inspector("hubQuery('zoom');hubKey('Enter')");
             }
             case 7 -> {
+                if(zoomBindingStep++==0){
+                    inspectorCheck("current.kind==='settings'&&current.module.id==='zoom'");
+                    inspector("document.querySelector('[data-action=\"row:0:1\"]').click()");
+                }
+                if(zoomBindingStep==7){
+                    inspectorCheck("current.presentation==='keybindings'&&current.query.length>0&&current.entries.some(r=>r.id==='key.kiru.zoom')&&!current.capture");
+                    mc.gui.screen().onClose();
+                }
+                if(zoomBindingStep<13){directoryReview--;return false;}
                 inspectorCheck("current.kind==='settings'&&current.module.id==='zoom'");
                 mc.gui.screen().onClose();
             }
@@ -1273,6 +1282,7 @@ public final class RpgMenuSmoke {
             }
             case 39 -> {
                 if(!(mc.gui.screen() instanceof kiru.swing.modules.KeybindScreen))throw new AssertionError("Shortcut route missed");
+                if(!reviewBindings(api,mc)){directoryReview--;return false;}
                 mc.gui.screen().onClose();
             }
             case 45 -> {
@@ -1349,6 +1359,85 @@ public final class RpgMenuSmoke {
     }
     private static Object hubField(String name)throws Exception{
         var field=kiru.swing.modules.HubScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(nativeDirectory);
+    }
+    private static int bindingStep;
+    private static InputConstants.Key originalBinding;
+    private static boolean reviewBindings(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        var screen=mc.gui.screen();
+        var binding=java.util.Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals("key.kiru.block_overlay")).findFirst().orElseThrow();
+        switch(bindingStep++){
+            case 0 -> {
+                originalBinding=net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(binding);
+                inspector("function bindAction(id){document.querySelector('[data-action=\"'+id+'\"]').click()} function bindList(){return document.querySelector('.shortcut-list')} function bindEnd(){return bindList().scrollTop>0&&Math.abs(bindList().scrollTop+bindList().clientHeight-bindList().scrollHeight)<2} bindList().scrollTop=bindList().scrollHeight");
+                inspectorCheck("bindEnd()");
+                inspector("bindAction('bind:key.kiru.block_overlay')");
+            }
+            case 5 -> {
+                inspectorCheck("!!current.capture");
+                kiru.swing.web.WebUi.key(screen,new KeyEvent(InputConstants.KEY_ESCAPE,0,0),true);
+                if(!originalBinding.equals(net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(binding))||mc.gui.screen()!=screen)
+                    throw new AssertionError("Cancelling shortcut capture changed the binding or closed the screen");
+            }
+            case 10 -> inspector("bindAction('bind:key.kiru.block_overlay')");
+            case 15 -> {
+                kiru.swing.web.WebUi.mouse(screen,1,7,7,InputConstants.MOUSE_BUTTON_LEFT);
+                kiru.swing.web.WebUi.mouse(screen,2,7,7,InputConstants.MOUSE_BUTTON_LEFT);
+                if(!binding.same(mc.options.keyAttack))throw new AssertionError("Mouse capture did not share the attack binding");
+            }
+            case 20 -> inspector("bindAction('filter:CONFLICT')");
+            case 26 -> {
+                inspectorCheck("current.filter==='CONFLICT'&&current.entries.every(r=>!!r.clashes)&&current.entries.some(r=>r.id==='key.kiru.block_overlay')");
+                capture(api,"shortcut-conflicts");
+                inspector("bindAction('bind:key.kiru.block_overlay')");
+            }
+            case 31 -> {
+                kiru.swing.web.WebUi.key(screen,new KeyEvent(InputConstants.KEY_DELETE,0,0),true);
+                if(!binding.isUnbound())throw new AssertionError("Delete did not clear the captured binding");
+            }
+            case 36 -> {
+                inspectorCheck("!current.entries.some(r=>r.id==='key.kiru.block_overlay')");
+                inspector("bindAction('filter:UNBOUND')");
+            }
+            case 41 -> {
+                inspectorCheck("current.entries.every(r=>r.unbound)&&current.entries.some(r=>r.id==='key.kiru.block_overlay')");
+                inspector("bindAction('filter:ALL')");
+            }
+            case 47 -> {
+                inspectorCheck("bindEnd()");
+                inspector("bindAction('bind:key.kiru.block_overlay')");
+            }
+            case 52 -> kiru.swing.web.WebUi.key(screen,new KeyEvent(InputConstants.KEY_F8,0,0),true);
+            case 57 -> {
+                if(!binding.matches(new KeyEvent(InputConstants.KEY_F8,0,0)))throw new AssertionError("Shortcut keyboard assignment missed F8");
+                inspector("bindAction('reset:key.kiru.block_overlay')");
+            }
+            case 62 -> {
+                if(!binding.isDefault())throw new AssertionError("Restore did not use the action's default binding");
+                binding.setKey(originalBinding);net.minecraft.client.KeyMapping.resetMapping();mc.options.save();
+                UiOptions.current.webUi=false;
+                mc.gui.setScreen(new kiru.swing.modules.KeybindScreen(directory,"key.kiru.block_overlay"));
+            }
+            case 68 -> {
+                var input=screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                    .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                if(!input.getValue().equals(Component.translatable(binding.getName()).getString()))throw new AssertionError("Native module shortcut opened the full list");
+                input.setValue("");
+                var tab=screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast).filter(b->b.getMessage().getString().equals("Sans touche")).findFirst().orElseThrow();
+                var click=new net.minecraft.client.input.MouseButtonEvent(tab.getX()+3,tab.getY()+3,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                screen.mouseClicked(click,false);screen.mouseReleased(click);
+            }
+            case 74 -> {
+                var tab=screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast).filter(b->b.getMessage().getString().equals("Sans touche")).findFirst().orElseThrow();
+                if(tab.active)throw new AssertionError("Native unbound filter ignored the mouse click");
+                capture(api,"shortcut-unbound-native");
+                UiOptions.current.webUi=true;
+                System.out.println("SHORTCUT_WORKSPACE_PASSED module deep link, native filter, mouse and keyboard capture, cancel, shared vanilla action, conflict and unbound filters, clear, reset and scroll return");
+                return true;
+            }
+        }
+        return false;
     }
     private static String inspector(String script)throws Exception{
         var field=kiru.swing.web.WebUi.class.getDeclaredField("view");field.setAccessible(true);
