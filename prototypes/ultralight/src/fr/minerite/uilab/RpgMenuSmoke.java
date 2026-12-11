@@ -104,6 +104,7 @@ public final class RpgMenuSmoke {
                     if(menu.slots.size()!=90||menu.slots.get(54).y!=139)throw new AssertionError("Native chest layout changed");
                 }
                 if(age==65)capture(api,"enderchest");
+                if(age==68&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewSale(api,mc)){age--;return;}
                 if(age==70){mc.options.guiScale().set(2);mc.resizeGui();mc.gui.setScreen(new ServerPreview(MenuRules.Kind.SHOP));}
                 if(age==80){
                     capture(api,"shop");
@@ -909,6 +910,92 @@ public final class RpgMenuSmoke {
     }
     private static Object nativeSetting(kiru.swing.hud.SettingsScreen screen,String name)throws Exception{
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
+    }
+    private static int saleStep,saleOpenWait,saleWidth,saleHeight,saleScale,saleInitialCount;
+    private static net.minecraft.world.SimpleContainer saleInventory;
+    private static java.util.concurrent.CompletableFuture<Boolean> saleTransfer;
+    private static Object saleField(Object target,String field)throws Exception{
+        var f=target.getClass().getDeclaredField(field);f.setAccessible(true);return f.get(target);
+    }
+    private static boolean reviewSale(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        int step=saleStep++;
+        if(step==0){
+            saleWidth=mc.getWindow().getWidth();saleHeight=mc.getWindow().getHeight();saleScale=mc.options.guiScale().get();
+            mc.gui.setScreen(null);mc.options.guiScale().set(2);mc.resizeGui();
+            var server=mc.getSingleplayerServer();
+            server.execute(()->{
+                var player=server.getPlayerList().getPlayers().getFirst();
+                saleInventory=new net.minecraft.world.SimpleContainer(54);
+                var goods=item(Items.AMETHYST_SHARD,"Éclats de la galerie profonde",0xdcc6ff,
+                    "Prix unitaire : 18 jetons","Origine : Veine de cristal","Rareté : Épique","Collection : Galeries profondes",
+                    "Usage : Fabrication","Échangeable","Série : Hiver","Lot contrôlé à la sortie de la mine.",
+                    "Les lots sont pesés avant leur remise au comptoir.","Qualité : Grade A","Fin de la fiche du serveur");
+                saleInventory.setItem(0,goods.copyWithCount(16));saleInventory.setItem(8,new ItemStack(Items.EMERALD,7));
+                saleInventory.setItem(11,item(Items.GOLD_INGOT,"Lingot raffiné",0xffd26a,"Prix de vente : 480 $"));
+                player.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inventory,p)->ChestMenu.sixRows(id,inventory,saleInventory),Component.literal("Vente")));
+            });
+            return false;
+        }
+        if(step<8)return false;
+        if(step==8){
+            if(!(mc.player.containerMenu instanceof ChestMenu menu)||!menu.getSlot(0).getItem().is(Items.AMETHYST_SHARD)){
+                if(++saleOpenWait>72)throw new AssertionError("Server sale container did not open");
+                saleStep=8;return false;
+            }
+            saleInitialCount=mc.player.getInventory().countItem(Items.AMETHYST_SHARD);
+            mc.gui.setScreen(new KiruStorageScreen(menu,mc.player.getInventory(),Component.literal("Vente"),MenuRules.Kind.SELL));
+            return false;
+        }
+        var screen=(KiruStorageScreen)mc.gui.screen();
+        var sale=saleField(screen,"sale");var menu=screen.getMenu();
+        int gx=(int)saleField(sale,"x")+6,gy=(int)saleField(sale,"y")+((int)saleField(sale,"height")-216)/2;
+        int side=(int)saleField(sale,"x")+188;
+        var scroll=(SmoothScroll)saleField(sale,"scroll");
+        switch(step){
+            case 13 -> {
+                for(int i=0;i<menu.slots.size();i++)screen.keyPressed(new KeyEvent(InputConstants.KEY_LEFT,0,0));
+                screen.keyPressed(new KeyEvent(InputConstants.KEY_SPACE,0,0));screen.keyPressed(new KeyEvent(InputConstants.KEY_SPACE,0,0));
+                screen.keyReleased(new KeyEvent(InputConstants.KEY_SPACE,0,0));
+                if(!(boolean)saleField(sale,"pinned")||(int)saleField(sale,"selected")!=0||!menu.getCarried().isEmpty())
+                    throw new AssertionError("Inspecting the sale slot moved its stack or repeated pin");
+            }
+            case 18 -> {
+                capture(api,"sale-workspace");
+                mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+            }
+            case 23 -> {
+                screen.mouseScrolled(side+12,(int)saleField(sale,"y")+108,0,-200);
+                if(scroll.max()<=0||scroll.target()!=scroll.max())throw new AssertionError("Sale description could not reach its last line");
+                mc.getSingleplayerServer().execute(()->saleInventory.setItem(0,saleInventory.getItem(0).copyWithCount(18)));
+            }
+            case 29 -> {
+                if(menu.getSlot(0).getItem().getCount()!=18||scroll.position()!=scroll.max()||scroll.max()==0)throw new AssertionError("Sale update lost the pinned pile or its scroll");
+                capture(api,"sale-workspace-compact");
+                var a=menu.getSlot(0);var b=menu.getSlot(1);
+                saleClick(screen,gx+a.x+8,gy+a.y+8,0,0);
+                saleClick(screen,side+20,(int)saleField(sale,"y")+103,0,0);
+                if(menu.getCarried().getCount()!=18)throw new AssertionError("Reader click dropped the carried stack");
+                saleClick(screen,gx+b.x+8,gy+b.y+8,1,0);
+                if(b.getItem().getCount()!=1||menu.getCarried().getCount()!=17)throw new AssertionError("Right click missed native sale slot");
+                saleClick(screen,gx+a.x+8,gy+a.y+8,0,0);
+                saleClick(screen,gx+b.x+8,gy+b.y+8,0,InputConstants.MOD_SHIFT);
+            }
+            case 35 -> {
+                var server=mc.getSingleplayerServer();saleTransfer=server.submit(()->saleInventory.getItem(0).getCount()==17&&saleInventory.getItem(1).isEmpty()
+                    &&server.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.AMETHYST_SHARD)==saleInitialCount+1);
+            }
+            case 40 -> {
+                if(!saleTransfer.join()||!menu.getCarried().isEmpty())throw new AssertionError("Native sale inventory transfer unconfirmed by server");
+                screen.onClose();mc.getWindow().setWindowed(saleWidth,saleHeight);mc.options.guiScale().set(saleScale);mc.resizeGui();
+                System.out.println("SALE_WORKSPACE_PASSED pinned server item, quantity refresh at end of lore, resized slots, carried stack, right placement and server-confirmed shift transfer");
+                return true;
+            }
+        }
+        return false;
+    }
+    private static void saleClick(KiruStorageScreen screen,int x,int y,int button,int modifiers){
+        var event=new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(button,modifiers));
+        screen.mouseClicked(event,false);screen.mouseReleased(event);
     }
     private static int rankReview,rankWidth,rankHeight,rankScale;
     private static boolean reviewRankings(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{

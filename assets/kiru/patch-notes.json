@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.50",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Comptoir de vente",
+      "summary": "Consultez les objets du menu de vente et de votre inventaire dans une fiche latérale.",
+      "sections": [
+        {
+          "title": "Vente",
+          "items": [
+            "Survolez une pile ou parcourez les piles avec les flèches. Espace épingle la case pour lire les informations du serveur.",
+            "Les prix indiqués et la quantité affichée suivent le contenu de la case. Les transferts utilisent les emplacements du serveur."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.49",
       "github": false,
       "date": "2026-12-11",
