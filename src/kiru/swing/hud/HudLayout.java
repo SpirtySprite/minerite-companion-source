@@ -98,19 +98,15 @@ public final class HudLayout {
         drawing=widget;
         var settings=panel(widget);if(!settings.background)return;
         if(style(widget)==kiru.swing.ui.SurfaceStyle.SOLID){
-            int plate=kiru.swing.ui.UiOptions.current.light()?0xfff8faf9:kiru.swing.ui.ClientSkin.PANEL;
+            var ui=kiru.swing.ui.UiOptions.current;
+            int plate=ui.theme==kiru.swing.ui.UiOptions.Theme.VECTOR?kiru.swing.ui.ClientSkin.LIBRARY_TILE:ui.tint(kiru.swing.ui.ClientSkin.PANEL);
             int fill=UiTheme.alpha(plate,(float)settings.opacity*fade*.92f);
-            if(settings.rounded){
-                g.fill(1,0,width-1,height,fill);
-                g.fill(0,1,1,height-1,fill);g.fill(width-1,1,width,height-1,fill);
-            }else g.fill(0,0,width,height,fill);
+            int radius=settings.rounded?6:0;
             if(settings.border){
-                int edge=UiTheme.alpha(UiTheme.LINE,(float)settings.opacity*fade*.35f);
-                int inset=settings.rounded?1:0;
-                g.fill(inset,0,width-inset,1,edge);g.fill(inset,height-1,width-inset,height,edge);
-                g.fill(0,1,1,height-1,edge);g.fill(width-1,1,width,height-1,edge);
-
-            }
+                int edge=UiTheme.alpha(ui.highContrast?ui.muted():ui.line(),(float)settings.opacity*fade);
+                UiTheme.roundedRaw(g,0,0,width,height,edge,radius);
+                UiTheme.roundedRaw(g,1,1,width-2,height-2,fill,Math.max(0,radius-1));
+            }else UiTheme.roundedRaw(g,0,0,width,height,fill,radius);
         }
         else kiru.swing.ui.SurfacePainter.draw(g,0,0,width,height,style(widget),kiru.swing.ui.ModuleIdentity.color(kiru.swing.ui.ModuleIdentity.widgetId(widget)),0,false,(float)settings.opacity*fade,kiru.swing.ui.UiOptions.current,settings.border,settings.rounded);
     }

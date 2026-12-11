@@ -141,9 +141,12 @@ public final class ServerMenuView {
         var categories=oreCategories();
         int upgradeCount=kind==MenuRules.Kind.UPGRADES&&!choosing?UpgradeRules.rows(purchaseCells(),"").size():-1;
         layout=MenuRules.fit(width,height,kind==null?MenuRules.Kind.SERVERS:kind,!choosing&&!categories.isEmpty(),upgradeCount);hits.clear();
-        var l=layout;int x=l.x(),y=l.y(),w=l.width(),h=l.height();
+        var l=layout;int rail=choosing?0:l.rail();
+        int x=l.x()+rail,y=l.y(),w=l.width()-rail,h=l.height();
         boolean shop=kind==MenuRules.Kind.SHOP&&!choosing;
-        if(shop)shopHeader(g,l,mx,my);
+        if(!choosing && market()){
+            marketHeader(g,l,mx,my);
+        }
         else{
             RpgSurfaces.screen(g,x,y,w,h,menuAccent());
             int accent = menuAccent();
@@ -154,8 +157,8 @@ public final class ServerMenuView {
             var held=mc.player==null?ItemStack.EMPTY:mc.player.getMainHandItem();
             if(workshop&&!held.isEmpty())item(g,held,x+20,y+15,1.55f);
             else kiru.swing.ui.ModuleIdentity.draw(g,menuIdentity(),x+20,y+16,26);
-            RpgSurfaces.label(g,choosing?"Choisir une présentation":kind.title,x+62,y+13,w-215,1.35f,UiTheme.TEXT,true);
-            RpgSurfaces.label(g,choosing?"Menu du serveur":workshop&&!held.isEmpty()?held.getHoverName().getString():section(),x+62,y+35,w-215,.8f,UiTheme.MUTED,false);
+            label(g,choosing?"Choisir une présentation":kind.title,x+62,y+13,w-215,1.35f,UiTheme.TEXT,true);
+            label(g,choosing?"Menu du serveur":workshop&&!held.isEmpty()?held.getHoverName().getString():section(),x+62,y+35,w-215,.8f,UiTheme.MUTED,false);
             button(g,x+w-137,y+17,77,23,"Original",()->{AuctionBrowser.close();original=true;search.setFocused(false);},mx,my);
             button(g,x+w-52,y+17,36,23,"×",close,mx,my);
             RpgSurfaces.rule(g,x+16,y+57,w-32,menuAccent());
@@ -164,7 +167,7 @@ public final class ServerMenuView {
         if(!choosing&&kind.auction()&&w>550){
             small(g,auctionBrowser==null?"":auctionBrowser.status(),x+280,y+71,w-296);
         }
-        if(!choosing&&kind!=MenuRules.Kind.SHOP&&!kind.auction()&&!kind.transaction()&&w>550)small(g,kind.subtitle,x+285,y+71,w-301);
+        if(!choosing&&!market()&&!kind.transaction()&&w>550)small(g,kind.subtitle,x+285,y+71,w-301);
         if(choosing){
             var options=java.util.Arrays.stream(MenuRules.Kind.values()).filter(k->k!=MenuRules.Kind.SELL&&k!=MenuRules.Kind.ENDER_CHEST&&k!=MenuRules.Kind.CRAFTING).toList();
             int chooserRows=(options.size()+1)/2,step=Math.min(37,(h-105)/chooserRows),optionWidth=(w-38)/2;
@@ -182,7 +185,7 @@ public final class ServerMenuView {
             shopTabs(g,l,mx,my);
         }
         if(!shop || shopSearch){
-            int fieldX=shop?x+w/2:x+16,fieldY=shop?y+17:y+64;
+            int fieldX=shop?(rail>0?x+w-searchWidth-75:x+16):x+16,fieldY=shop?y+13:y+64;
             UiTheme.rounded(g,fieldX,fieldY,searchWidth,21,search.isFocused()?UiTheme.ACCENT:UiTheme.LINE);
             UiTheme.rounded(g,fieldX+1,fieldY+1,searchWidth-2,19,ClientSkin.CANVAS);
             search.setX(fieldX+8);search.setY(fieldY+7);search.setWidth(searchWidth-16);search.setHeight(12);
@@ -231,7 +234,7 @@ public final class ServerMenuView {
             if(chosen==null)small(g,"Sélectionnez un article",x+20,barY+12,w-40);
             else{
                 item(g,shopSelection,x+18,barY+4,1.45f);
-                RpgSurfaces.label(g,shopSelection.getHoverName().getString()+" × "+shopSelection.getCount(),x+48,barY+9,w/2-54,1.25f,UiTheme.TEXT,true);
+                label(g,shopSelection.getHoverName().getString()+" × "+shopSelection.getCount(),x+48,barY+9,w/2-54,1.25f,UiTheme.TEXT,true);
                 String price=listingPrice(shopSelection);
                 String action=price.equals("Prix non indiqué")?"Ouvrir":"Acheter · "+price.replaceFirst("(?i)^prix *: *","");
                 button(g,x+w/2,barY,w/2-16,32,action,()->{
@@ -247,8 +250,7 @@ public final class ServerMenuView {
             Slot star=menu.slots.get(utility.slot());
             upgradeButton(g,star,star.getItem(),x+16,y+h-27,utilityWidth,21,"Réappliquer les statistiques",false,mx,my);
         }
-        if(shop && navigation.isEmpty())button(g,x+16,y+h-26,65,18,"Vue originale",()->{original=true;search.setFocused(false);},mx,my);
-        else if(navigation.isEmpty()&&utility==null)small(g,groups.size()+(kind==MenuRules.Kind.UPGRADES?" améliorations":" objets")+"  ·  F6 : vue originale",x+16,y+h-20,w-150);
+        if(navigation.isEmpty()&&utility==null)small(g,groups.size()+(kind==MenuRules.Kind.UPGRADES?" améliorations":" objets")+(market()?"":"  ·  F6 : vue originale"),x+16,y+h-20,w-150);
         else for(int i=0;i<navigation.size();i++){
             Slot slot=navigation.get(i);int nx=x+16+(utilityWidth>0?utilityWidth+8:0)+i*navStride,ny=y+h-27;
             if(nx+24>x+w-125)break;
@@ -258,7 +260,14 @@ public final class ServerMenuView {
             hits.add(new Hit(nx,ny,navWidth,21,()->activate(slot),slot));hover(g,slot,inside(mx,my,nx,ny,navWidth,21),mx,my);
             if(kind.auction()&&inside(mx,my,nx,ny,navWidth,21))g.setTooltipForNextFrame(mc.font,slot.getItem(),mx,my);
         }
-        if(shop && pages==1)return;
+        if(market()&&pages==1)return;
+        if(kind.auction() && rail>=100){
+            int left=l.x()+10,top=l.y()+99;
+            button(g,left,top,24,21,"‹",()->{listScroll.pageButton();page--;},mx,my);
+            libraryLabel(g,(page+1)+" / "+pages,left+30,top+6,rail-68,.95f,UiTheme.TEXT);
+            button(g,l.x()+rail-34,top,24,21,"›",()->{listScroll.pageButton();page++;},mx,my);
+            return;
+        }
         button(g,x+w-117,y+h-26,24,20,"‹",()->{listScroll.pageButton();page--;},mx,my);
         kiru.swing.i18n.FrenchUI.draw(g,mc.font,(page+1)+" / "+pages,x+w-85,y+h-20,UiTheme.MUTED,false);
         button(g,x+w-40,y+h-26,24,20,"›",()->{listScroll.pageButton();page++;},mx,my);
@@ -328,7 +337,7 @@ public final class ServerMenuView {
         var l=layout;var controls=PurchaseRules.controls(purchaseCells(),menu.getRowCount()*9);
         var product=controls.product();if(product==null&&controls.confirm()!=null&&!controls.confirm().item().contains("stained_glass"))product=controls.confirm();
         int x=l.bodyX(),y=l.y()+72,w=l.bodyWidth(),h=l.height()-116;
-        RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
+        if(market())libraryTile(g,x,y,w,h,false,false);else RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
         if(product!=null){
             Slot slot=menu.slots.get(product.slot());selected=slot.index;
             item(g,slot.getItem(),x+12,y+12,2);styled(g,slot.getItem().getHoverName(),x+54,y+13,w-68,.95f);
@@ -364,42 +373,88 @@ public final class ServerMenuView {
         Slot slot=menu.slots.get(cell.slot());button(g,x,y,w,21,label,()->{if(purchaseCell(slot).equals(cell))activate(slot);},mx,my,label.equals("Buy")||label.equals("Confirm purchase"));
         if(inside(mx,my,x,y,w,21))g.setTooltipForNextFrame(mc.font,slot.getItem(),mx,my);
     }
-    private void shopHeader(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
-        int x=l.x(),y=l.y(),w=l.width(),h=l.height();
-        boolean light=UiOptions.current.light();
+    private void label(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color,boolean heading){
+        if(market()&&!choosing)libraryLabel(g,text,x,y,w,scale,color);
+        else RpgSurfaces.label(g,text,x,y,w,scale,color,heading);
+    }
+    private boolean market(){return kind==MenuRules.Kind.SHOP||kind==MenuRules.Kind.UPGRADES||(kind!=null&&kind.auction());}
+    private void libraryLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color){
+        if(w<=0)return;
+        var component=RpgSurfaces.clientComponent(Component.literal(kiru.swing.i18n.FrenchUI.text(text)));
+        int limit=Math.max(1,(int)(w/scale));
+        net.minecraft.network.chat.FormattedText shown=component;
+        if(mc.font.width(component)>limit){
+            var end=RpgSurfaces.clientComponent(Component.literal("…"));
+            shown=net.minecraft.network.chat.FormattedText.composite(mc.font.substrByWidth(component,Math.max(1,limit-mc.font.width(end))),end);
+        }
+        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
+        g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,color,false);g.pose().popMatrix();
+    }
+    private void libraryTile(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean active,boolean over){
+        var ui=UiOptions.current;
+        if(ui.cardStyle!=kiru.swing.ui.SurfaceStyle.SOLID){RpgSurfaces.card(g,x,y,w,h,over,active,ui.accentColor());return;}
+        int radius=Math.max(2,ui.radius+4);
+        boolean vector=ui.theme==UiOptions.Theme.VECTOR;
+        int edge=over?ui.accentColor():vector&&!ui.highContrast?(active?ClientSkin.LIBRARY_ACTIVE_LINE:ClientSkin.LIBRARY_LINE):ui.line();
+        int fill=vector?(active?ClientSkin.LIBRARY_ACTIVE:ClientSkin.LIBRARY_TILE):ui.tint(active?ClientSkin.RAISED:ClientSkin.PANEL);
+        UiTheme.roundedRaw(g,x,y,w,h,edge,radius);
+        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,fill,radius-1);
+    }
+    private void marketHeader(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
+        int x=l.x(),y=l.y(),w=l.width(),h=l.height(),rail=l.rail(),cx=x+rail;
+        var ui=UiOptions.current;
         kiru.swing.ui.MenuTransitions.bounds(x,y,w,h);
-        g.fill(0,0,g.guiWidth(),g.guiHeight(),UiTheme.alpha(0xff000000,(float)UiOptions.current.dim*.52f));
-        UiTheme.roundedRaw(g,x,y,w,h,UiTheme.alpha(UiTheme.LINE,(float)UiOptions.current.opacity));
-        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,UiTheme.alpha(light?0xfff1f3f5:0xff121418,(float)UiOptions.current.opacity*.96f));
-        var logo=net.minecraft.resources.Identifier.parse("kiru:textures/ui/vector.png");
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,logo,x+13,y+12,0,0,26,26,64,64,64,64);
-        RpgSurfaces.label(g,"Boutique",x+49,y+16,w/2-50,1.8f,UiTheme.TEXT,true);
-        if(!shopSearch)RpgSurfaces.label(g,kiru.swing.hud.ServerCounters.wallet(),x+w/2,y+18,w/2-74,1.42f,light?0xff286242:0xff8fe4a9,true);
-        kiru.swing.ui.ModuleIdentity.draw(g,"zoom",x+w-61,y+16,16);
-        hits.add(new Hit(x+w-66,y+10,25,30,()->{shopSearch=!shopSearch;search.active=search.visible=shopSearch;search.setFocused(shopSearch);if(!shopSearch)search.setValue("");},null));
-        RpgSurfaces.label(g,"×",x+w-29,y+14,21,1.65f,UiTheme.TEXT,false);
-        hits.add(new Hit(x+w-37,y+7,32,36,close,null));
-        g.fill(x+1,y+49,x+w-1,y+50,UiTheme.LINE);
+        g.fill(0,0,g.guiWidth(),g.guiHeight(),UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
+        int radius=Math.max(3,ui.radius+9);
+        UiTheme.roundedRaw(g,x,y,w,h,UiTheme.alpha(ui.line(),(float)ui.opacity),radius);
+        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,UiTheme.alpha(ui.tint(ClientSkin.CANVAS),(float)ui.opacity),radius-1);
+        if(rail>0){
+            if(ui.theme==UiOptions.Theme.VECTOR){
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.parse("kiru:textures/ui/library_rail.png"),
+                    x+1,y+1,0,0,rail-1,h-2,270,675,270,675,UiTheme.alpha(0xffffffff,(float)ui.opacity));
+            }else UiTheme.roundedRaw(g,x+1,y+1,rail-1,h-2,ui.tint(ClientSkin.PANEL),radius-1);
+            g.fill(cx-1,y+2,cx,y+h-2,ui.line());
+            var logo=net.minecraft.resources.Identifier.parse("kiru:textures/ui/vector.png");
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,logo,x+13,y+15,0,0,26,26,64,64,64,64);
+            libraryLabel(g,ClientBrand.name().toUpperCase(java.util.Locale.ROOT),x+45,y+15,rail-51,1.3f,ui.text());
+            libraryLabel(g,"CLIENT",x+45,y+29,rail-51,.82f,ui.muted());
+            if(kind!=MenuRules.Kind.SHOP){
+                libraryTile(g,x+8,y+59,rail-16,26,true,false);
+                kiru.swing.ui.ModuleIdentity.draw(g,menuIdentity(),x+14,y+64,15);
+                libraryLabel(g,kind.title,x+33,y+66,rail-44,.96f,ui.text());
+            }
+            button(g,x+9,y+h-31,rail-18,20,"Vue originale",()->{AuctionBrowser.close();original=true;search.setFocused(false);},mx,my);
+        }else button(g,x+w-111,y+12,62,20,"Original",()->{AuctionBrowser.close();original=true;search.setFocused(false);},mx,my);
+        int titleWidth=w-rail-(rail>0?70:135);
+        libraryLabel(g,kind.title,cx+16,y+12,titleWidth,1.65f,ui.text());
+        String sub=kind==MenuRules.Kind.SHOP?kiru.swing.hud.ServerCounters.wallet():kind==MenuRules.Kind.UPGRADES&&mc.player!=null?
+            mc.player.getMainHandItem().getHoverName().getString():kind.subtitle;
+        libraryLabel(g,sub,cx+16,y+33,titleWidth,.94f,ui.muted());
+        if(kind==MenuRules.Kind.SHOP){
+            int sx=rail>0?x+w-61:x+w-138;
+            kiru.swing.ui.ModuleIdentity.draw(g,"zoom",sx,y+15,16);
+            hits.add(new Hit(sx-3,y+10,22,25,()->{shopSearch=!shopSearch;search.active=search.visible=shopSearch;search.setFocused(shopSearch);if(!shopSearch)search.setValue("");},null));
+        }
+        button(g,x+w-36,y+10,22,22,"×",close,mx,my);
     }
     private void shopTabs(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
         var icons=new java.util.LinkedHashMap<String,ItemStack>();
         for(var slot:nativeEntries(""))if(!navigation(slot))icons.putIfAbsent(shopGroup(slot.getItem()),slot.getItem());
         if(!icons.containsKey(shopFilter))shopFilter=icons.keySet().stream().findFirst().orElse("Tous");
         boolean rail=l.rail()>0;
-        int count=Math.max(1,icons.size()),gap=5,width=rail?l.rail()-12:(l.width()-32-gap*(count-1))/count;
-        int x=l.x()+16,y=l.y()+56;
+        int count=Math.max(1,icons.size()),gap=5,width=rail?l.rail()-20:(l.width()-32-gap*(count-1))/count;
+        int x=l.x()+(rail?10:16),y=l.y()+56;
         if(rail){
             small(g,"Rayons",x,y+5,width);
             y+=22;
-            g.fill(l.bodyX()-7,l.bodyY(),l.bodyX()-6,l.y()+l.height()-83,UiTheme.LINE);
+
         }
         for(var tab:icons.entrySet()){
             String name=tab.getKey();boolean on=name.equals(shopFilter);
-            UiTheme.roundedRaw(g,x,y,width,28,on?0xff66c6ff:UiTheme.LINE);
-            UiTheme.roundedRaw(g,x+1,y+1,width-2,26,UiOptions.current.light()?0xffe6edf2:on?0xff20405a:0xff212328);
+            libraryTile(g,x,y,width,28,on,inside(mx,my,x,y,width,28));
             int icon=width>=75?17:0;
             if(icon>0)item(g,tab.getValue(),x+8,y+6,1);
-            RpgSurfaces.label(g,name,x+7+icon,y+8,width-13-icon,width>=85?1.22f:1f,UiTheme.TEXT,true);
+            label(g,name,x+7+icon,y+8,width-13-icon,width>=85?1.22f:1f,UiTheme.TEXT,true);
             hits.add(new Hit(x,y,width,28,()->{shopFilter=name;search.setValue("");page=0;listScroll.reset();firstShopPage=true;},null));
             if(rail)y+=32;else x+=width+gap;
         }
@@ -408,10 +463,7 @@ public final class ServerMenuView {
         boolean hover=inside(mx,my,x,y,w,h);ItemStack stack=slot.getItem();
         if(kind==MenuRules.Kind.SHOP){
             boolean picked=slot.index==shopSlot && ItemStack.matches(shopSelection,stack);
-            if(!UiOptions.current.light() && UiOptions.current.cardStyle==kiru.swing.ui.SurfaceStyle.SOLID){
-                UiTheme.roundedRaw(g,x,y,w,h,picked?0xff62c2ff:hover?0xff8094a6:0xff393e46);
-                UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,picked?0xff203241:0xff202328);
-            }else RpgSurfaces.card(g,x,y,w,h,hover,picked,0xff51b6ff);
+            libraryTile(g,x,y,w,h,picked,hover);
             String price=listingPrice(stack).replaceFirst("(?i)^prix *: *","");
             if(h>=64){
                 int band=24;
@@ -421,7 +473,7 @@ public final class ServerMenuView {
                 g.fill(x+6,y+h-band,x+w-6,y+h-band+1,UiTheme.LINE);
                 int priceWidth=Math.min(w/2,mc.font.width(price)+9);
                 styled(g,stack.getHoverName(),x+8,y+h-16,w-priceWidth-18,1.08f);
-                RpgSurfaces.label(g,price,x+w-priceWidth-5,y+h-16,priceWidth,1.05f,menuAccent(),true);
+                label(g,price,x+w-priceWidth-5,y+h-16,priceWidth,1.05f,UiTheme.TEXT,true);
             }else{
                 item(g,stack,x+6,y+(h-18)/2,1.1f);
                 styled(g,stack.getHoverName(),x+30,y+h/2-11,w-36,1f);
@@ -466,24 +518,27 @@ public final class ServerMenuView {
     }
     private void auction(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         boolean over=inside(mx,my,x,y,w,h);ItemStack stack=slot.getItem();
-        int fill=selected==slot.index?UiTheme.mix(ClientSkin.PANEL,menuAccent(),.18f):over?ClientSkin.RAISED:ClientSkin.PANEL;
-        g.fill(x,y,x+w,y+h,UiOptions.current.tint(fill));
-        if(selected==slot.index)g.fill(x,y,x+2,y+h,menuAccent());
-        g.fill(x,y+h-1,x+w,y+h,UiTheme.LINE);
+        libraryTile(g,x,y,w,h,selected==slot.index,over);
         int qty=auctionQuantityX(w),price=auctionPriceWidth(w);
         item(g,stack,x+7,y+(h-20)/2,1.25f);
         styled(g,stack.getHoverName(),x+33,y+(h-9)/2,qty-37,1f);
-        RpgSurfaces.label(g,Integer.toString(stack.getCount()),x+qty,y+(h-9)/2,39,1f,UiTheme.MUTED,false);
-        RpgSurfaces.label(g,listingPrice(stack).replaceFirst("(?i)^(prix|price) *: *",""),x+w-price,y+(h-9)/2,price-5,1.03f,UiTheme.TEXT,true);
+        label(g,Integer.toString(stack.getCount()),x+qty,y+(h-9)/2,39,1f,UiTheme.MUTED,false);
+        label(g,listingPrice(stack).replaceFirst("(?i)^(prix|price) *: *",""),x+w-price,y+(h-9)/2,price-5,1.03f,UiTheme.TEXT,true);
         hits.add(new Hit(x,y,w,h,()->activate(slot),slot));hover(g,slot,over,mx,my);
     }
     private void upgrade(GuiGraphicsExtractor g,List<Slot> group,int x,int y,int w,int h,int mx,int my){
         Slot main=group.getFirst(),action=group.getLast();
         var state=purchaseCell(action);boolean over=inside(mx,my,x,y,w,h);
-        RpgSurfaces.card(g,x,y,w,h,over,false,menuAccent());
-        int iconSize=Math.min(38,h-34);
-        upgradeIcon(g,main,x+9,y+8,iconSize);
-        styled(g,main.getItem().getHoverName(),x+iconSize+16,y+8+(iconSize-9)/2,w-iconSize-23,1.1f);
+        libraryTile(g,x,y,w,h,!UpgradeRules.maxed(state),over);
+        int iconSize=Math.min(27,h-34);
+        int nameX=x+iconSize+15,nameWidth=w-iconSize-22;
+        upgradeIcon(g,main,x+8,y+8,iconSize);
+        var name=RpgSurfaces.clientComponent(main.getItem().getHoverName());
+        var lines=mc.font.split(name,nameWidth);
+        if(h>=67 && lines.size()<=3){
+            int top=y+9+Math.max(0,(iconSize-lines.size()*mc.font.lineHeight)/2);
+            for(var line:lines){g.text(mc.font,line,nameX,top,UiTheme.TEXT,false);top+=mc.font.lineHeight;}
+        }else styled(g,name,nameX,y+8+(iconSize-9)/2,nameWidth,.92f);
         hover(g,main,over,mx,my);
         int actionHeight=Math.min(26,h/2);
         upgradeButton(g,action,main.getItem(),x+6,y+h-actionHeight-5,w-12,actionHeight,UpgradeRules.label(state),UpgradeRules.maxed(state),mx,my);
@@ -499,10 +554,10 @@ public final class ServerMenuView {
     private void upgradeButton(GuiGraphicsExtractor g,Slot action,ItemStack icon,int x,int y,int w,int h,String label,boolean disabled,int mx,int my){
         boolean over=inside(mx,my,x,y,w,h);
         UiTheme.rounded(g,x,y,w,h,disabled?ClientSkin.CANVAS:over?ClientSkin.RAISED:ClientSkin.PANEL);
-        String upgradeSprite=kind==MenuRules.Kind.UPGRADES?UpgradeRules.icon(icon.getHoverName().getString()):"";
-        if(!upgradeSprite.isEmpty())kiru.swing.hud.ServerIcons.draw(g,upgradeSprite,x+5,y+(h-16)/2,16);else item(g,icon,x+5,y+(h-16)/2,1);
-        float scale=Math.min(.8f,(w-32f)/Math.max(1,mc.font.width(label)));
-        kiru.swing.ui.RpgSurfaces.menuTitle(g,mc.font,label,x+27,y+(h-(int)(9*scale))/2,scale,disabled?UiTheme.MUTED:UiTheme.TEXT);
+        var text=RpgSurfaces.clientComponent(Component.literal(label));
+        float scale=Math.min(1f,(w-8f)/Math.max(1,mc.font.width(text)));
+        int inset=(w-Math.round(mc.font.width(text)*scale))/2;
+        libraryLabel(g,label,x+inset,y+(h-Math.round(9*scale))/2,w-2*inset+1,scale,disabled?UiTheme.MUTED:UiTheme.TEXT);
 
         var expected=purchaseCell(action);
         if(!disabled)hits.add(new Hit(x,y,w,h,()->{if(purchaseCell(action).equals(expected))activate(action);},action));
@@ -512,11 +567,11 @@ public final class ServerMenuView {
         var l=layout;int x=l.x()+l.width()-l.detail()-16,y=kind.auction()?l.bodyY()-20:l.bodyY(),w=l.detail(),h=l.y()+l.height()-39-y;
         Slot detailSlot=selected>=0&&selected<menu.getRowCount()*9?menu.slots.get(selected):auctionBrowser==null?null:auctionBrowser.slot(selected);
         if(detailSlot==null||detailSlot.getItem().isEmpty()){
-            RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
+            if(market())libraryTile(g,x,y,w,h,false,false);else RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
             small(g,"ITEM DETAILS",x+14,y+15,w-28);small(g,"Hover an item to inspect it",x+14,y+40,w-28);return;
         }
         ItemStack stack=detailSlot.getItem();
-        RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
+        if(market())libraryTile(g,x,y,w,h,false,false);else RpgSurfaces.frame(g,x,y,w,h,menuAccent(),1);
         int showcase=Math.clamp(h-140,42,104);
         RpgSurfaces.showcase(g,stack,x+12,y+10,w-24,showcase,RpgSurfaces.accent(stack));
         if(kind==MenuRules.Kind.UPGRADES)upgradeIcon(g,menu.slots.get(selected),x+w/2-26,y+30,52);
@@ -606,7 +661,7 @@ public final class ServerMenuView {
             case QUANTITY -> "bps";
         };
     }
-    private int menuAccent(){return kiru.swing.ui.ModuleIdentity.color(menuIdentity());}
+    private int menuAccent(){if(market()&&!choosing)return UiOptions.current.accentColor();return kiru.swing.ui.ModuleIdentity.color(menuIdentity());}
 
     private String section(){return switch(kind){
         case SERVERS,ORES -> "EXPLORATION";
@@ -618,20 +673,18 @@ public final class ServerMenuView {
     private void button(GuiGraphicsExtractor g,int x,int y,int w,int h,String label,Runnable action,int mx,int my,boolean primary){
         float hover=kiru.swing.ui.UiMotion.value(this,"button:"+x+":"+y,inside(mx,my,x,y,w,h)?1:0);
         boolean purchase=primary && kind==MenuRules.Kind.SHOP && label.startsWith("Acheter");
-        if(purchase){
-            UiTheme.roundedRaw(g,x,y,w,h,0xff85c9ff);
-            UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,hover>.1f?0xff2475af:0xff185e96);
-        }else RpgSurfaces.card(g,x,y,w,h,hover>.1f,primary,menuAccent());
+        if(market()&&!choosing)libraryTile(g,x,y,w,h,primary,hover>.1f);
+        else RpgSurfaces.card(g,x,y,w,h,hover>.1f,primary,menuAccent());
         String navigationLabel=label;
         label=kiru.swing.i18n.FrenchUI.text(label);
-        int textWidth=mc.font.width(RpgSurfaces.caption(label));float scale=Math.min(purchase?1.4f:.9f,(w-12f)/Math.max(1,textWidth));
-        RpgSurfaces.label(g,label,x+(int)((w-textWidth*scale)/2),y+(h-Math.round(9*scale))/2,w-8,scale,purchase?0xffffffff:primary?RpgSurfaces.GOLD:UiTheme.TEXT,false);
+        int textWidth=mc.font.width(market()?RpgSurfaces.clientComponent(Component.literal(label)):RpgSurfaces.caption(label));float scale=Math.min(purchase?1.4f:.9f,(w-12f)/Math.max(1,textWidth));
+        label(g,label,x+(int)((w-textWidth*scale)/2),y+(h-Math.round(9*scale))/2,w-8,scale,purchase?0xffffffff:primary?RpgSurfaces.GOLD:UiTheme.TEXT,false);
         hits.add(new Hit(x,y,w,h,()->{kiru.swing.ui.MenuTransitions.navigationButton(navigationLabel);action.run();},null));
     }
     private void item(GuiGraphicsExtractor g,ItemStack stack,int x,int y,float scale){g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);g.item(stack,0,0);g.pose().popMatrix();}
     private void styled(GuiGraphicsExtractor g,Component text,int x,int y,int w,float max){
         if(w<=0)return;
-        float scale=Math.max(.8f,max);var styled=RpgSurfaces.dossierComponent(text);
+        float scale=Math.max(.8f,max);var styled=market()?RpgSurfaces.clientComponent(text):RpgSurfaces.dossierComponent(text);
         net.minecraft.network.chat.FormattedText shown=styled;
         if(mc.font.width(styled)*scale>w){
             int limit=Math.max(1,(int)(w/scale)-mc.font.width("..."));
@@ -640,6 +693,6 @@ public final class ServerMenuView {
         g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
         g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,UiTheme.TEXT,false);g.pose().popMatrix();
     }
-    private void small(GuiGraphicsExtractor g,String text,int x,int y,int w){kiru.swing.ui.RpgSurfaces.menuTitle(g,mc.font,kiru.swing.i18n.FrenchUI.trim(mc.font,text,Math.max(1,(int)(w/.75))),x,y,.75f,UiTheme.MUTED);}
+    private void small(GuiGraphicsExtractor g,String text,int x,int y,int w){if(market()&&!choosing){libraryLabel(g,text,x,y,w,.9f,UiOptions.current.muted());return;}kiru.swing.ui.RpgSurfaces.menuTitle(g,mc.font,kiru.swing.i18n.FrenchUI.trim(mc.font,text,Math.max(1,(int)(w/.75))),x,y,.75f,UiTheme.MUTED);}
     private static boolean inside(double mx,double my,int x,int y,int w,int h){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}
 }

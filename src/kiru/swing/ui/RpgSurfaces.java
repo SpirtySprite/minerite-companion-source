@@ -37,6 +37,7 @@ public final class RpgSurfaces {
         if(!UiOptions.current.smoothText)return source;
         return styledComponent(source,FONT);
     }
+    public static Component clientComponent(Component source){return styledComponent(source,FONT);}
     public static Component dossierComponent(Component source){return styledComponent(source,DOSSIER_FONT);}
     private static Component styledComponent(Component source,FontDescription.Resource font){
         var result=Component.empty();

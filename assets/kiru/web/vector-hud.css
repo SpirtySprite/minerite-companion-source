@@ -151,3 +151,18 @@ body .inventory-grid .slot{border:0;border-bottom:1px solid #b1c6d02b;background
 #OBJECTIVES .goal{display:flex;align-items:center;gap:8px;}
 #OBJECTIVES .goal-label{flex:1;min-width:0;}
 #OBJECTIVES .goal .track{flex:0 0 36px;height:3px;margin:0;}
+
+/* The in-world instruments use the catalog's panel, icon well and selection colors. */
+body.theme-VECTOR section.SOLID[id]::before{
+ background:linear-gradient(120deg,var(--library-tile),var(--skin-canvas));
+ border-color:var(--library-line);
+}
+body.theme-VECTOR section.SOLID[id]:not(.square){border-radius:11px;}
+body.theme-VECTOR #FPS .telemetry-icon,body.theme-VECTOR #BPS .telemetry-icon,
+body.theme-VECTOR .hud-heading svg{background:var(--library-active);border-radius:5px;color:var(--skin-text);}
+body.theme-VECTOR .hud-heading svg{padding:3px;width:19px;height:19px;box-sizing:border-box;}
+body.theme-VECTOR #FPS .telemetry-icon,body.theme-VECTOR #BPS .telemetry-icon{width:20px;height:20px;align-items:center;justify-content:center;}
+body.theme-VECTOR section header{border-bottom-color:var(--library-line);}
+body.theme-VECTOR header>.muted{background:var(--library-active-end);color:var(--skin-text);}
+body.theme-VECTOR #SESSION .session-earned strong{color:var(--skin-accent);}
+body.theme-VECTOR.high-contrast section.SOLID[id]::before{border-color:var(--muted);}

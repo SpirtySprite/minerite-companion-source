@@ -17,8 +17,11 @@ public final class UiTheme {
 
     public static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){if(!HudLayout.textOnly())roundedRaw(g,x,y,w,h,kiru.swing.ui.UiOptions.current.tint(color));}
     public static void roundedRaw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        roundedRaw(g,x,y,w,h,color,kiru.swing.ui.UiOptions.current.radius);
+    }
+    public static void roundedRaw(GuiGraphicsExtractor g,int x,int y,int w,int h,int color,int radius){
         if (w <= 0 || h <= 0 || color >>> 24 == 0) { return; }
-        int r = Math.min(kiru.swing.ui.UiOptions.current.radius, Math.min(w / 2, h / 2));
+        int r = Math.min(radius, Math.min(w / 2, h / 2));
         if (r < 2) { g.fill(x, y, x + w, y + h, color); return; }
         g.fill(x + r, y, x + w - r, y + h, color);
         g.fill(x, y + r, x + r, y + h - r, color);

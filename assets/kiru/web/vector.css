@@ -416,8 +416,8 @@ body.theme-VECTOR:not(.light) #root .vector-preferences .vector-sections{
    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 420' preserveAspectRatio='none'%3E%3Cpath d='M0 250L48 223 73 228 115 203 161 218 198 181 230 195 270 160V420H0Z' fill='%23313762' fill-opacity='.21'/%3E%3Cpath d='M0 316L43 293 71 303 137 261 181 275 225 233 270 244V420H0Z' fill='%23101329' fill-opacity='.48'/%3E%3Cpath d='M0 371L72 342 118 352 176 326 207 331 270 300V420H0Z' fill='%23515389' fill-opacity='.13'/%3E%3C/svg%3E") bottom / 100% 72% no-repeat,
    radial-gradient(ellipse at 40% -8%,#373862,transparent 58%),linear-gradient(150deg,#17172f,#14142c 62%,#242544);
 }
-body.theme-VECTOR:not(.light) #root .library-grid .compact-tile{background:#18192e;border-color:#292a42;}
-body.theme-VECTOR:not(.light) #root .library-grid .compact-tile.is-on{background:linear-gradient(110deg,#2e306c,#242553);border-color:#40417e;}
+body.theme-VECTOR:not(.light) #root .library-grid .compact-tile{background:var(--library-tile,#18192e);border-color:var(--library-line,#292a42);}
+body.theme-VECTOR:not(.light) #root .library-grid .compact-tile.is-on{background:linear-gradient(110deg,var(--library-active,#2e306c),var(--library-active-end,#242553));border-color:var(--library-active-line,#40417e);}
 body.theme-VECTOR:not(.light) #root .library-grid .tile-identity{background:#26273e;}
 body.theme-VECTOR:not(.light) #root .library-grid .is-on .tile-identity{background:#42438a;}
 body.theme-VECTOR:not(.light) #root .library-grid .tile-tools [aria-pressed=true]{color:#dedbff;}

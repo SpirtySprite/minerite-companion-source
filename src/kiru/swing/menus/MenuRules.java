@@ -132,16 +132,17 @@ public final class MenuRules {
     }
     public static Layout fit(int sw,int sh,Kind kind,boolean categories,int upgradeCount){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
+        boolean market=kind==Kind.SHOP||kind.auction()||kind==Kind.UPGRADES;
+        if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
         if(kind==Kind.SHOP){
-            w=Math.min(610,sw-16);h=Math.min(368,sh-16);
-            int rail=w>=465&&h>=282?104:0,top=rail>0?62:91;
+            int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
             int cols=w>=280?2:1;
             int space=h-top-83;
             int rowCount=space>=104?2:1;
             int cardHeight=Math.max(32,(space-(rowCount-1)*7)/rowCount);
             return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-rail-(cols-1)*8)/cols,cardHeight,0,rail,top);
         }
-        int categoryHeight=categories?32:0;
+        int categoryHeight=categories&&kind==Kind.ORES?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;
         boolean inspector=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS && w>=620 && h>=300;
         int detail=inspector?switch(kind){
@@ -150,9 +151,11 @@ public final class MenuRules {
             case AUCTIONS, MY_AUCTIONS -> 194;
             default -> 212;
         }:0;
-        int body=w-32-(detail>0?detail+14:0);
+        int rail=market&&w>=470?w/4:0;
+        if(kind.auction()&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
+        int body=w-32-rail-(detail>0?detail+14:0);
         int columns=switch(kind){
-            case UPGRADES -> body>=530?3:body>=350?2:1;
+            case UPGRADES -> body>=405?3:body>=266?2:1;
             case BALTOP, PRESTIGE, AUCTIONS, MY_AUCTIONS -> 1;
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
@@ -180,6 +183,6 @@ public final class MenuRules {
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,available/rows-7));
-        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight,0,top);
+        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }
