@@ -1,6 +1,10 @@
 package kiru.swing.menus;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kiru.swing.ui.ClientSkin;
+import kiru.swing.ui.ListScroll;
+import kiru.swing.ui.RpgSurfaces;
+import kiru.swing.ui.UiOptions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,48 +23,89 @@ import net.minecraft.world.item.crafting.display.*;
 
 
 public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMenu> {
-    private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int browserRows,browserCols;
+    private static final int GRID_TOP=78,PITCH=22,TILE=20;
+    private final ListScroll listScroll=new ListScroll();
+    private ListScroll.Position beforeSearch,restoreAt;
+    private int browserRows,browserCols;
     private record Recipe(RecipeDisplayEntry entry,ItemStack output,String search){}
     private record Card(int x,int y,Recipe recipe){}
     private List<Recipe> recipes=List.of();
+    private final java.util.Map<RecipeDisplayId,Recipe> byId=new java.util.HashMap<>();
+    private net.minecraft.locale.Language language;
+    private java.util.Map<String,String> glyphs=java.util.Map.of();
+    private String fillHint="";
+
     private List<Recipe> matching=List.of();private String filteredQuery;
     private final List<Card> cards=new ArrayList<>();
     private Recipe selected;
     private RecipeDisplay availabilityDisplay;
     private List<List<ItemStack>> availabilityIngredients=List.of();
+    private record PreviewSlot(int index,ItemStack item){}
+    private List<PreviewSlot> preview=List.of();
+    private RecipeDisplay previewDisplay;
+    private int previewInterval=-1;
     private RecipeDisplay checkedDisplay;
     private int checkedTick=-1;
     private boolean checkedAvailability;
     private EditBox search;
-    private net.minecraft.client.gui.components.Button fill;
-    private int panelX,panelY,panelWidth,panelHeight,browserX,browserWidth,page,capacity,ticks;
+    private net.minecraft.client.gui.components.Button fill,prev,next;
+    private int panelX,panelY,panelWidth,panelHeight,browserX,browserWidth,page,pageCount=1,ticks;
     private String previousQuery="";
     private final BatchCraftFlow batch=new BatchCraftFlow();
     public KiruCraftingScreen(CraftingMenu menu,Inventory inventory,Component title){super(menu,inventory,title,176,166);}
     @Override protected void init(){
-        super.init();panelWidth=Math.min(660,width-16);panelHeight=Math.min(330,height-16);
+        String query=search==null?"":search.getValue();
+        boolean focused=search!=null&&search.isFocused();
+        if(search!=null&&restoreAt==null)restoreAt=listScroll.position();
+        super.init();panelWidth=Math.min(644,width-16);panelHeight=Math.min(294,height-16);
         panelX=(width-panelWidth)/2;panelY=(height-panelHeight)/2;
-        browserX=panelX+16;browserWidth=panelWidth-220;
-        leftPos=panelX+panelWidth-188;topPos=panelY+48;
-        addRenderableWidget(new StatsScreen.FlatButton(panelX+panelWidth-38,panelY+12,24,"×",this::onClose));
-        search=addRenderableWidget(new EditBox(font,browserX+7,panelY+55,browserWidth-14,18,kiru.swing.i18n.FrenchUI.component("Search recipes")));
-        search.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());search.setTextShadow(false);search.setHint(kiru.swing.i18n.FrenchUI.component("Search recipes…"));search.setMaxLength(80);
-        addRenderableWidget(new StatsScreen.FlatButton(browserX,panelY+panelHeight-27,24,"‹",()->{listScroll.pageButton();page=Math.max(0,page-1);}));
-        addRenderableWidget(new StatsScreen.FlatButton(browserX+browserWidth-24,panelY+panelHeight-27,24,"›",()->{listScroll.pageButton();page++;}));
-        fill=addRenderableWidget(new StatsScreen.FlatButton(leftPos+6,panelY+43,164,"Remplir la grille",this::craftAction));
-        fill.active=selected!=null;
+        browserX=panelX+12;browserWidth=panelWidth-207;
+        leftPos=panelX+panelWidth-186;topPos=panelY+48;
+        browserCols=Math.max(1,(browserWidth-8)/PITCH);
+        browserRows=Math.max(1,(panelHeight-GRID_TOP-37)/PITCH);
+        addRenderableWidget(new StatsScreen.FlatButton(panelX+panelWidth-33,panelY+8,23,"×",this::onClose));
+        search=addRenderableWidget(new EditBox(font,browserX+9,panelY+55,browserWidth-18,13,Component.literal("Rechercher une recette")));
+        search.setBordered(false);search.setTextShadow(false);search.setMaxLength(80);
+        search.addFormatter((value,index)->RpgSurfaces.clientComponent(Component.literal(value)).getVisualOrderText());
+        search.setHint(RpgSurfaces.clientComponent(Component.literal("Rechercher…")));search.setValue(query);
+        if(focused)setFocused(search);
+        prev=addRenderableWidget(new StatsScreen.FlatButton(browserX,panelY+panelHeight-28,22,"‹",()->turnPage(-1)));
+        next=addRenderableWidget(new StatsScreen.FlatButton(browserX+browserWidth-22,panelY+panelHeight-28,22,"›",()->turnPage(1)));
+        int actionY=panelHeight>=250?panelY+panelHeight-28:panelY+39;
+        fill=addRenderableWidget(new StatsScreen.FlatButton(leftPos+6,actionY,164,"Remplir la grille",this::craftAction));
+        fill.active=selected!=null;fillHint="";
         refresh();
     }
     private void refresh(){
         if(minecraft.player==null||minecraft.level==null)return;
-        var context=SlotDisplayContext.fromLevel(minecraft.level);var found=new ArrayList<Recipe>();var ids=new java.util.HashSet<RecipeDisplayId>();
-        for(var collection:minecraft.player.getRecipeBook().getCollections())for(var entry:collection.getRecipes()){
-            if(!(entry.display() instanceof ShapedCraftingRecipeDisplay)&&!(entry.display() instanceof ShapelessCraftingRecipeDisplay))continue;
-            if(!ids.add(entry.id()))continue;
-            var outputs=entry.resultItems(context);if(!outputs.isEmpty()&&!outputs.getFirst().isEmpty()){var output=outputs.getFirst();found.add(new Recipe(entry,output,AuctionRules.searchText(output.getHoverName().getString()+" "+kiru.swing.i18n.FrenchItemNames.localize(output.getHoverName()).getString(),kiru.swing.modules.RarityOutlines.glyphNames())));}
+        var currentLanguage=net.minecraft.locale.Language.getInstance();
+        var currentGlyphs=kiru.swing.modules.RarityOutlines.glyphNames();
+        if(language!=currentLanguage||!glyphs.equals(currentGlyphs)){
+            byId.clear();language=currentLanguage;glyphs=java.util.Map.copyOf(currentGlyphs);
         }
-        recipes=List.copyOf(found);
-        filteredQuery=null;
+        var context=SlotDisplayContext.fromLevel(minecraft.level);
+        var found=new ArrayList<Recipe>();var ids=new java.util.HashSet<RecipeDisplayId>();
+        for(var collection:minecraft.player.getRecipeBook().getCollections())for(var entry:collection.getRecipes()){
+            var display=entry.display();
+            if(!(display instanceof ShapedCraftingRecipeDisplay||display instanceof ShapelessCraftingRecipeDisplay)||!ids.add(entry.id()))continue;
+            var recipe=byId.get(entry.id());
+            boolean unchanged=recipe!=null&&recipe.entry()==entry;
+            if(!unchanged||!(display.result() instanceof SlotDisplay.ItemSlotDisplay||display.result() instanceof SlotDisplay.ItemStackSlotDisplay)){
+                var outputs=entry.resultItems(context);
+                if(outputs.isEmpty()||outputs.getFirst().isEmpty())continue;
+                var output=outputs.getFirst();
+                if(!unchanged||!ItemStack.matches(recipe.output(),output)){
+                    var name=output.getHoverName();
+                    recipe=new Recipe(entry,output,AuctionRules.searchText(name.getString()+" "+kiru.swing.i18n.FrenchItemNames.localize(name).getString(),glyphs));
+                    byId.put(entry.id(),recipe);
+                }
+            }
+            found.add(recipe);
+        }
+        byId.keySet().retainAll(ids);
+        if(found.equals(recipes))return;
+        if(filteredQuery!=null&&restoreAt==null)restoreAt=listScroll.position();
+        recipes=List.copyOf(found);filteredQuery=null;
         if(selected!=null)selected=recipes.stream().filter(r->r.entry().id().equals(selected.entry().id())).findFirst().orElse(null);
     }
     private boolean live(){return kiru.swing.modules.RemoteModules.allowed("servermenus")&&selected!=null&&minecraft.gameMode!=null&&minecraft.player!=null&&minecraft.player.containerMenu==menu&&menu.getCarried().isEmpty();}
@@ -73,9 +118,6 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     }
     private boolean computeCraftable(){
         var contents=new net.minecraft.world.entity.player.StackedItemContents();
-
-
-
         for(int i=1;i<menu.slots.size();i++)contents.accountStack(menu.slots.get(i).getItem());
         if(!selected.entry().canCraft(contents))return false;
         var display=selected.entry().display();
@@ -114,87 +156,159 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         }
     }
     @Override protected void containerTick(){ticks++;if(ticks%20==0)refresh();advanceBatch();}
+    private void updateFilter(){
+        String query=MenuRules.normalize(search.getValue());
+        if(!query.equals(previousQuery)){
+            if(previousQuery.isEmpty())beforeSearch=listScroll.position();
+            restoreAt=query.isEmpty()?beforeSearch:null;
+            previousQuery=query;page=0;listScroll.reset();
+        }
+        if(!query.equals(filteredQuery)){
+            filteredQuery=query;
+            var tokens=AuctionRules.searchTokens(query);
+            matching=query.isEmpty()?recipes:recipes.stream().filter(r->AuctionRules.matchesSearch(r.search(),tokens)).toList();
+        }
+        pageCount=Math.max(1,Math.ceilDiv(matching.size(),browserRows*browserCols));
+        page=Math.clamp(page,0,pageCount-1);
+    }
+    private void turnPage(int delta){
+        int nextPage=Math.clamp(page+delta,0,pageCount-1);
+        if(page!=nextPage){listScroll.pageButton();page=nextPage;}
+    }
+    private void select(Recipe recipe){
+        batch.stop();selected=recipe;setFocused(null);fillGrid();
+    }
     @Override public boolean keyPressed(KeyEvent event){
+        if(event.hasControlDown()&&event.key()==InputConstants.KEY_F){setFocused(search);return true;}
         if(search.isFocused()){
-            if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){search.setFocused(false);setFocused(null);return true;}
-            return search.keyPressed(event);
+            if(event.key()==InputConstants.KEY_ESCAPE){setFocused(null);return true;}
+            if(event.key()==InputConstants.KEY_RETURN||event.key()==InputConstants.KEY_NUMPADENTER){
+                updateFilter();
+                if(!matching.isEmpty())select(matching.get(Math.min(matching.size()-1,listScroll.position().firstItem())));
+                return true;
+            }
+            if(event.key()!=InputConstants.KEY_PAGEUP&&event.key()!=InputConstants.KEY_PAGEDOWN){
+                search.keyPressed(event);return true;
+            }
+        }
+        if(event.key()==InputConstants.KEY_PAGEUP||event.key()==InputConstants.KEY_PAGEDOWN){
+            turnPage(event.key()==InputConstants.KEY_PAGEUP?-1:1);return true;
         }
         batch.stop();return super.keyPressed(event);
     }
-    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(mx<browserX||mx>=browserX+browserWidth||my<panelY+82||my>=panelY+82+browserRows*38-6)return false;page=listScroll.wheel(dy);return true;}
-    @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
-        for(var card:cards)if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&event.y()>=panelY+82&&event.y()<panelY+82+browserRows*38-6&&event.x()>=card.x()&&event.x()<card.x()+32&&event.y()>=card.y()&&event.y()<card.y()+32){
-            batch.stop();selected=card.recipe();search.setFocused(false);setFocused(null);fillGrid();return true;
-        }
-
-
-        for(var child:children())if(child.mouseClicked(event,twice)){setFocused(child);setDragging(false);return true;}
-        search.setFocused(false);setFocused(null);
-        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT)for(var slot:menu.slots){
-            int sx=leftPos+slot.x,sy=topPos+slot.y;
-            if(event.x()>=sx&&event.x()<sx+16&&event.y()>=sy&&event.y()<sy+16){
-                batch.stop();slotClicked(slot,slot.index,kiru.swing.compat.NativeInput.containerButton(event.button()),event.hasShiftDown()?net.minecraft.world.inventory.ContainerInput.QUICK_MOVE:net.minecraft.world.inventory.ContainerInput.PICKUP);return true;
-            }
-        }
+    private boolean overGrid(double mx,double my){
+        return mx>=browserX&&mx<browserX+browserWidth&&my>=panelY+GRID_TOP&&my<panelY+GRID_TOP+browserRows*PITCH;
+    }
+    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){
+        if(!overGrid(mx,my))return super.mouseScrolled(mx,my,dx,dy);
+        if(dy!=0)page=listScroll.wheel(dy);
         return true;
     }
-    @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){
-        if(search.isFocused())search.mouseDragged(event,dx,dy);return true;
-    }
-    @Override public boolean mouseReleased(MouseButtonEvent event){
-        for(var child:children())child.mouseReleased(event);setDragging(false);return true;
+    @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
+        if(overGrid(event.x(),event.y())){
+            if(event.button()==InputConstants.MOUSE_BUTTON_LEFT)for(var card:cards){
+                if(event.x()>=card.x()&&event.x()<card.x()+TILE&&event.y()>=card.y()&&event.y()<card.y()+TILE){
+                    select(card.recipe());break;
+                }
+            }
+            return true;
+        }
+        if(search.isFocused()&&!search.isMouseOver(event.x(),event.y()))setFocused(null);
+        if(!menu.getCarried().isEmpty()&&hasClickedOutside(event.x(),event.y(),leftPos,topPos))return true;
+        if(event.x()>=leftPos&&event.x()<leftPos+176&&event.y()>=topPos+16&&event.y()<topPos+166)batch.stop();
+        return super.mouseClicked(event,twice);
     }
     @Override public void removed(){batch.stop();super.removed();}
     @Override protected boolean hasClickedOutside(double mx,double my,int left,int top){return mx<panelX||my<panelY||mx>=panelX+panelWidth||my>=panelY+panelHeight;}
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
-        kiru.swing.ui.RpgSurfaces.screen(g,panelX,panelY,panelWidth,panelHeight,kiru.swing.ui.RpgSurfaces.GOLD);
+        var ui=UiOptions.current;
+        g.fill(0,0,width,height,UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
+        UiTheme.roundedRaw(g,panelX,panelY,panelWidth,panelHeight,ui.line(),9);
+        UiTheme.roundedRaw(g,panelX+1,panelY+1,panelWidth-2,panelHeight-2,ui.tint(ClientSkin.CANVAS),8);
+        RpgSurfaces.clientLabel(g,Component.literal("Fabrication"),panelX+13,panelY+11,panelWidth-60,1.4f,ui.text());
+        g.fill(panelX+10,panelY+33,panelX+panelWidth-10,panelY+34,ui.line());
+        g.fill(leftPos-4,panelY+40,leftPos-3,panelY+panelHeight-9,ui.line());
         boolean ready=resultReady(),room=ready&&space(),canFill=!ready&&craftable();
         fill.active=batch.active()||live()&&(ready?room:canFill);
-        fill.setMessage(Component.literal(batch.active()?"Arrêter":ready?"Fabriquer au maximum":"Remplir la grille"));
-        fill.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-            batch.active()?"Fabrication en cours. Cliquez pour arrêter.":selected==null?"Choisissez une recette à gauche.":
-            !menu.getCarried().isEmpty()?"Reposez d’abord l’objet tenu par le curseur.":
-            ready?(room?"Fabriquer autant que possible avec les objets de votre inventaire.":"Libérez de la place dans votre inventaire."):
-            canFill?"Placer les ingrédients dans la grille.":"Vous n’avez pas tous les ingrédients.")));
-        String heading="Fabrication";
-        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,heading,panelX+16,panelY+15,Math.min(.85f,(panelWidth-68f)/Math.max(1,font.width(heading))),UiTheme.TEXT);
-        kiru.swing.ui.RpgSurfaces.rule(g,panelX+16,panelY+38,panelWidth-32,kiru.swing.ui.RpgSurfaces.GOLD);
-        UiTheme.rounded(g,browserX-5,panelY+48,browserWidth+10,panelHeight-82,ClientSkin.CANVAS);
-        for(var slot:menu.slots){
-            kiru.swing.ui.RpgSurfaces.slot(g,leftPos+slot.x-1,topPos+slot.y-1,18,slot.getItem(),mx>=leftPos+slot.x&&mx<leftPos+slot.x+16&&my>=topPos+slot.y&&my<topPos+slot.y+16,kiru.swing.ui.RpgSurfaces.GOLD);
+        String hint=batch.active()?"Fabrication en cours":selected==null?"Choisissez une recette":
+            !menu.getCarried().isEmpty()?"Reposez l’objet tenu":ready?(room?"Résultat disponible":"Inventaire plein"):
+            canFill?"Ingrédients disponibles":"Ingrédients manquants";
+        if(!fillHint.equals(hint)){
+            fillHint=hint;
+            fill.setMessage(Component.literal(batch.active()?"Arrêter":ready?"Fabriquer au maximum":"Remplir la grille"));
+            String explanation=batch.active()?"Cliquez pour arrêter la fabrication.":ready&&room?"Fabriquer autant que possible avec les ingrédients disponibles.":hint;
+            fill.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(explanation)));
         }
-        String query=MenuRules.normalize(search.getValue());if(!query.equals(previousQuery)){page=0;previousQuery=query;listScroll.reset();}
-        if(!query.equals(filteredQuery)){filteredQuery=query;var tokens=AuctionRules.searchTokens(query);matching=query.isEmpty()?recipes:recipes.stream().filter(r->AuctionRules.matchesSearch(r.search(),tokens)).toList();}
-        var shown=matching;
-        int cols=Math.max(1,browserWidth/38),rows=Math.max(1,(panelHeight-119)/38);capacity=cols*rows;
-        int pages=Math.max(1,(shown.size()+capacity-1)/capacity);page=Math.clamp(page,0,pages-1);cards.clear();
-        browserRows=rows;browserCols=cols;int viewport=rows*38-6,offset=listScroll.prepare(page,shown.size(),cols,38,viewport),first=offset/38*cols;
-        var visible=shown.subList(Math.min(first,shown.size()),Math.min(shown.size(),first+(rows+2)*cols));
-        g.enableScissor(browserX,panelY+82,browserX+browserWidth,panelY+82+viewport);
-        for(int i=0;i<visible.size();i++){
-            var recipe=visible.get(i);int x=browserX+(i%cols)*38,y=panelY+82+((i+first)/cols)*38-offset;
-            boolean over=mx>=x&&mx<x+32&&my>=y&&my<y+32&&my>=panelY+82&&my<panelY+82+viewport,chosen=selected!=null&&selected.entry().id().equals(recipe.entry().id());
-            kiru.swing.ui.RpgSurfaces.card(g,x,y,32,32,over,chosen,kiru.swing.ui.RpgSurfaces.accent(recipe.output()));
-            g.item(recipe.output(),x+8,y+8);g.itemDecorations(font,recipe.output(),x+8,y+8);cards.add(new Card(x,y,recipe));
+        updateFilter();
+        RpgSurfaces.clientLabel(g,Component.literal("Recettes"),browserX+2,panelY+38,browserWidth-33,.9f,ui.text());
+        String total=Integer.toString(matching.size());
+        RpgSurfaces.clientLabel(g,Component.literal(total),browserX+browserWidth-27,panelY+38,26,.86f,ui.muted());
+        UiTheme.roundedRaw(g,browserX,panelY+50,browserWidth,21,search.isFocused()?ui.accentColor():ui.line(),4);
+        UiTheme.roundedRaw(g,browserX+1,panelY+51,browserWidth-2,19,ui.tint(ClientSkin.PANEL),3);
+        search.setTextColor(ui.text());
+        if(panelHeight>=250){
+            var name=selected==null?Component.literal("Grille de fabrication"):kiru.swing.i18n.FrenchItemNames.localize(selected.output().getHoverName());
+            RpgSurfaces.clientLabel(g,name,leftPos+8,panelY+43,160,.98f,ui.text());
+            RpgSurfaces.clientLabel(g,Component.literal(hint),leftPos+8,panelY+panelHeight-43,160,.86f,ui.muted());
+        }else if(selected!=null){
+            var name=kiru.swing.i18n.FrenchItemNames.localize(selected.output().getHoverName());
+            RpgSurfaces.clientLabel(g,name,panelX+114,panelY+15,panelWidth-162,.88f,ui.muted());
+        }
+        for(var slot:menu.slots){
+            kiru.swing.ui.RpgSurfaces.slot(g,leftPos+slot.x-1,topPos+slot.y-1,18,slot.getItem(),mx>=leftPos+slot.x&&mx<leftPos+slot.x+16&&my>=topPos+slot.y&&my<topPos+slot.y+16,ui.accentColor());
+        }
+        cards.clear();
+        int viewport=browserRows*PITCH,offset=listScroll.prepare(page,matching.size(),browserCols,PITCH,viewport);
+        if(restoreAt!=null){page=listScroll.restore(restoreAt);offset=(int)Math.round(listScroll.motion.position());restoreAt=null;}
+        int first=offset/PITCH*browserCols,gridX=browserX+(browserWidth-browserCols*PITCH)/2;
+        int gridY=panelY+GRID_TOP;
+        g.enableScissor(browserX,gridY,browserX+browserWidth,gridY+viewport);
+        for(int i=first;i<Math.min(matching.size(),first+(browserRows+1)*browserCols);i++){
+            var recipe=matching.get(i);
+            int x=gridX+(i%browserCols)*PITCH,y=gridY+(i/browserCols)*PITCH-offset;
+            boolean over=overGrid(mx,my)&&mx>=x&&mx<x+TILE&&my>=y&&my<y+TILE;
+            boolean chosen=selected!=null&&selected.entry().id().equals(recipe.entry().id());
+            UiTheme.roundedRaw(g,x,y,TILE,TILE,over||chosen?ui.accentColor():ui.tint(ClientSkin.PANEL),3);
+            if(over||chosen)UiTheme.roundedRaw(g,x+1,y+1,TILE-2,TILE-2,ui.tint(ClientSkin.RAISED),2);
+            g.item(recipe.output(),x+2,y+2);g.itemDecorations(font,recipe.output(),x+2,y+2);cards.add(new Card(x,y,recipe));
             if(over)g.setTooltipForNextFrame(font,recipe.output(),mx,my);
         }
-        g.disableScissor();listScroll.bar(g,browserX+browserWidth-2,panelY+82,viewport);
-        if(shown.isEmpty())kiru.swing.ui.RpgSurfaces.menuTitle(g,font,"No known recipes",browserX+5,panelY+91,.75f,UiTheme.MUTED);
-        String count=(page+1)+" / "+pages;
-        kiru.swing.ui.RpgSurfaces.menuTitle(g,font,count,browserX+30,panelY+panelHeight-20,.75f,UiTheme.MUTED);
-        ghost(g);
+        g.disableScissor();listScroll.bar(g,browserX+browserWidth-2,gridY,viewport);
+        if(matching.isEmpty())RpgSurfaces.clientLabel(g,Component.literal(previousQuery.isEmpty()?"Aucune recette connue":"Aucun résultat"),browserX+3,gridY+5,browserWidth-6,.9f,ui.muted());
+        prev.active=page>0;next.active=page+1<pageCount;prev.visible=next.visible=pageCount>1;
+        if(pageCount>1){
+            String count=(page+1)+" / "+pageCount;
+            RpgSurfaces.clientLabel(g,Component.literal(count),browserX+26,panelY+panelHeight-21,browserWidth-52,.85f,ui.muted());
+        }
+        RpgSurfaces.label(g,"→",leftPos+99,topPos+38,18,1,ui.muted(),false);
+        ghost(g,mx,my);
     }
-    private void ghost(GuiGraphicsExtractor g){
+    private void ghost(GuiGraphicsExtractor g,int mx,int my){
         if(selected==null||minecraft.level==null)return;
-        var display=selected.entry().display();List<SlotDisplay> ingredients;int recipeWidth,recipeHeight;boolean isShaped;
-        if(display instanceof ShapedCraftingRecipeDisplay shaped){ingredients=shaped.ingredients();recipeWidth=shaped.width();recipeHeight=shaped.height();isShaped=true;}
-        else if(display instanceof ShapelessCraftingRecipeDisplay shapeless){ingredients=shapeless.ingredients();recipeWidth=3;recipeHeight=3;isShaped=false;}else return;
-        var context=SlotDisplayContext.fromLevel(minecraft.level);
-        for(int i=0;i<ingredients.size()&&i<9;i++){
-            int index=MenuRules.recipeGridSlot(i,recipeWidth,recipeHeight,isShaped);if(index<1)continue;
-            var slot=menu.slots.get(index);if(slot.hasItem())continue;
-            var stack=ingredients.get(i).resolveForFirstStack(context);if(stack.isEmpty())continue;
-            g.item(stack,leftPos+slot.x,topPos+slot.y);g.fill(leftPos+slot.x,topPos+slot.y,leftPos+slot.x+16,topPos+slot.y+16,0x990F0F0F);
+        var display=selected.entry().display();
+        if(previewDisplay!=display||previewInterval!=ticks/20){
+            previewDisplay=display;previewInterval=ticks/20;
+            var context=SlotDisplayContext.fromLevel(minecraft.level);
+            var cells=new ArrayList<PreviewSlot>();
+            boolean shaped=display instanceof ShapedCraftingRecipeDisplay;
+            var ingredients=shaped?((ShapedCraftingRecipeDisplay)display).ingredients():((ShapelessCraftingRecipeDisplay)display).ingredients();
+            int cols=shaped?((ShapedCraftingRecipeDisplay)display).width():3,rows=shaped?((ShapedCraftingRecipeDisplay)display).height():3;
+            for(int i=0;i<Math.min(9,ingredients.size());i++){
+                int index=MenuRules.recipeGridSlot(i,cols,rows,shaped);
+                var item=ingredients.get(i).resolveForFirstStack(context);
+                if(index>=1&&!item.isEmpty())cells.add(new PreviewSlot(index,item));
+            }
+            cells.add(new PreviewSlot(0,selected.output()));
+            preview=List.copyOf(cells);
+        }
+        for(var cell:preview){
+            var slot=menu.getSlot(cell.index());
+            if(slot.hasItem())continue;
+            int x=leftPos+slot.x,y=topPos+slot.y;
+            g.item(cell.item(),x,y);
+            if(cell.index()==0)g.itemDecorations(font,cell.item(),x,y);
+            g.fill(x,y,x+16,y+16,UiTheme.alpha(UiOptions.current.tint(ClientSkin.CANVAS),.55f));
+            if(mx>=x&&mx<x+16&&my>=y&&my<y+16)g.setTooltipForNextFrame(font,cell.item(),mx,my);
         }
     }
     @Override protected void extractLabels(GuiGraphicsExtractor g,int mx,int my){

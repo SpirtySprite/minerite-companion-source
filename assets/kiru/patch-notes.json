@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.37",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Atelier de fabrication",
+      "summary": "Parcourez davantage de recettes à côté de la grille de fabrication du serveur.",
+      "sections": [
+        {
+          "title": "Recettes et fabrication",
+          "items": [
+            "Ctrl + F ouvre la recherche. Entrée choisit une recette. Effacer la recherche restaure la position du catalogue.",
+            "La recherche et la recette sélectionnée sont conservées lors d’un changement d’échelle. Le serveur fournit les ingrédients disponibles et le résultat."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.36",
       "github": false,
       "date": "2026-12-11",

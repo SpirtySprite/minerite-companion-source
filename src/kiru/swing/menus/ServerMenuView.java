@@ -710,16 +710,7 @@ public final class ServerMenuView {
     }
     private boolean market(){return kind!=null&&kind.library();}
     private void libraryLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,float scale,int color){
-        if(w<=0)return;
-        var component=RpgSurfaces.clientComponent(Component.literal(kiru.swing.i18n.FrenchUI.text(text)));
-        int limit=Math.max(1,(int)(w/scale));
-        net.minecraft.network.chat.FormattedText shown=component;
-        if(mc.font.width(component)>limit){
-            var end=RpgSurfaces.clientComponent(Component.literal("…"));
-            shown=net.minecraft.network.chat.FormattedText.composite(mc.font.substrByWidth(component,Math.max(1,limit-mc.font.width(end))),end);
-        }
-        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
-        g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,color,false);g.pose().popMatrix();
+        RpgSurfaces.clientLabel(g,Component.literal(kiru.swing.i18n.FrenchUI.text(text)),x,y,w,scale,color);
     }
     private void libraryTile(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean active,boolean over){
         var ui=UiOptions.current;

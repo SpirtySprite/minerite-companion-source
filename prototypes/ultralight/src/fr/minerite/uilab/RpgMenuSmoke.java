@@ -18,7 +18,7 @@ import net.minecraft.world.item.component.ItemLore;
 
 public final class RpgMenuSmoke {
     private static boolean started,done;
-    private static int ticks,age;
+    private static int ticks,age,initialLapisBlocks;
     private static ItemStack pickaxe;
     private static kiru.swing.hud.PanelLayout.Bounds compactBounds;
     private static kiru.swing.hud.HudEditHistory.Snapshot beforePlacement;
@@ -534,6 +534,58 @@ public final class RpgMenuSmoke {
                             var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
                             checkRecipeEnd(browser);
                             System.out.println("INVENTORY_RECIPES_PASSED survival and creative search, native recipe detail, GUI resize and stable last row after wheel and filter");
+                            mc.gui.setScreen(null);
+                            var server=mc.getSingleplayerServer();
+                            server.execute(()->{
+                                var player=server.getPlayerList().getPlayers().getFirst();
+                                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                                var source=server.createCommandSourceStack();
+                                server.getCommands().performPrefixedCommand(source,"recipe give @a *");
+                                server.getCommands().performPrefixedCommand(source,"give @a minecraft:lapis_lazuli 18");
+                                var pos=player.blockPosition().east();
+                                player.level().setBlockAndUpdate(pos,net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
+                                player.openMenu(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState().getMenuProvider(player.level(),pos));
+                            });
+                        }
+                        if(age==626+types.size()*6){
+                            if(!(mc.player.containerMenu instanceof CraftingMenu workbench))throw new AssertionError("Server workbench did not open");
+                            initialLapisBlocks=mc.player.getInventory().countItem(Items.LAPIS_BLOCK);
+                            mc.options.guiScale().set(3);mc.resizeGui();
+                            mc.gui.setScreen(new KiruCraftingScreen(workbench,mc.player.getInventory(),Component.literal("Fabrication")));
+                        }
+                        if(age==635+types.size()*6){
+                            var table=(KiruCraftingScreen)mc.gui.screen();
+                            capture(api,"crafting-catalogue");
+                            checkWorkbenchSlots(table);
+                            if(!table.mouseScrolled(craftInt(table,"browserX")+8,craftInt(table,"panelY")+84,0,-5000))throw new AssertionError("Wheel missed crafting catalogue");
+                        }
+                        if(age==662+types.size()*6){
+                            var table=(KiruCraftingScreen)mc.gui.screen();checkCraftEnd(table);
+                            workbenchSearch(table,"lapis");
+                            mc.options.guiScale().set(2);mc.resizeGui();
+                        }
+                        if(age==669+types.size()*6){
+                            var table=(KiruCraftingScreen)mc.gui.screen();
+                            var search=(net.minecraft.client.gui.components.EditBox)craftField(table,"search");
+                            if(!search.getValue().equals("lapis"))throw new AssertionError("Crafting query lost on scale change");
+                            search.setValue("");
+                        }
+                        if(age==675+types.size()*6){
+                            var table=(KiruCraftingScreen)mc.gui.screen();
+                            checkCraftEnd(table);
+                            workbenchSearch(table,Items.LAPIS_BLOCK.getDefaultInstance().getHoverName().getString());
+                            table.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                        }
+                        if(age==693+types.size()*6){
+                            var table=(KiruCraftingScreen)mc.gui.screen();
+                            if(!mc.player.containerMenu.getSlot(0).getItem().is(Items.LAPIS_BLOCK))throw new AssertionError("Crafting selection did not fill the server grid");
+                            capture(api,"crafting-ready");
+                            var fill=(net.minecraft.client.gui.components.Button)craftField(table,"fill");
+                            table.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(fill.getX()+5,fill.getY()+5,new net.minecraft.client.input.MouseButtonInfo(0,0)),false);
+                        }
+                        if(age==725+types.size()*6){
+                            if(mc.player.getInventory().countItem(Items.LAPIS_BLOCK)<initialLapisBlocks+2)throw new AssertionError("Batch craft failed to deliver two server results");
+                            System.out.println("CRAFTING_CATALOGUE_PASSED live server book, search and scale restoration, last row across refresh, server placement and batch transfer");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");done=true;mc.stop();
                         }
                         return;
@@ -546,6 +598,35 @@ public final class RpgMenuSmoke {
                 }
             }catch(Throwable failure){failure.printStackTrace();System.out.println("RPG_MENU_SMOKE_FAILED");done=true;mc.stop();}
         });
+    }
+    private static Object craftField(KiruCraftingScreen table,String name)throws Exception{
+        var field=KiruCraftingScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(table);
+    }
+    private static int craftInt(KiruCraftingScreen table,String name)throws Exception{return (int)craftField(table,name);}
+    private static void checkCraftEnd(KiruCraftingScreen table)throws Exception{
+        var motion=((ListScroll)craftField(table,"listScroll")).motion;
+        if(motion.max()<=0||Math.abs(motion.position()-motion.max())>1||motion.target()!=motion.max())throw new AssertionError("Crafting catalogue left last row");
+    }
+    private static void checkWorkbenchSlots(KiruCraftingScreen table)throws Exception{
+        var menu=table.getMenu();
+        var supply=menu.slots.stream().filter(s->s.index>=10&&s.getItem().is(Items.LAPIS_LAZULI)).findFirst().orElseThrow();
+        int starting=supply.getItem().getCount();
+        clickWorkSlot(table,supply,0,0);
+        clickWorkSlot(table,menu.getSlot(1),1,0);
+        if(menu.getSlot(1).getItem().getCount()!=1||menu.getCarried().getCount()!=starting-1)throw new AssertionError("Native right click did not place one ingredient");
+        clickWorkSlot(table,supply,0,0);
+        clickWorkSlot(table,menu.getSlot(1),0,InputConstants.MOD_SHIFT);
+        if(menu.getSlot(1).hasItem()||!menu.getCarried().isEmpty())throw new AssertionError("Shift-click did not return ingredient to inventory");
+    }
+    private static void clickWorkSlot(KiruCraftingScreen table,net.minecraft.world.inventory.Slot slot,int button,int modifiers)throws Exception{
+        int x=craftInt(table,"panelX")+craftInt(table,"panelWidth")-186+slot.x+8;
+        int y=craftInt(table,"panelY")+48+slot.y+8;
+        var event=new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(button,modifiers));
+        table.mouseClicked(event,false);table.mouseReleased(event);
+    }
+    private static void workbenchSearch(KiruCraftingScreen table,String query){
+        table.keyPressed(new KeyEvent(InputConstants.KEY_F,0,InputConstants.MOD_CONTROL));
+        for(int cp:query.codePoints().toArray())table.charTyped(new net.minecraft.client.input.CharacterEvent(cp));
     }
     private static InventoryRecipes recipeBrowser(Screen screen)throws Exception{
         if(screen instanceof InventoryRecipes.Host host&&host.companionRecipeBrowser()!=null)return host.companionRecipeBrowser();

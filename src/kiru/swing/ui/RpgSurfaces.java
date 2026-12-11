@@ -68,6 +68,19 @@ public final class RpgSurfaces {
         g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
         g.text(font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,color,false);g.pose().popMatrix();
     }
+    public static void clientLabel(GuiGraphicsExtractor g,Component text,int x,int y,int width,float scale,int color){
+        if(width<=0)return;
+        var font=net.minecraft.client.Minecraft.getInstance().font;
+        var styled=clientComponent(text);
+        int limit=Math.max(1,(int)(width/scale));
+        net.minecraft.network.chat.FormattedText shown=styled;
+        if(font.width(styled)>limit){
+            var end=clientComponent(Component.literal("…"));
+            shown=net.minecraft.network.chat.FormattedText.composite(font.substrByWidth(styled,Math.max(1,limit-font.width(end))),end);
+        }
+        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(scale,scale);
+        g.text(font,net.minecraft.locale.Language.getInstance().getVisualOrder(shown),0,0,color,false);g.pose().popMatrix();
+    }
     public static void menuTitle(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,String text,int x,int y,float scale,int color){
         label(g,text,x,y,Math.max(1,g.guiWidth()-x-4),scale,color,scale>=1.1f);
     }
