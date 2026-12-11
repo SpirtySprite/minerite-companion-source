@@ -173,6 +173,11 @@ public final class MenuChecks {
             require(l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight()<=l.y()+l.height()-33,"Tabbed ore grid overlaps footer");
             require(8+Math.min(32,l.cardHeight()-36)<=l.cardHeight()-23,"Ore icons overlap their labels");
         }
+        var shop=MenuRules.fit(640,400,Kind.SHOP);
+        require(shop.rail()>0 && shop.bodyX()>shop.x()+shop.rail(),"Shop category rail overlaps the products");
+        var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
+        require(workshop.columns()==3 && workshop.rows()==1 && workshop.capacity()==3,"Three upgrades should fit in one workbench row");
+        require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
         var defaults=new Gson().fromJson("{}",ServerMenus.Settings.class);
         require(defaults.sell&&defaults.baltop&&defaults.autosell&&defaults.enderChest&&defaults.prestige&&defaults.crafting,"New layout defaults missing on existing configs");
         require(defaults.enabled&&defaults.servers&&defaults.shop&&defaults.ores&&defaults.upgrades&&defaults.auctions&&defaults.myAuctions&&defaults.bindings.isEmpty(),"Settings migration");

@@ -32,13 +32,13 @@ public final class UtilityHud {
         boolean bps = kiru.swing.modules.RemoteModules.allowed("bps") && (preview ? HudLayout.previewWidget(HudLayout.Widget.BPS) : HudLayout.settings.bps.visible);
         double multiplier = kiru.swing.ui.UiScaling.hud(mc.getWindow().getWidth(),g.guiWidth(),kiru.swing.ui.UiOptions.current);
         int startY = examples ? 78 : 10;
-        int nextX = 10, nextY = startY;
+        int nextY = startY;
         if(fps){
             metric(g,HudLayout.Widget.FPS,Integer.toString(examples ? 144 : mc.getFps()),"FPS","",10,startY);
             var layout=HudLayout.settings.fps;
             if(!layout.positioned){
-                var size=layout.bounds(g.guiWidth(),g.guiHeight(),76,26,10,startY,multiplier);
-                nextX+=size.width()+3;nextY+=size.height()+3;
+                var size=layout.bounds(g.guiWidth(),g.guiHeight(),94,26,10,startY,multiplier);
+                nextY+=size.height()+3;
             }
         }
         if(bps){
@@ -47,11 +47,9 @@ public final class UtilityHud {
             if(!preview && HudLayout.settings.pvpOverlay)detail="";
             int w=metricWidth(value,"BPS",detail);
             var layout=HudLayout.settings.bps;
-            var size=layout.bounds(g.guiWidth(),g.guiHeight(),w,34,10,startY,multiplier);
-            boolean wraps=nextX+size.width()+8>g.guiWidth();
-            int y=wraps?nextY:startY;
-            metric(g,HudLayout.Widget.BPS,value,"BPS",detail,wraps?10:nextX,y);
-            if(!layout.positioned)nextY=Math.max(nextY,y+size.height()+3);
+            var size=layout.bounds(g.guiWidth(),g.guiHeight(),w,detail.isEmpty()?26:34,10,nextY,multiplier);
+            metric(g,HudLayout.Widget.BPS,value,"BPS",detail,10,nextY);
+            if(!layout.positioned)nextY+=size.height()+3;
         }
         if(kiru.swing.modules.RemoteModules.allowed("coordinates")&&(preview?HudLayout.previewWidget(HudLayout.Widget.COORDINATES):HudLayout.settings.coordinates.visible)){
             var player = mc.player;
@@ -65,13 +63,18 @@ public final class UtilityHud {
                 default -> player.getDirection().getName();
             } : "";
             boolean compact=!preview && HudLayout.settings.pvpOverlay;
-            coordinates(g,axes,compact?"":angles,compact?"":facing,10,nextY);
+            var coordinates=HudLayout.settings.coordinates.bounds(g.guiWidth(),g.guiHeight(),189,32,0,startY,multiplier);
+            int center=(g.guiWidth()-coordinates.width())/2;
+            int metricWidth=Math.max(HudLayout.settings.fps.bounds(g.guiWidth(),g.guiHeight(),94,26,0,0,multiplier).width(),
+                HudLayout.settings.bps.bounds(g.guiWidth(),g.guiHeight(),118,34,0,0,multiplier).width());
+            boolean fits=center>=metricWidth+20;
+            coordinates(g,axes,compact?"":angles,compact?"":facing,fits?center:10,fits?startY:nextY);
         }
         if(kiru.swing.modules.RemoteModules.allowed("inventory")&&(preview?HudLayout.previewWidget(HudLayout.Widget.INVENTORY):HudLayout.settings.inventory.visible&&held()))inventory(g,examples);
     }
     private static int metricWidth(String value,String unit,String detail){
         var font=Minecraft.getInstance().font;
-        return detail.isEmpty()?76:Math.max(102,16+font.width(detail));
+        return detail.isEmpty()?94:Math.max(118,16+font.width(detail));
     }
     private static void metric(GuiGraphicsExtractor g, HudLayout.Widget widget, String value, String unit, String detail, int x, int y) {
         var font = Minecraft.getInstance().font;
@@ -88,7 +91,7 @@ public final class UtilityHud {
         try {
             g.pose().translate(box.x(), box.y()); g.pose().scale(box.scale(), box.scale());
             HudLayout.background(g, widget, width, height);
-            kiru.swing.ui.ModuleIdentity.draw(g,kiru.swing.ui.ModuleIdentity.widgetId(widget),6,9,18);
+            kiru.swing.ui.ModuleIdentity.draw(g,kiru.swing.ui.ModuleIdentity.widgetId(widget),6,4,18);
             UiTheme.title(g,font,value,30,7,1.15f,UiTheme.TEXT);
             UiTheme.title(g,font,unit,32+Math.round(font.width(value)*1.15f),10,.65f,kiru.swing.ui.ModuleIdentity.color(kiru.swing.ui.ModuleIdentity.widgetId(widget)));
             if(!detail.isEmpty())UiTheme.title(g,font,detail,30,23,.68f,UiTheme.MUTED);

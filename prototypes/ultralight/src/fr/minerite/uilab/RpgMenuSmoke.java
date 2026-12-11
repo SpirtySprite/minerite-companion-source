@@ -45,6 +45,7 @@ public final class RpgMenuSmoke {
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
                 ticks++;TestWorld.tick(api);if(ticks>1200)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
+                if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(age==10){
                     mc.options.pauseOnLostFocus=false;
                     if(Boolean.getBoolean("companion.uilab.disposable")){

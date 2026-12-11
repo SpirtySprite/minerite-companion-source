@@ -31,6 +31,9 @@ public final class SessionHud {
         String label="+"+recentAmount+" "+recentDrop.name;
         int w=Math.min(g.guiWidth()-12,Math.min(190,font.width(label)+33));
         int x=(g.guiWidth()-w)/2,y=g.guiHeight()-78;
+        var status=HudLayout.bounds.get(HudLayout.Widget.STATUS);
+        if(status!=null && x<status.x()+status.width() && x+w>status.x()
+                && y<status.y()+status.height() && y+22>status.y())y=Math.max(2,status.y()-26);
         UiTheme.roundedRaw(g,x,y,w,22,0xde171d26);
         g.item(MiningStats.icon(recentDrop),x+4,y+3);
         UiTheme.label(g,label,x+25,y+7,w-29,.9f,UiTheme.TEXT,false);

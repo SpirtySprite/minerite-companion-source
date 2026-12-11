@@ -36,7 +36,7 @@ public final class ObjectivesPanel {
         int completed = (int) lines.stream().skip(1).filter(line -> kiru.swing.hud.GoalProgress.complete(line.getString())).count();
         int rawWidth = Math.clamp(lines.stream().mapToInt(font::width).max().orElse(0) + 24, 226, 300);
         if(kiru.swing.web.WebHud.collecting())rawWidth=280;
-        int rawHeight = (kiru.swing.web.WebHud.collecting()?87+goals*30:63+goals*24);
+        int rawHeight = (kiru.swing.web.WebHud.collecting()?87+goals*24:63+goals*19);
         var dimensions = kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.OBJECTIVES).bounds(graphics.guiWidth(), graphics.guiHeight(), rawWidth, rawHeight, 0, 0);
         int width = dimensions.width();
         int height = dimensions.height();
@@ -81,15 +81,16 @@ public final class ObjectivesPanel {
             kiru.swing.i18n.FrenchUI.draw(graphics,font, header, 0, 0, UiTheme.TEXT, false); graphics.pose().popMatrix();
             UiTheme.title(graphics, font, "Pickaxe objectives", 12, 26, .8f, UiTheme.MUTED);
             for (int index = 1; index < lines.size(); index++) {
-                int rowY = 43 + (index - 1) * 24;
+                int rowY = 43 + (index - 1) * 19;
                 var line = lines.get(index);
                 double fraction = kiru.swing.hud.GoalProgress.fraction(line.getString());
-                float scale = Math.min(1, (rawWidth - 24f) / Math.max(1, font.width(line)));
+                boolean bar=fraction>=0 && kiru.swing.hud.HudLayout.decorations(kiru.swing.hud.HudLayout.Widget.OBJECTIVES);
+                float scale = Math.min(1, (rawWidth - (bar?64f:24f)) / Math.max(1, font.width(line)));
                 graphics.pose().pushMatrix(); graphics.pose().translate(12, rowY); graphics.pose().scale(scale, scale);
                 kiru.swing.i18n.FrenchUI.draw(graphics,font, line, 0, 0, UiTheme.TEXT, false); graphics.pose().popMatrix();
-                if (fraction >= 0 && kiru.swing.hud.HudLayout.decorations(kiru.swing.hud.HudLayout.Widget.OBJECTIVES)) {
-                    graphics.fill(12, rowY + 15, rawWidth - 12, rowY + 17, UiTheme.LINE);
-                    if (fraction > 0) { graphics.fill(12, rowY + 15, 12 + (int) Math.max(1, (rawWidth - 24) * fraction), rowY + 17, fraction >= 1 ? UiTheme.ACCENT : UiTheme.MUTED); }
+                if (bar) {
+                    graphics.fill(rawWidth-48, rowY + 3, rawWidth - 12, rowY + 6, UiTheme.LINE);
+                    if (fraction > 0) { graphics.fill(rawWidth-48, rowY + 3, rawWidth-48 + (int) Math.max(1, 36 * fraction), rowY + 6, fraction >= 1 ? UiTheme.ACCENT : UiTheme.MUTED); }
                 }
             }
             int footer = rawHeight - 19;

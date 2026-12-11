@@ -119,23 +119,27 @@ public final class MenuRules {
         for(T entry:entries){int index=slot.applyAsInt(entry);groups.computeIfAbsent(kind==Kind.UPGRADES?index/9:index,k->new java.util.ArrayList<>()).add(entry);}
         return groups.values().stream().map(v->(List<T>)List.copyOf(v)).toList();
     }
-    public record Layout(int x,int y,int width,int height,int detail,int columns,int rows,int cardWidth,int cardHeight,int categoryHeight){
-        public int bodyX(){return x+16;} public int bodyY(){return y+91+categoryHeight;}
-        public int bodyWidth(){return width-32-(detail>0?detail+14:0);}
+    public record Layout(int x,int y,int width,int height,int detail,int columns,int rows,int cardWidth,int cardHeight,int categoryHeight,int rail,int top){
+        public int bodyX(){return x+16+rail;} public int bodyY(){return y+top+categoryHeight;}
+        public int bodyWidth(){return width-32-rail-(detail>0?detail+14:0);}
         public int capacity(){return columns*rows;}
     }
     public static Layout fit(int sw,int sh,Kind kind){
         return fit(sw,sh,kind,false);
     }
     public static Layout fit(int sw,int sh,Kind kind,boolean categories){
+        return fit(sw,sh,kind,categories,-1);
+    }
+    public static Layout fit(int sw,int sh,Kind kind,boolean categories,int upgradeCount){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
         if(kind==Kind.SHOP){
-            w=Math.min(490,sw-16);h=Math.min(346,sh-16);
+            w=Math.min(610,sw-16);h=Math.min(368,sh-16);
+            int rail=w>=465&&h>=282?104:0,top=rail>0?62:91;
             int cols=w>=280?2:1;
-            int space=h-174;
+            int space=h-top-83;
             int rowCount=space>=104?2:1;
             int cardHeight=Math.max(32,(space-(rowCount-1)*7)/rowCount);
-            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-(cols-1)*8)/cols,cardHeight,0);
+            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-rail-(cols-1)*8)/cols,cardHeight,0,rail,top);
         }
         int categoryHeight=categories?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;
@@ -148,28 +152,34 @@ public final class MenuRules {
         }:0;
         int body=w-32-(detail>0?detail+14:0);
         int columns=switch(kind){
-            case UPGRADES, BALTOP, PRESTIGE, AUCTIONS, MY_AUCTIONS -> 1;
+            case UPGRADES -> body>=530?3:body>=350?2:1;
+            case BALTOP, PRESTIGE, AUCTIONS, MY_AUCTIONS -> 1;
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
             case ORES -> Math.max(1,body/100);
             case AUTOSELL, SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
         };
+        if(kind==Kind.UPGRADES && upgradeCount>=0){
+            int bands=Math.max(1,(upgradeCount+columns-1)/columns);
+            h=Math.min(h,134+bands*114);
+        }
         int target=switch(kind){
             case SHOP -> 102;
             case AUCTIONS, MY_AUCTIONS -> 43;
-            case UPGRADES -> 58;
+            case UPGRADES -> 114;
             case PRESTIGE -> Math.max(68,h-134);
             case SERVERS -> 96;
             case BALTOP -> 68;
             default -> 76;
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT && kind!=Kind.PRESTIGE)target-=6;
-        int available=h-134-categoryHeight;
+        int top=kind.auction()?111:91;
+        int available=h-top-43-categoryHeight;
         int minimum=kind.auction()?34:kind==Kind.UPGRADES?46:categories?48:60;
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,available/rows-7));
-        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight);
+        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight,0,top);
     }
 }
