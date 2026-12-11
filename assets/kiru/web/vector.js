@@ -1,0 +1,184 @@
+/* Vector presentation layer. Actions, validation, module state and persistence remain in Java. */
+var vectorLastDirectory=null;
+function vectorBrand(model){return '<div class="vector-brand"><span class="vector-mark" aria-hidden="true"></span><strong>'+esc(model.brand)+'</strong></div>';}
+function frontMenu(model){
+    var icons={modules:'tab',settings:'overlay',wardrobe:'cosmetics',clicker:'crafting',wiki:'servermenus'};
+    var tools=(model.footer||[]).filter(function(a){return !!icons[a.id]});
+    var other=(model.footer||[]).filter(function(a){return !icons[a.id]});
+    return '<div class="vector-entry enter"><header>'+vectorBrand(model)+'<span>'+esc(model.username)+'</span></header>'+
+        '<main><h1>'+esc(model.kind==='pause'?'Reprendre la partie':model.brand)+'</h1>'+
+        '<div class="vector-entry-play">'+(model.actions||[]).map(function(a){return button(a,a.primary?'primary':'');}).join('')+'</div>'+
+        '<nav class="vector-entry-tools" aria-label="Outils du client">'+tools.map(function(a){return '<button data-action="'+esc(a.id)+'"'+(a.disabled?' disabled':'')+'>'+moduleIcon(icons[a.id])+'<span>'+esc(a.label)+'</span></button>';}).join('')+'</nav></main>'+
+        '<footer>'+other.map(function(a){return button(a,'quiet');}).join('')+'</footer></div>';
+}
+function vectorHeader(model,mode){
+    var module=mode==='module',settings=mode==='settings';
+    return '<header class="vector-header">'+vectorBrand(model)+'<nav aria-label="Navigation du client">'+
+        button({id:module?'module:catalog':settings?'client:modules':'category:0',label:module&&model.module?model.module.returnLabel||'Modules':'Modules'},!settings?'vector-current':'')+
+        (!module?button({id:settings?'client:hud':'hud',label:'Éditeur HUD'}):'')+
+        (!module&&!settings?button({id:'settings',label:'Réglages'}):settings?'<span class="vector-current">Réglages</span>':'')+
+        '</nav>'+button({id:module?'module:catalog':'back',label:module?'Retour aux modules':'Fermer'},'vector-close')+'</header>';
+}
+function vectorSidebar(model){
+    var footer=model.footer||[],available=function(id){return footer.find(function(a){return a.id===id})};
+    return '<aside class="vector-sidebar"><button data-module-filter="all" aria-pressed="'+(moduleFilter==='all')+'">'+moduleIcon('tab')+'Tous les modules</button>'+
+        '<button data-module-filter="favourites" aria-pressed="'+(moduleFilter==='favourites')+'">'+moduleIcon('objectives')+'Favoris</button>'+
+        '<button data-module-filter="active" aria-pressed="'+(moduleFilter==='active')+'">'+moduleIcon('fps')+'Modules actifs</button>'+
+        '<div class="vector-sidebar-tools">'+['quickActions','wiki','addons','shortcuts'].map(function(id){var a=available(id);return a?button(a,'vector-link'):''}).join('')+'</div>'+
+        '<div class="vector-sidebar-space"></div>'+button({id:'hud',label:'Modifier le HUD'},'vector-hud-link')+'</aside>';
+}
+function directoryRow(c){
+    var identity=window.vectorIdentities&&window.vectorIdentities[c.id],color=c.customAccent||(identity&&identity.color);
+    var id=esc(c.id),label=esc(c.label),off=c.disabled?' disabled':'',accent=color?' style="--module-accent:#'+esc(color)+'"':'';
+    return '<article class="module-card vector-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
+        '<div class="vector-art"><button class="mod-face" data-action="open:'+id+'" aria-label="Configurer '+label+'"'+off+'>'+
+        (c.showIcon===false?'':'<span class="mod-symbol">'+moduleIcon(c.id)+'</span>')+'</button>'+
+        '<button class="vector-star" data-action="pin:'+id+'" aria-label="Favori : '+label+'" aria-pressed="'+!!c.favourite+'"'+off+'>'+(c.favourite?'★':'☆')+'</button></div>'+
+        '<div class="vector-tile-copy"><h3><button data-action="open:'+id+'"'+off+'>'+label+'</button></h3><p>'+esc(c.disabled?c.reason:c.showDescription===false?'':c.help)+'</p></div>'+
+        '<div class="vector-tile-actions"><button class="vector-options" data-action="open:'+id+'"'+off+'>'+moduleIcon('overlay')+'Options</button>'+
+        '<button class="vector-style" data-action="customize:'+id+'" aria-label="Apparence de '+label+'" title="Personnaliser ce module"'+off+'>⋯</button>'+
+        '<button class="switch vector-power '+(c.checked?'on':'')+'" data-action="toggle:'+id+'" role="switch" aria-checked="'+!!c.checked+'" aria-label="Activer '+label+'"'+off+'><i aria-hidden="true"></i><span class="module-state">'+(c.disabled?'Indisponible':c.checked?'Activé':'Désactivé')+'</span></button></div>'+
+        (c.hasHud?'<button class="vector-panel-link" data-action="panel:'+id+'"'+off+'>Position du HUD ↗</button>':'')+'</article>';
+}
+function moduleDirectory(model){
+    vectorLastDirectory=model;renderedModuleFilter=moduleFilter;
+    var list=filteredCards(model);
+    return '<div class="shell module-shell mod-library vector-shell vector-directory enter">'+vectorHeader(model,'modules')+
+        '<div class="vector-body">'+vectorSidebar(model)+'<main class="vector-main"><div class="vector-titlebar"><div><h1>Modules <small>'+esc(model.total||list.length)+'</small></h1></div>'+
+        '<label class="module-search vector-search">'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Rechercher un module…" value="'+esc(model.query||'')+'"></label></div>'+
+        '<nav class="vector-categories" aria-label="Catégories">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'">'+esc(a.label)+'</button>'}).join('')+'</nav>'+
+        '<div class="vector-compact-filters">'+[['all','Tous'],['active','Actifs'],['favourites','Favoris']].map(function(a){return '<button data-module-filter="'+a[0]+'" aria-pressed="'+(moduleFilter===a[0])+'">'+a[1]+'</button>';}).join('')+button({id:'quickActions',label:'Outils'},'quiet')+'</div>'+
+        '<div class="scroll directory-results module-scroll">'+(list.length?'<div class="vector-grid mod-matrix">'+list.map(directoryRow).join('')+'</div>':'<div role="status" class="empty">Aucun résultat. Essayez une autre catégorie ou une recherche plus courte.</div>')+'</div>'+
+        '<div class="vector-results module-heading"><p>'+activeCount(model)+'</p><span>Options pour régler · interrupteur pour activer</span></div></main></div>'+
+        '<footer class="vector-foot"><span>Configuration enregistrée automatiquement</span>'+button({id:'back',label:'Retour au jeu'},'quiet')+'</footer></div>';
+}
+function vectorSectionNavigation(model){
+    return '<aside class="vector-sections" aria-label="Rubriques des réglages">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'"><strong>'+esc(a.label)+'</strong>'+(a.advanced?'<small>Avancé</small>':'')+'</button>';}).join('')+'</aside>';
+}
+function settingsBody(model){
+    var sections=model.sections||[{id:'group:0',title:model.section||'Réglages',rows:model.rows||[],selected:true}];
+    return '<div class="settings-with-preview"><div class="settings-sections">'+sections.map(function(section){
+        return '<details class="settings-section" data-section="'+esc(section.id)+'" data-active="'+!!section.selected+'" '+(section.selected?'open':'hidden')+'><summary><span>'+esc(section.title)+'</span><span class="section-count">'+section.rows.length+' réglages'+(section.advanced?' · avancés':'')+'</span></summary>'+
+        (section.help?'<p class="vector-section-help">'+esc(section.help)+'</p>':'')+settingRows(section)+'</details>';
+    }).join('')+'<div role="status" class="settings-empty" hidden>Aucun réglage ne correspond à votre recherche. Les rubriques avancées sont aussi recherchées.</div></div>'+
+        (model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
+}
+function settingsWorkspace(model){
+    return '<div class="shell settings-shell vector-shell vector-preferences enter">'+vectorHeader(model,'settings')+
+        '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main"><div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique. Les options avancées restent accessibles.')+'</p></div>'+settingsSearch()+
+        '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="vector-foot">'+button({id:'back',label:'Retour'},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
+}
+var vectorSettingsView={key:'',mode:'essential',section:''},vectorDialogReturn=null;
+var vectorOriginalModuleIcon=moduleIcon;
+moduleIcon=function(id){var entry=window.vectorIdentities&&(window.vectorIdentities[id]||window.vectorIdentities.extensions);if(!entry)return vectorOriginalModuleIcon(id);return '<svg class="vector-identity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--module-accent,#'+entry.color+')">'+entry.path+'</svg>';};
+function vectorRows(model){return (model.sections||[{rows:model.rows||[]}]).reduce(function(all,s){return all.concat(s.rows||[])},[]);}
+function settingRows(model){return '<div class="settings-list">'+(model.rows||[]).map(function(r){
+    var off=r.disabled?' disabled':'',control='',id=esc(r.id);
+    if(r.type==='toggle')control='<button class="switch vector-setting-toggle '+(r.checked?'on':'')+'" role="switch" aria-checked="'+!!r.checked+'" aria-label="'+esc(r.label)+'" data-action="'+id+'"'+off+'><i aria-hidden="true"></i><span class="vector-toggle-word" aria-hidden="true"></span></button>';
+    else if(r.type==='slider'){
+        var fill=(r.value-r.min)/(r.max-r.min)*100;
+        control='<div class="slider-box vector-number-control"><div class="slider-head"><button data-vector-step="'+id+'" data-direction="-1" aria-label="Diminuer '+esc(r.label)+'"'+off+'>−</button><label class="number-value"><input type="text" inputmode="decimal" maxlength="16" data-number="'+id+'" data-min="'+r.min+'" data-max="'+r.max+'" value="'+esc(r.value)+'" aria-label="Valeur exacte : '+esc(r.label)+'"'+off+'><span>'+esc(r.suffix)+'</span></label><button data-vector-step="'+id+'" data-direction="1" aria-label="Augmenter '+esc(r.label)+'"'+off+'>+</button></div>'+
+            '<div class="slider-track"><input type="range" data-field="'+id+'" data-suffix="'+esc(r.suffix)+'" min="'+r.min+'" max="'+r.max+'" step="'+r.step+'" value="'+r.value+'" style="--fill:'+fill+'%" aria-label="'+esc(r.label)+'"'+off+'></div>'+
+            '<div class="vector-range-limits"><span>'+r.min+esc(r.suffix)+'</span>'+(r.default!=null?'<button data-vector-reset="'+id+'"'+off+'>Défaut : '+r.default+esc(r.suffix)+'</button>':'')+'<span>'+r.max+esc(r.suffix)+'</span></div></div>';
+    }else if(r.type==='choice'){
+        if((r.choices||[]).length<=4)control='<div class="vector-choice-chips" role="group" aria-label="'+esc(r.label)+'">'+r.choices.map(function(label,index){return '<button data-vector-choice="'+id+'" data-option="'+index+'" aria-pressed="'+(r.selected===index)+'"'+off+'>'+esc(label)+'</button>'}).join('')+'</div>';
+        else control='<button class="vector-choice-open" data-vector-choice-open="'+id+'"'+off+'><span>'+esc((r.choices||[])[r.selected]||r.value)+'</span><span aria-hidden="true">⌄</span></button>';
+    }else if(r.type==='field')control='<input class="vector-text-control" type="text" data-field="'+id+'" maxlength="256" value="'+esc(r.value)+'" aria-label="'+esc(r.label)+'"'+off+'>';
+    else if(r.type==='action')control='<button class="vector-setting-action" data-action="'+id+'"'+off+'>'+esc(r.value||'Ouvrir')+' <span aria-hidden="true">↗</span></button>';
+    else control='<span class="value vector-information">'+esc(r.value)+'</span>';
+    return '<div class="setting-row vector-setting-row" data-setting-row="'+id+'" data-type="'+esc(r.type)+'"><div class="copy"><h3>'+esc(r.label)+'</h3>'+(r.help?'<p>'+esc(r.help)+'</p>':'')+'</div><div class="vector-setting-control">'+control+'</div></div>';
+}).join('')+'</div>';}
+function vectorModuleFields(model,searching){
+    var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
+    if(view==='options'&&vectorSettingsView.mode==='essential'&&!searching){
+        var basic=model.essentials||((sections.find(function(s){return !s.advanced})||sections[0]).rows||[]).slice(0,6);
+        return '<section class="vector-essentials"><div class="vector-essentials-heading"><h2>Les réglages essentiels</h2><span>'+basic.length+' réglages rapides</span></div>'+settingRows({rows:basic})+'</section>'+(model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'');
+    }
+    return '<div class="settings-with-preview"><div class="settings-sections">'+sections.map(function(s,index){return '<details class="settings-section vector-all-section" data-section="'+esc(s.id)+'" '+(!s.advanced&&(s.selected||index===0)?'open':'')+'><summary><span>'+esc(s.title)+'</span><span class="section-count">'+s.rows.length+' réglages'+(s.advanced?' · avancés':'')+'</span></summary>'+(s.help?'<p class="vector-section-help">'+esc(s.help)+'</p>':'')+settingRows(s)+'</details>';}).join('')+'<div class="settings-empty" role="status" hidden>Aucun réglage trouvé. Essayez un autre mot.</div></div>'+(model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
+}
+function moduleEditor(model){
+    var m=model.module,view=m.view||'options',key=m.id+'|'+view;
+    if(vectorSettingsView.key!==key){vectorSettingsView={key:key,mode:'essential',section:model.section};}
+    else if(model.section!==vectorSettingsView.section){vectorSettingsView.section=model.section;vectorSettingsView.mode='all';}
+    var tabs=[{id:'options',label:'Réglages',enabled:m.options!==false},{id:'appearance',label:'Apparence',enabled:m.canCustomize},{id:'hud',label:'HUD',enabled:m.hasHud}].filter(function(a){return a.enabled});
+    return '<div class="shell settings-shell module-editor vector-shell vector-module vector-module-simple enter">'+vectorHeader(model,'module')+
+        '<div class="vector-module-heading"><span class="vector-module-symbol">'+moduleIcon(m.id)+'</span><div><small>'+esc(m.category)+'</small><h1>'+esc(m.label)+'</h1></div><button class="vector-star" data-action="module:favourite" aria-label="Favori" aria-pressed="'+!!m.favourite+'">'+(m.favourite?'★':'☆')+'</button><button class="inspector-enable" data-action="module:toggle" role="switch" aria-checked="'+!!m.enabled+'"'+(m.allowed===false?' disabled':'')+'>'+(m.enabled?'Activé':'Désactivé')+'</button></div>'+
+        '<div class="vector-module-toolbar"><nav aria-label="Vues du module">'+tabs.map(function(a){return '<button data-action="module:'+a.id+'" aria-current="'+(a.id===view?'page':'false')+'">'+a.label+'</button>';}).join('')+'</nav>'+((m.siblings||[]).length?'<button class="vector-module-switch" data-vector-switch>'+moduleIcon('tab')+'Changer de module <span aria-hidden="true">⌄</span></button>':'')+'</div>'+
+        '<div class="vector-body"><main class="vector-main"><div class="vector-module-intro">'+(view==='options'?'<div class="vector-mode-tabs" role="group" aria-label="Niveau de réglage"><button data-vector-mode="essential" aria-pressed="'+(vectorSettingsView.mode==='essential')+'">Essentiel</button><button data-vector-mode="all" aria-pressed="'+(vectorSettingsView.mode==='all')+'">Tous les réglages</button></div>':'')+settingsSearch()+'</div><div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorSettingsView.mode+'|'+!!settingsQuery+'">'+vectorModuleFields(model,!!settingsQuery)+'</div></main></div>'+
+        '<footer class="vector-foot">'+button({id:'module:catalog',label:'‹ '+(m.returnLabel||'Modules')},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span>'+button({id:'back',label:view==='options'?'Terminé':'Retour'},'primary')+'</footer></div>';
+}
+var vectorLegacyFilterSettings=filterSettings;
+filterSettings=function(query){
+    if(!current||!current.module||!document.querySelector('.vector-module-simple'))return vectorLegacyFilterSettings(query);
+    var fields=document.getElementById('vector-module-fields');if(!fields)return;
+    var normalized=searchable(query),source=vectorSettingsView.mode+'|'+!!normalized;
+    if(fields.getAttribute('data-vector-source')!==source){fields.innerHTML=vectorModuleFields(current,!!normalized);fields.setAttribute('data-vector-source',source);}
+    var shown=0;fields.querySelectorAll('.settings-section').forEach(function(section){
+        var count=0;if(normalized&&!section.hasAttribute('data-vector-before-search'))section.setAttribute('data-vector-before-search',section.open?'open':'closed');
+        section.querySelectorAll('.setting-row').forEach(function(row){var match=!normalized||searchable(row.textContent).indexOf(normalized)!==-1;row.hidden=!match;if(match)count++;});
+        section.hidden=!count;if(normalized&&count)section.open=true;
+        if(!normalized&&section.hasAttribute('data-vector-before-search')){section.open=section.getAttribute('data-vector-before-search')==='open';section.removeAttribute('data-vector-before-search');}shown+=count;
+    });var empty=fields.querySelector('.settings-empty');if(empty)empty.hidden=shown>0;
+};
+function vectorRerenderSettings(){document.getElementById('root').innerHTML=render(current);filterSettings(settingsQuery);}
+function vectorCloseDialog(){var dialog=document.getElementById('vector-picker-dialog');if(dialog)dialog.remove();if(vectorDialogReturn&&document.contains(vectorDialogReturn))vectorDialogReturn.focus();vectorDialogReturn=null;}
+function vectorOpenDialog(kind,row){
+    vectorCloseDialog();vectorDialogReturn=document.activeElement;
+    var entries=kind==='module'?(current.module.siblings||[]):(row.choices||[]).map(function(label,index){return {id:String(index),label:label};});
+    var layer=document.createElement('div');layer.id='vector-picker-dialog';layer.className='vector-picker-overlay';
+    layer.innerHTML='<section class="vector-picker" role="dialog" aria-modal="true" aria-labelledby="vector-picker-title"><header><div><small>'+esc(kind==='module'?'VOTRE BIBLIOTHÈQUE':'CHOIX DIRECT')+'</small><h2 id="vector-picker-title">'+esc(kind==='module'?'Changer de module':row.label)+'</h2></div><button data-vector-close aria-label="Fermer">×</button></header><label class="vector-picker-search">'+moduleIcon('zoom')+'<input id="vector-picker-search" placeholder="Rechercher…" aria-label="Rechercher dans les choix"></label><div class="vector-picker-grid">'+entries.map(function(item){var selected=kind==='module'?item.id===current.module.id:Number(item.id)===row.selected;return '<button data-vector-pick="'+esc(item.id)+'" data-vector-pick-kind="'+kind+'"'+(row?' data-vector-row="'+esc(row.id)+'"':'')+' aria-pressed="'+selected+'">'+(kind==='module'?moduleIcon(item.id):'')+'<span>'+esc(item.label)+'</span>'+(selected?'<span class="vector-picked-mark" aria-hidden="true">✓</span>':'')+'</button>';}).join('')+'</div><p class="vector-picker-empty" hidden>Aucun résultat.</p></section>';
+    document.body.appendChild(layer);document.getElementById('vector-picker-search').focus();
+}
+document.addEventListener('click',function(event){
+    var target=event.target.closest('button');
+    var summary=event.target.closest('.vector-all-section>summary');if(summary&&current&&current.module&&!settingsQuery&&!summary.parentElement.open)send(summary.parentElement.dataset.section,'');
+    if(!target){var toggleRow=event.target.closest('.vector-setting-row[data-type=toggle]');if(toggleRow){var toggle=toggleRow.querySelector('button[role=switch]');if(toggle&&!toggle.disabled)toggle.click();}}
+    if(event.target.id==='vector-picker-dialog'){vectorCloseDialog();return;}if(!target||target.disabled)return;
+    if(target.hasAttribute('data-vector-close')){vectorCloseDialog();return;}
+    if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
+    if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
+    if(target.hasAttribute('data-vector-mode')){vectorSettingsView.mode=target.dataset.vectorMode;settingsQuery='';vectorRerenderSettings();return;}
+    var rows=current&&current.kind==='settings'?vectorRows(current):[],row;
+    if(target.hasAttribute('data-vector-choice-open')){row=rows.find(function(r){return r.id===target.dataset.vectorChoiceOpen});if(row&&!row.disabled)vectorOpenDialog('choice',row);return;}
+    if(target.hasAttribute('data-vector-choice')){row=rows.find(function(r){return r.id===target.dataset.vectorChoice});if(row&&!row.disabled)send(row.id,target.dataset.option);return;}
+    if(target.hasAttribute('data-vector-step')||target.hasAttribute('data-vector-reset')){
+        var id=target.dataset.vectorStep||target.dataset.vectorReset;row=rows.find(function(r){return r.id===id});if(!row||row.disabled)return;
+        var container=target.closest('.setting-row'),range=container.querySelector('input[type=range]');
+        var value=target.hasAttribute('data-vector-reset')?Number(row.default):Number(range.value)+Number(target.dataset.direction)*Number(row.increment||1);
+        value=Math.round(Math.max(row.min,Math.min(row.max,value))*1000000)/1000000;
+        range.value=value;range.dispatchEvent(new Event('input',{bubbles:true}));return;
+    }
+});
+document.addEventListener('input',function(event){
+    if(event.target.id!=='vector-picker-search')return;var query=searchable(event.target.value),count=0;
+    document.querySelectorAll('#vector-picker-dialog [data-vector-pick]').forEach(function(item){item.hidden=query&&searchable(item.textContent).indexOf(query)===-1;if(!item.hidden)count++;});document.querySelector('#vector-picker-dialog .vector-picker-empty').hidden=count>0;
+});
+document.addEventListener('keydown',function(event){
+    var dialog=document.getElementById('vector-picker-dialog');if(!dialog)return;
+    if(event.key==='Escape'){event.preventDefault();vectorCloseDialog();return;}
+    if(event.key==='Enter'&&event.target.id==='vector-picker-search'){var choice=Array.from(dialog.querySelectorAll('[data-vector-pick]')).find(function(n){return !n.hidden});if(choice){event.preventDefault();choice.click();}return;}
+    if(event.key==='Tab'){var controls=Array.from(dialog.querySelectorAll('button,input')).filter(function(n){return !n.hidden&&!n.disabled&&n.getClientRects().length});var first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
+});
+var vectorLegacyEscape=window.escapePage;
+window.escapePage=function(){if(document.getElementById('vector-picker-dialog')){vectorCloseDialog();return true;}return vectorLegacyEscape();};
+var vectorLegacyPatchSettings=patchSettings;
+patchSettings=function(old,model){var patched=vectorLegacyPatchSettings(old,model);if(patched)vectorRows(model).forEach(function(r){if(r.type!=='choice')return;document.querySelectorAll('[data-vector-choice]').forEach(function(n){if(n.dataset.vectorChoice===r.id)n.setAttribute('aria-pressed',String(Number(n.dataset.option)===r.selected));});document.querySelectorAll('[data-vector-choice-open]').forEach(function(n){if(n.dataset.vectorChoiceOpen===r.id)n.querySelector('span').textContent=(r.choices||[])[r.selected]||r.value;});});return patched;};
+var vectorOriginalHudEditor=hudEditor;
+hudEditor=function(m){
+    if(m.hidden)return '<button class="hud-reopen" data-web-control data-action="hide">Outils du HUD · H</button>';
+    var tray=m.tray||'NONE',panel='';
+    if(tray==='WIDGETS')panel='<h2>Panneaux du HUD</h2><div class="hud-picker">'+(m.choices||[]).map(function(c){
+            return '<button class="hud-widget-option" data-action="'+esc(c.id)+'" aria-pressed="'+!!c.selected+'">'+moduleIcon(c.icon)+'<span>'+esc(c.label)+'</span><small>'+(c.visible?'Visible':'Masqué')+'</small></button>';
+        }).join('')+'</div><div class="hud-tray-tools">'+
+        button({id:'examples',label:m.examples?'Afficher les données en jeu':'Afficher tous les exemples'},'quiet')+button({id:'arrange',label:'Placement automatique'},'quiet')+button({id:'undo-placement',label:'Annuler le placement automatique',disabled:!m.canUndoPlacement},'quiet')+'</div>';
+    if(tray==='ALIGN')panel='<h2>Aligner '+esc(m.selectedLabel)+'</h2><div class="hud-picker">'+['Gauche','Centrer H','Droite','Haut','Centrer V','Bas'].map(function(label,i){return button({id:'align:'+i,label:label});}).join('')+'</div><div class="hud-tray-tools">'+button({id:'snap',label:'Aimantation'},m.snapping?'selected':'')+button({id:'guides',label:'Repères'},m.guides?'selected':'')+button({id:'dock',label:m.dockTop?'Outils en bas':'Outils en haut'},'quiet')+'</div>';
+    if(tray==='ADJUST')panel='<h2>'+esc(m.selectedLabel)+'</h2><div class="hud-tray-tools">'+button({id:'visible',label:m.visible?'Visible en jeu':'Masqué en jeu'},m.visible?'selected':'')+button({id:'style',label:m.style},'quiet')+button({id:'reset',label:'Rétablir ce panneau'},'quiet')+'</div>'+
+        (m.selected===0?'<div class="hud-tray-tools"><span>'+esc(m.rows)+' lignes de trouvailles</span>'+button({id:'rows-down',label:'−',disabled:m.rows<=3})+button({id:'rows-up',label:'+',disabled:m.rows>=16})+'</div>':'');
+    return '<div class="vector-hud-editor '+(m.dockTop?'vector-hud-top-dock':'')+'"><header class="vector-hud-top" data-web-control>'+vectorBrand(m)+'<nav>'+button({id:'modules',label:'Modules'},'quiet')+button({id:'preferences',label:'Réglages'},'quiet')+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'},'quiet'):'')+'</nav><span>Éditeur HUD</span>'+button({id:'hide',label:'Masquer · H'},'quiet')+button({id:'back',label:'Terminé'},'primary')+'</header>'+
+        (panel?'<section class="vector-hud-tray hud-tray" data-web-control>'+panel+'</section>':'')+
+        '<nav class="vector-hud-bottom" data-web-control aria-label="Outils du HUD"><div class="vector-hud-selected"><small>PANNEAU SÉLECTIONNÉ</small><strong>'+esc(m.selectedLabel)+'</strong><div>'+button({id:'widgets',label:'Panneaux'},tray==='WIDGETS'?'selected':'')+button({id:'adjust',label:'Options'},tray==='ADJUST'?'selected':'')+button({id:'alignment',label:'Aligner'},tray==='ALIGN'?'selected':'')+button({id:'undo',label:'↶',disabled:!m.canUndo},'quiet')+button({id:'redo',label:'↷',disabled:!m.canRedo},'quiet')+'</div></div>'+
+        editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</nav><div class="vector-hud-hint">Glisser pour déplacer · coins ou molette pour redimensionner · flèches pour ajuster</div></div>';
+};
+
+var vectorOriginalUpdatePage=window.updatePage;
+window.updatePage=function(model){if(current&&pageKey(current)!==pageKey(model))vectorCloseDialog();return vectorOriginalUpdatePage(model);};

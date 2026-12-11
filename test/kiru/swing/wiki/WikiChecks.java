@@ -5,6 +5,10 @@ import java.util.*;
 
 public final class WikiChecks {
     public static void main(String[] args)throws Exception{
+        require(WikiWebsite.allowed(WikiWebsite.HOME)&&WikiWebsite.allowed(WikiWebsite.HOME+"#progression"),"Live wiki entrypoint rejected");
+        require(WikiWebsite.allowed("https://www.mineritecommunity.fr/guides/"),"Website navigation rejected");
+        for(String url:List.of("http://mineritecommunity.fr/wiki/","https://mineritecommunity.fr.evil.example/","https://mineritecommunity.fr@evil.example/","file:///C:/Windows/","javascript:alert(1)","https://mineritecommunity.fr:8443/","https://mineritecommunity.fr/\n"))require(!WikiWebsite.allowed(url),"Unsafe in-game URL accepted");
+        require(WikiWebsite.external("https://discord.com/")&&!WikiWebsite.external("file:///C:/Windows/")&&!WikiWebsite.external("https://user:pass@example.com/"),"External-link confirmation policy failed");
         WikiCatalog catalog;
         try(var reader=Files.newBufferedReader(Path.of("assets/kiru/wiki.json"))){catalog=WikiCatalog.read(reader);}
         require(catalog.entries.size()==66,"Wiki import is incomplete");

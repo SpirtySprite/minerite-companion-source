@@ -78,6 +78,17 @@ public final class ThemeGalleryScreen extends Screen {
     }
     private static void drawLayout(GuiGraphicsExtractor g,int x,int y,int w,int h,UiOptions.Layout mode){
         var geometry=HubGeometry.fit(900,540,mode);
+        if(geometry.index()){
+            int bar=Math.min(w/6,24);
+            for(int i=0;i<4;i++){int left=x+i*(bar+3);g.fill(left,y+2,left+bar,y+4,i==0?UiTheme.ACCENT:UiTheme.LINE);}
+            for(int i=0;i<4;i++){
+                int top=y+9+i*11;
+                UiTheme.rounded(g,x,top,w,9,ClientSkin.PANEL);
+                g.fill(x+4,top+3,x+w/2,top+4,UiTheme.MUTED);
+                UiTheme.rounded(g,x+w-14,top+2,10,5,i%2==0?UiTheme.ACCENT:UiTheme.LINE);
+            }
+            return;
+        }
         int rail=geometry.sidebar()>0?(mode==UiOptions.Layout.RAIL?9:24):0,detail=geometry.split()?25:0;
         if(rail>0)UiTheme.rounded(g,x,y,rail,h,0xFF353942);
         if(detail>0)UiTheme.rounded(g,x+w-detail,y,detail,h,0xFF353942);

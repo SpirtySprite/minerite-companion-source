@@ -1,0 +1,62 @@
+{
+  "name": "Vesper Nebula",
+  "type": "animated_butterfly_knife",
+  "source": "vesper-nebula.bbmodel",
+  "model": "vesper-nebula.glb",
+  "texture": "vesper_materials.png",
+  "sourceUnitsPerBlock": 16,
+  "glbUnitsPerBlock": 1,
+  "rig": [
+    "wrist",
+    "safe_handle",
+    "blade_carrier",
+    "bite_handle",
+    "latch"
+  ],
+  "motionTracksFps": 60,
+  "animations": [
+    {
+      "name": "vesper.idle_open",
+      "seconds": 4,
+      "loop": true
+    },
+    {
+      "name": "vesper.idle_closed",
+      "seconds": 4,
+      "loop": true
+    },
+    {
+      "name": "vesper.opening",
+      "seconds": 1.4,
+      "loop": false
+    },
+    {
+      "name": "vesper.closing",
+      "seconds": 1.35,
+      "loop": false
+    },
+    {
+      "name": "vesper.fan",
+      "seconds": 2.4,
+      "loop": false
+    },
+    {
+      "name": "vesper.aerial",
+      "seconds": 2.8,
+      "loop": false
+    },
+    {
+      "name": "vesper.inspect",
+      "seconds": 4.2,
+      "loop": false
+    },
+    {
+      "name": "vesper.showcase",
+      "seconds": 9.4,
+      "loop": true
+    }
+  ],
+  "displayPreview": "Minecraft Display transforms are included in the Blockbench project. The Generic format needs display_mode enabled in the Blockbench session to show the Display tab.",
+  "materialGeneration": "Built-in image generation tool. Prompt: galaxy-material-prompt.txt",
+  "preview": "vesper-nebula-animation.gif"
+}

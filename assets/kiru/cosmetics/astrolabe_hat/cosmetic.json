@@ -1,0 +1,22 @@
+{
+  "id": "astrolabe_hat",
+  "name": "Cartographe céleste",
+  "kind": "hat",
+  "model": "model.mesh",
+  "texture": "astrolabe_hat.png",
+  "source": "art/cosmetics/astrolabe_hat/astrolabe_hat.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "head",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1
+  },
+  "animations": {
+    "idle": "astrolabe_hat.idle"
+  }
+}

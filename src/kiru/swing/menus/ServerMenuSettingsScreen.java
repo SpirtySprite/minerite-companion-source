@@ -7,7 +7,7 @@ public final class ServerMenuSettingsScreen extends SettingsScreen {
     public ServerMenuSettingsScreen(){super("Menus du serveur","Choisissez les interfaces à remplacer sur Minerite");}
     @Override protected void describe(){
         var s=ServerMenus.settings();group("Général");
-        toggle("Menus personnalisés","Active les présentations du Companion sur Minerite",()->s.enabled,()->{s.enabled=!s.enabled;ModuleSettings.save();});
+        toggle("Menus personnalisés","Affiche les menus personnalisés sur Minerite",()->s.enabled,()->{s.enabled=!s.enabled;ModuleSettings.save();});
         info("Menu d’origine","F6 rétablit le menu Minecraft pour cette ouverture",()->"F6");
         info("Présentation manuelle","Ouvrez un menu du serveur puis appuyez sur F8",()->"F8");
         group("Minage");

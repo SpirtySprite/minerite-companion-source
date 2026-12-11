@@ -31,7 +31,7 @@ public final class FrontButton extends Button {
         super(x,y,w,h,Component.literal(label(original)),b->{},DEFAULT_NARRATION);
         this.original=original;this.primary=primary;this.label=label(original);active=original.active;
         danger=java.util.Set.of("menu.quit","menu.disconnect","menu.returnToMenu").contains(key(original));
-        icon=label.equals("Réglages du Companion")?"settings":switch(key(original)){case "menu.multiplayer"->"nav_users";case "menu.online"->"nav_globe";case "menu.options"->"settings";case "menu.quit","menu.disconnect","menu.returnToMenu"->"nav_door";case "gui.stats"->"session";case "gui.advancements"->"objectives";case "menu.singleplayer"->"nav_user";default->"nav_grid";};
+        icon=label.equals("Réglages de "+kiru.swing.ui.ClientBrand.name())?"settings":switch(key(original)){case "menu.multiplayer"->"nav_users";case "menu.online"->"nav_globe";case "menu.options"->"settings";case "menu.quit","menu.disconnect","menu.returnToMenu"->"nav_door";case "gui.stats"->"session";case "gui.advancements"->"objectives";case "menu.singleplayer"->"nav_user";default->"nav_grid";};
         setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(label)));
     }
     @Override public void onPress(InputWithModifiers event){if(original.active)original.onPress(event);}
@@ -41,10 +41,10 @@ public final class FrontButton extends Button {
         long now=System.nanoTime();double elapsed=frame==0?0:(now-frame)/1e9;frame=now;
         if((!kiru.swing.ui.UiOptions.current.animations||!kiru.swing.ui.UiOptions.current.controlAnimations))hover=isHoveredOrFocused()&&active?1:0;else hover+=(float)(((isHoveredOrFocused()&&active?1:0)-hover)*(1-Math.exp(-Math.min(.1,elapsed)*kiru.swing.ui.UiMotion.hoverRate())));
         int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-        int base=primary?UiTheme.mix(0xED24272F,0xF3343843,hover):UiTheme.mix(0xCA15171D,0xEB272B34,hover);
-        FrontTheme.surface(g,x,y,w,h,active?base:0xFF14171B);
-        if(primary)UiTheme.rounded(g,x+10,y+h-1,w-20,1,UiTheme.alpha(0xFFB6BDC9,.25f+hover*.3f));
-        int ink=!active?0xFF555D68:danger?FrontTheme.RED:FrontTheme.TEXT;
+        int base=primary?UiTheme.mix(kiru.swing.ui.ClientSkin.RAISED,kiru.swing.ui.ClientSkin.LINE,hover):UiTheme.mix(kiru.swing.ui.ClientSkin.PANEL,kiru.swing.ui.ClientSkin.RAISED,hover);
+        FrontTheme.surface(g,x,y,w,h,active?base:kiru.swing.ui.ClientSkin.CANVAS);
+        if(primary)UiTheme.rounded(g,x+10,y+h-1,w-20,1,UiTheme.alpha(UiTheme.ACCENT,.25f+hover*.3f));
+        int ink=!active?UiTheme.MUTED:danger?FrontTheme.RED:FrontTheme.TEXT;
         int iconSize=h>=24?13:10;
         int naturalWidth=FrontTheme.width(label,primary);
         boolean showIcon=w>=naturalWidth+iconSize+28;
@@ -54,6 +54,6 @@ public final class FrontButton extends Button {
         int start=x+(w-textWidth-iconSpace)/2;
         if(showIcon)UiTheme.icon(g,icon,start,y+(h-iconSize)/2,iconSize,primary?ink:FrontTheme.MUTED);
         FrontTheme.text(g,label,start+iconSpace,y+(h-Math.round(10*scale))/2,scale,ink,primary);
-        if(isFocused())g.outline(x-2,y-2,w+4,h+4,0xFF818996);
+        if(isFocused())g.outline(x-2,y-2,w+4,h+4,UiTheme.ACCENT);
     }
 }

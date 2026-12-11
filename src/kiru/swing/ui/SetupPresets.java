@@ -11,6 +11,7 @@ public final class SetupPresets {
         var panels=List.of(settings.session,settings.objectives,settings.craft,settings.alerts,settings.fps,settings.coordinates,settings.inventory,settings.balance,settings.gems,settings.prestige);
         double[][] positions={{1,0},{0,.4},{1,1},{.5,.15},{.5,0},{0,0},{.5,1},{0,.15},{0,.22},{0,.29}};
         for(int i=0;i<panels.size();i++){var p=panels.get(i);p.positioned=true;p.x=positions[i][0];p.y=positions[i][1];p.scale=preset==1?.7:.85;p.style=SurfaceStyle.INHERIT;}
+        settings.session.scale=preset==1?.64:.76;
         settings.dropRows=preset==1?3:4;settings.style=preset==2?SurfaceStyle.TEXT:SurfaceStyle.SOLID;
     }
     private SetupPresets(){}

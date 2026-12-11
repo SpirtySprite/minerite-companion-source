@@ -12,11 +12,17 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 public final class HudLayout {
-    public enum Widget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE }
+    public enum Widget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE, STATUS, BPS }
     public static final Map<Widget, PanelLayout.Bounds> bounds = new LinkedHashMap<>();
     public static Settings settings = new Settings();
     private static final Map<Widget,kiru.swing.ui.HudSizeMotion> motion=new java.util.EnumMap<>(Widget.class);
     private static final Map<Widget,kiru.swing.ui.HudSizeMotion.Size> sizes=new java.util.EnumMap<>(Widget.class);
+    // A module may be enabled but have no content in the current world (e.g. server balances).
+    private static final java.util.EnumSet<Widget> lastLiveWidgets=java.util.EnumSet.noneOf(Widget.class);
+    static boolean wasLive(Widget widget){return lastLiveWidgets.contains(widget);}
+    static boolean previewWidget(Widget widget){
+        return !(Minecraft.getInstance().gui.screen() instanceof HudEditor editor)||editor.includes(widget);
+    }
     private static boolean editing;private static Object lastLevel;
     private static Widget drawing;
     public static kiru.swing.ui.SurfaceStyle style(Widget widget){var local=panel(widget).style;var global=settings.style==null||settings.style==kiru.swing.ui.SurfaceStyle.INHERIT?kiru.swing.ui.SurfaceStyle.SOLID:settings.style;return local==null||local==kiru.swing.ui.SurfaceStyle.INHERIT?global:local;}
@@ -39,12 +45,14 @@ public final class HudLayout {
                     if (loaded.alerts == null) { loaded.alerts = new PanelLayout(); }
                     if(loaded.balance==null)loaded.balance=new PanelLayout();
                     if(loaded.gems==null)loaded.gems=new PanelLayout();
+                    if(loaded.statusPanel==null)loaded.statusPanel=new PanelLayout();
                     if(loaded.prestige==null)loaded.prestige=new PanelLayout();
                     if(loaded.craft==null)loaded.craft=new PanelLayout();
+                    if(loaded.bps==null)loaded.bps=new PanelLayout();
                     if(loaded.fps==null)loaded.fps=new PanelLayout();
                     if(loaded.coordinates==null)loaded.coordinates=new PanelLayout();
                     if(loaded.inventory==null)loaded.inventory=new PanelLayout();
-                    for (var panel : java.util.List.of(loaded.session, loaded.objectives, loaded.alerts, loaded.fps, loaded.coordinates, loaded.inventory, loaded.craft, loaded.balance, loaded.gems, loaded.prestige)) {
+                    for (var panel : java.util.List.of(loaded.bps, loaded.session, loaded.objectives, loaded.alerts, loaded.fps, loaded.coordinates, loaded.inventory, loaded.craft, loaded.balance, loaded.gems, loaded.prestige)) {
                         panel.opacity=Math.clamp(Double.isFinite(panel.opacity)?panel.opacity:1,0,1);
                         panel.scale = Math.clamp(Double.isFinite(panel.scale) ? panel.scale : 1, .4, 2.5);
                         panel.x = Math.clamp(Double.isFinite(panel.x) ? panel.x : 0, 0, 1);
@@ -63,7 +71,7 @@ public final class HudLayout {
     }
 
     public static PanelLayout panel(Widget widget) {
-        return switch (widget) { case SESSION -> settings.session; case OBJECTIVES -> settings.objectives; case ALERTS -> settings.alerts; case FPS -> settings.fps; case COORDINATES -> settings.coordinates; case INVENTORY -> settings.inventory; case CRAFT -> settings.craft; case BALANCE -> settings.balance; case GEMS -> settings.gems; case PRESTIGE -> settings.prestige; };
+        return switch (widget) { case SESSION -> settings.session; case OBJECTIVES -> settings.objectives; case ALERTS -> settings.alerts; case BPS -> settings.bps; case FPS -> settings.fps; case COORDINATES -> settings.coordinates; case INVENTORY -> settings.inventory; case CRAFT -> settings.craft; case BALANCE -> settings.balance; case GEMS -> settings.gems; case PRESTIGE -> settings.prestige; case STATUS -> settings.statusPanel; };
     }
 
     public static PanelLayout.Bounds place(Widget widget, GuiGraphicsExtractor graphics, int width, int height, int autoX, int autoY) {
@@ -89,30 +97,52 @@ public final class HudLayout {
         g.enableScissor(0,0,width,height);
         drawing=widget;
         var settings=panel(widget);if(!settings.background)return;
-        if(style(widget)==kiru.swing.ui.SurfaceStyle.SOLID)UiTheme.panel(g,0,0,width,height,(float)settings.opacity*fade,settings.border,settings.rounded);
-        else kiru.swing.ui.SurfacePainter.draw(g,0,0,width,height,style(widget),UiTheme.ACCENT,0,false,(float)settings.opacity*fade);
+        if(style(widget)==kiru.swing.ui.SurfaceStyle.SOLID){
+            int plate=kiru.swing.ui.UiOptions.current.light()?0xfff8faf9:0xff152029;
+            int fill=UiTheme.alpha(plate,(float)settings.opacity*fade*.92f);
+            if(settings.rounded){
+                g.fill(1,0,width-1,height,fill);
+                g.fill(0,1,1,height-1,fill);g.fill(width-1,1,width,height-1,fill);
+            }else g.fill(0,0,width,height,fill);
+            if(settings.border){
+                int edge=UiTheme.alpha(UiTheme.LINE,(float)settings.opacity*fade*.35f);
+                int inset=settings.rounded?1:0;
+                g.fill(inset,0,width-inset,1,edge);g.fill(inset,height-1,width-inset,height,edge);
+                g.fill(0,1,1,height-1,edge);g.fill(width-1,1,width,height-1,edge);
+
+            }
+        }
+        else kiru.swing.ui.SurfacePainter.draw(g,0,0,width,height,style(widget),kiru.swing.ui.ModuleIdentity.color(kiru.swing.ui.ModuleIdentity.widgetId(widget)),0,false,(float)settings.opacity*fade,kiru.swing.ui.UiOptions.current,settings.border,settings.rounded);
     }
     public static void end(GuiGraphicsExtractor g){drawing=null;g.disableScissor();}
     public static void draw(GuiGraphicsExtractor graphics, boolean preview) {
         bounds.clear();
         var mc=Minecraft.getInstance();
-        editing=preview;if(lastLevel!=mc.level){lastLevel=mc.level;motion.clear();sizes.clear();}
+        editing=preview;if(lastLevel!=mc.level){lastLevel=mc.level;motion.clear();sizes.clear();lastLiveWidgets.clear();}
         if(!preview&&kiru.swing.modules.RemoteModules.allowed("tab")&&PlayUiSettings.get().tab&&mc.gui.screen()==null&&mc.options.keyPlayerList.isDown())return;
-        if(kiru.swing.web.WebHud.draw(graphics,preview,()->drawNative(graphics,preview)))return;
-        drawNative(graphics,preview);
+        if(!kiru.swing.web.WebHud.draw(graphics,preview,()->drawNative(graphics,preview)))drawNative(graphics,preview);
+        if(!preview&&mc.player!=null&&mc.gui.screen()==null&&!mc.gui.hud.isHidden()){
+            if(settings.session.visible && kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.drawGain(graphics);
+            lastLiveWidgets.clear();lastLiveWidgets.addAll(bounds.keySet());
+        }
     }
     private static void drawNative(GuiGraphicsExtractor graphics,boolean preview){
-        if(kiru.swing.modules.RemoteModules.allowed("objectives"))kiru.swing.ObjectivesPanel.draw(graphics, preview);
-        if(kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.draw(graphics, preview);
+        if(settings.pvpOverlay && !preview){
+            UtilityHud.draw(graphics,false);
+            return;
+        }
+        if((!preview||previewWidget(Widget.OBJECTIVES))&&kiru.swing.modules.RemoteModules.allowed("objectives"))kiru.swing.ObjectivesPanel.draw(graphics, preview);
+        if((!preview||previewWidget(Widget.SESSION))&&kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.draw(graphics, preview);
         if(kiru.swing.modules.RemoteModules.allowed("counters"))ServerCounters.draw(graphics, preview);
-        kiru.swing.alerts.OreAlerts.render(graphics, preview);
+        if(!preview||previewWidget(Widget.ALERTS))kiru.swing.alerts.OreAlerts.render(graphics, preview);
         UtilityHud.draw(graphics, preview);
-        if(kiru.swing.modules.RemoteModules.allowed("crafting"))kiru.swing.craft.CraftHud.draw(graphics,preview);
+        if(!preview||previewWidget(Widget.STATUS))PlayerStatusHud.draw(graphics,preview);
+        if((!preview||previewWidget(Widget.CRAFT))&&kiru.swing.modules.RemoteModules.allowed("crafting"))kiru.swing.craft.CraftHud.draw(graphics,preview);
     }
 
     public static void reset(Widget widget) {
         var defaults = new Settings();
-        switch (widget) { case SESSION -> settings.session = defaults.session; case OBJECTIVES -> settings.objectives = defaults.objectives; case ALERTS -> settings.alerts = defaults.alerts; case FPS -> settings.fps=defaults.fps; case COORDINATES -> settings.coordinates=defaults.coordinates; case INVENTORY -> settings.inventory=defaults.inventory; case CRAFT -> settings.craft=defaults.craft; case BALANCE -> settings.balance=defaults.balance; case GEMS -> settings.gems=defaults.gems; case PRESTIGE -> settings.prestige=defaults.prestige; }
+        switch (widget) { case SESSION -> settings.session = defaults.session; case OBJECTIVES -> settings.objectives = defaults.objectives; case ALERTS -> settings.alerts = defaults.alerts; case BPS -> settings.bps=defaults.bps; case FPS -> settings.fps=defaults.fps; case COORDINATES -> settings.coordinates=defaults.coordinates; case INVENTORY -> settings.inventory=defaults.inventory; case CRAFT -> settings.craft=defaults.craft; case BALANCE -> settings.balance=defaults.balance; case GEMS -> settings.gems=defaults.gems; case PRESTIGE -> settings.prestige=defaults.prestige; case STATUS -> settings.statusPanel=defaults.statusPanel; }
     }
 
     public static void save() {
@@ -122,17 +152,20 @@ public final class HudLayout {
 
     public static final class Settings {
         public kiru.swing.ui.SurfaceStyle style=kiru.swing.ui.SurfaceStyle.SOLID;
+        public boolean pvpOverlay;
         public boolean snapping=true,alignmentGuides=true;
         public PanelLayout session = new PanelLayout();
         public PanelLayout objectives = new PanelLayout();
         public PanelLayout alerts = new PanelLayout();
         public PanelLayout fps = new PanelLayout();
+        public PanelLayout bps = new PanelLayout();
         public PanelLayout coordinates = new PanelLayout();
         public PanelLayout inventory = new PanelLayout();
         public PanelLayout craft = new PanelLayout();
         public PanelLayout balance = new PanelLayout();
         public PanelLayout gems = new PanelLayout();
         public PanelLayout prestige = new PanelLayout();
+        public PanelLayout statusPanel = new PanelLayout();
         public boolean serverCounters = true;
         public boolean coordinateDecimals;
         public boolean coordinateAngles = true;

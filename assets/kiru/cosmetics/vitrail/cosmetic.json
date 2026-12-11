@@ -1,0 +1,26 @@
+{
+  "id": "vitrail",
+  "name": "Corbeau de forge",
+  "kind": "back_wings",
+  "model": "model.mesh",
+  "texture": "vitrail.png",
+  "source": "art/cosmetics/vitrail/vitrail.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "body",
+    "translation": [
+      0,
+      22,
+      3.6
+    ],
+    "scale": 0.7
+  },
+  "animations": {
+    "folded_idle": "vitrail.folded_idle",
+    "open_idle": "vitrail.open_idle",
+    "unfurl": "vitrail.unfurl",
+    "flourish": "vitrail.flourish"
+  },
+  "transition_seconds": 0.18
+}

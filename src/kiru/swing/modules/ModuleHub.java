@@ -11,18 +11,21 @@ public final class ModuleHub {
     public static void initialize() {
         kiru.swing.craft.CraftingTracker.initialize();
         ModuleSettings.load(); RarityOutlines.initialize(); PickaxeLibrary.initialize();
+        kiru.swing.cosmetics.LocalCosmetics.initialize();
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "modules"));
         hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.module_hub", com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT, category));
         wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.command_wheel", com.mojang.blaze3d.platform.InputConstants.KEY_GRAVE, category));
         LookAngles.initialize(category);
+        kiru.swing.weapons.ButterflyKnife.initialize(category);
         SmoothZoom.initialize(category);
-        AutoMining.initialize(category);
+        AutoMining.initialize(category);SmartMining.initialize(category);CameraLock.initialize(category);
         BlockOverlay.initialize(category);
         kiru.swing.hud.UtilityHud.initialize(category);
 
 
     }
     public static void tick() {
+        kiru.swing.hud.MiningRateHud.tick();
         kiru.swing.modules.RemoteModules.enforce();
         kiru.swing.addons.AddonManager.tick();
         kiru.swing.ui.FirstLaunch.tick();
@@ -30,9 +33,12 @@ public final class ModuleHub {
         kiru.swing.addons.NativeAddonManager.tick();
         kiru.swing.craft.CraftingTracker.tick();
         BlockOverlay.tick();
+        NoelCalendar.tick();
 
         CosmeticsBridge.tick();
+        kiru.swing.cosmetics.LocalCosmetics.tick();
         PickaxeLibrary.tick();
+        kiru.swing.weapons.ButterflyKnife.tick();
         kiru.swing.imports.PersonalHandSkin.tick();
         LookAngles.tick();
         var mc = Minecraft.getInstance();

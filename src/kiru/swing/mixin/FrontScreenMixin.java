@@ -27,8 +27,6 @@ public abstract class FrontScreenMixin extends Screen {
         var main=new ArrayList<AbstractButton>();
         String[] keys=pause?new String[]{"menu.returnToGame","menu.options"}:new String[]{"menu.multiplayer","menu.singleplayer"};
         for(String key:keys)for(var button:List.copyOf(nativeActions))if(FrontButton.key(button).equals(key)){main.add(button);nativeActions.remove(button);break;}
-        if(pause)main.add(Math.min(1,main.size()),Button.builder(Component.literal("Modules"),b->minecraft.gui.setScreen(new kiru.swing.modules.HubScreen())).build());
-        else main.add(Button.builder(Component.literal("Minerite Companion"),b->minecraft.gui.setScreen(new kiru.swing.modules.HubScreen())).build());
         if(main.isEmpty()&&!nativeActions.isEmpty())main.add(nativeActions.removeFirst());
         AbstractButton exit=null,options=null;
         for(var button:List.copyOf(nativeActions)){
@@ -36,12 +34,13 @@ public abstract class FrontScreenMixin extends Screen {
             if(Set.of("menu.quit","menu.disconnect","menu.returnToMenu").contains(key)){exit=button;nativeActions.remove(button);}
             else if(key.equals("menu.options")){options=button;nativeActions.remove(button);}
         }
+        var clicker=Button.builder(Component.literal("Mine de poche"),b->kiru.swing.clicker.ClickerRuntime.open(this)).build();clicker.active=kiru.swing.modules.RemoteModules.allowed("clicker");nativeActions.add(clicker);
         clearWidgets();minerite$layout=FrontLayout.fit(width,height,pause);var l=minerite$layout;
-        for(int i=0;i<main.size();i++)addRenderableWidget(new FrontButton(l.x(),l.actionY(i),l.width(),l.row(),main.get(i),i==0));
+        for(int i=0;i<main.size();i++)addRenderableWidget(new FrontButton(l.actionX(i,main.size()),l.y(),l.width(),l.row(),main.get(i),i==0));
         addRenderableWidget(new FrontIconButton(l.dockX(0),l.dockY(),l.dockSize(),"nav_grid","Modules",()->minecraft.gui.setScreen(new kiru.swing.modules.HubScreen())));
         addRenderableWidget(new FrontIconButton(l.dockX(1),l.dockY(),l.dockSize(),"brush","Garde-robe",()->minecraft.gui.setScreen(new kiru.swing.modules.CosmeticsScreen())));
-        addRenderableWidget(new FrontIconButton(l.dockX(2),l.dockY(),l.dockSize(),"nav_book","Wiki Minerite",()->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this))));
-        addRenderableWidget(new FrontIconButton(l.dockX(3),l.dockY(),l.dockSize(),"settings","Réglages du Companion",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
+        addRenderableWidget(new FrontIconButton(l.dockX(2),l.dockY(),l.dockSize(),"nav_book","Wiki Minerite",()->kiru.swing.wiki.WikiBrowserScreen.open(this)));
+        addRenderableWidget(new FrontIconButton(l.dockX(3),l.dockY(),l.dockSize(),"settings","Réglages de " + kiru.swing.ui.ClientBrand.name(),()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
         var more=List.copyOf(nativeActions);
         addRenderableWidget(new FrontIconButton(l.dockX(4),l.dockY(),l.dockSize(),"nav_more","Autres options",()->minecraft.gui.setScreen(new FrontActionsScreen(this,more))));
         if(options!=null)addRenderableWidget(new FrontIconButton(width-l.edge()-l.dockSize()*2-6,l.edge(),l.dockSize(),"settings",options));
@@ -57,21 +56,17 @@ public abstract class FrontScreenMixin extends Screen {
         if(!minerite$styled)return;
         boolean pause=(Object)this instanceof PauseScreen;var l=minerite$layout;
         FrontTheme.background(g,pause);
-        String title=pause?"Partie en pause":"Minerite";
-        float scale=pause?1.45f:1.8f;
-        int brandWidth=Math.round(FrontTheme.width(title,true)*scale)+44,brandX=(width-brandWidth)/2;
-        FrontTheme.logo(g,brandX,l.logoY()+3,32);
-        FrontTheme.text(g,title,brandX+44,l.logoY()+3,scale,FrontTheme.TEXT,true);
-        String caption=pause?(minecraft.getCurrentServer()==null?"Monde local":minecraft.getCurrentServer().name):"COMPANION";
-        float sub=.75f;
-        FrontTheme.fit(g,caption,brandX+44,l.logoY()+26,l.width()-44,.8f,FrontTheme.MUTED,false);
+        String title=pause?"Partie en pause":kiru.swing.ui.ClientBrand.name();
+        float scale=pause?1.55f:2.05f;
+        FrontTheme.logo(g,l.logoX(),l.logoY(),l.logoSize());
+        FrontTheme.text(g,title,(width-Math.round(FrontTheme.width(title,true)*scale))/2,l.logoY()+l.logoSize()+5,scale,kiru.swing.ui.ClientSkin.TEXT,true);
         int profileWidth=Math.min(150,width/3);
-        UiTheme.rounded(g,l.edge(),l.edge(),profileWidth,l.dockSize(),0x90101115);
+        UiTheme.rounded(g,l.edge(),l.edge(),profileWidth,l.dockSize(),(kiru.swing.ui.ClientSkin.PANEL & 0xFFFFFF) | 0xDF000000);
         int textX=l.edge()+10;
         if(pause&&minecraft.player!=null){net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g,minecraft.player.getSkin(),l.edge()+6,l.edge()+5,l.dockSize()-10);textX=l.edge()+l.dockSize();}
 
         FrontTheme.fit(g,minecraft.getUser().getName(),textX,l.edge()+(l.dockSize()-10)/2,profileWidth-(textX-l.edge())-8,.95f,FrontTheme.TEXT,false);
-        if(height>=320)FrontTheme.text(g,"Minerite Companion "+FrontTheme.version(),l.edge(),height-12,.65f,FrontTheme.MUTED,false);
+        if(height>=320)FrontTheme.text(g,kiru.swing.ui.ClientBrand.name()+" "+FrontTheme.version(),l.edge(),height-12,.65f,FrontTheme.MUTED,false);
         super.extractRenderState(g,mx,my,dt);ci.cancel();
     }
 }

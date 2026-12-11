@@ -1,0 +1,18 @@
+{
+  "pack": {
+    "pack_format": 88,
+    "min_format": [
+      88,
+      0
+    ],
+    "max_format": [
+      97,
+      1
+    ],
+    "supported_formats": [
+      88,
+      97
+    ],
+    "description": "Éclipse, Akatsuki et Nacre. Modèles originaux."
+  }
+}

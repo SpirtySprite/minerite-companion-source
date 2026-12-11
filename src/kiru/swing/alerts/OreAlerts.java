@@ -1,5 +1,7 @@
 package kiru.swing.alerts;
 
+import kiru.swing.hud.UiTheme;
+import kiru.swing.ui.ClientSkin;
 import com.google.gson.GsonBuilder;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -129,7 +131,6 @@ public final class OreAlerts {
         float age = (System.nanoTime() - titleStarted) / 1_000_000_000f;
         if (!preview && age > 2.7f) { return; }
         float alpha = preview ? 1 : Math.min(1, Math.min(age / .14f, (2.7f - age) / .45f));
-        int opacity = Math.clamp((int) (alpha * 255), 4, 255) << 24;
         String title = "ORE DISCOVERED";
         String subtitle = REVEALED.entrySet().stream().limit(3).map(entry -> entry.getKey() + (entry.getValue() > 1 ? " ×" + entry.getValue() : ""))
                 .collect(java.util.stream.Collectors.joining(" · "));
@@ -149,11 +150,11 @@ public final class OreAlerts {
             graphics.pose().translate((float) box.x(), (float) box.y() + (preview ? 0 : (1 - alpha) * 5));
             graphics.pose().scale(box.scale(), box.scale());
             kiru.swing.hud.HudLayout.background(graphics,kiru.swing.hud.HudLayout.Widget.ALERTS,rawWidth,55,alpha);
-            kiru.swing.hud.UiTheme.rounded(graphics, 11, 11, 29, 29, kiru.swing.hud.UiTheme.alpha(0xFF233D49, alpha));
+            kiru.swing.hud.UiTheme.rounded(graphics, 11, 11, 29, 29, kiru.swing.hud.UiTheme.alpha(ClientSkin.RAISED, alpha));
             if(ore!=null)graphics.item(BlockCatalog.icon(ore),17,17);
-            kiru.swing.hud.UiTheme.title(graphics, mc.font, title, 49, 12, .75f, opacity | 0x91A0AF);
-            kiru.swing.hud.UiTheme.title(graphics, mc.font, subtitle, 49, 27, 1.1f, opacity | 0xEAF0F5);
-            kiru.swing.hud.UiTheme.rounded(graphics, 12, 48, (int) ((rawWidth - 24) * (preview ? .7 : Math.clamp(1 - age / 2.7, 0, 1))), 1, opacity | 0x548A9C);
+            kiru.swing.hud.UiTheme.title(graphics, mc.font, title, 49, 12, .75f, UiTheme.alpha(UiTheme.MUTED,alpha));
+            kiru.swing.hud.UiTheme.title(graphics, mc.font, subtitle, 49, 27, 1.1f, UiTheme.alpha(UiTheme.TEXT,alpha));
+            kiru.swing.hud.UiTheme.rounded(graphics, 12, 48, (int) ((rawWidth - 24) * (preview ? .7 : Math.clamp(1 - age / 2.7, 0, 1))), 1, UiTheme.alpha(UiTheme.ACCENT,alpha));
         } finally { kiru.swing.hud.HudLayout.end(graphics); graphics.pose().popMatrix(); }
     }
 

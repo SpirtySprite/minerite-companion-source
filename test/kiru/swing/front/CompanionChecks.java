@@ -21,7 +21,8 @@ public final class CompanionChecks {
             for(boolean pause:new boolean[]{false,true}){
                 var landing=FrontLayout.fit(sw,sh,pause);
                 require(landing.logoY()+landing.logoSize()+29<=landing.y(),"Landing branding overlaps primary actions");
-                require(landing.actionY(2)+landing.row()+12<=landing.dockY(),"Landing actions overlap utility dock");
+                require(landing.y()+landing.row()+12<=landing.dockY(),"Landing actions overlap utility dock");
+                require(landing.actionX(0,2)+landing.width()<landing.actionX(1,2)&&landing.actionX(1,2)+landing.width()<=sw,"Play actions overlap or clip");
                 require(landing.dockX(0)>=0&&landing.dockX(4)+landing.dockSize()<=sw,"Utility dock escaped viewport");
                 require(landing.dockY()+landing.dockSize()<sh,"Utility dock clipped");
                 require(landing.x()>=0&&landing.x()+landing.width()<=sw,"Central actions clipped");
@@ -49,8 +50,9 @@ public final class CompanionChecks {
         require(FrenchUI.text("10 saved sessions").equals("10 sessions enregistrées"),"Session count grammar");
         require(FrenchUI.text("1 saved sessions").equals("1 session enregistrée")&&FrenchUI.text("1 drops").equals("1 objet obtenu"),"Singular French grammar");
         require(FrenchUI.text("Custom server menus").equals("Menus du serveur personnalisés"),"Menu terminology");
-        require(FrenchUI.text("KIRU  /  MINERITE").equals("MINERITE COMPANION"),"Old brand still visible");
+        require(FrenchUI.text("KIRU  /  MINERITE").equals(kiru.swing.ui.ClientBrand.name()),"Old brand still visible");
         require(FrenchUI.text("Preset name").equals("Nom du préréglage"),"Accents lost");
+        require(FrenchUI.text("Textures par Kiru").equals("Textures par Kiru"),"Creator credit modified");
         require(FrenchUI.text("My custom item 123").equals("My custom item 123"),"Unknown item name modified");
         require(FrenchUI.text("Gold Ingot").equals("Lingot d’or")&&FrenchUI.text("Netherite Scrap").equals("Fragment de Netherite"),"Screenshot vanilla item labels still English");
         require(FrenchUI.text("Pickaxe objectives").equals("Objectifs de la pioche")&&FrenchUI.text("Objectives complete").equals("Objectifs terminés"),"Objective HUD footer untranslated");

@@ -1,5 +1,29 @@
 [
   {
+    "id": "kiru_library:weapons/vesper_nebula",
+    "name": "Vesper Nebula",
+    "group": "Other",
+    "source": "kiru:weapons/vesper/model.mesh"
+  },
+  {
+    "id": "kiru_library:skins/vitrail",
+    "name": "Vitrail des Astres",
+    "group": "Skins",
+    "source": "kiru_library:item/strate/vitrail"
+  },
+  {
+    "id": "kiru_library:skins/leviathan",
+    "name": "Mâchoire du Léviathan",
+    "group": "Skins",
+    "source": "kiru_library:item/strate/leviathan"
+  },
+  {
+    "id": "kiru_library:skins/chronoforge",
+    "name": "Chronoforge",
+    "group": "Skins",
+    "source": "kiru_library:item/strate/chronoforge"
+  },
+  {
     "id": "kiru_library:minerite/ancestral_pickaxe",
     "name": "Ancestral Pickaxe",
     "group": "Minerite",
@@ -322,5 +346,29 @@
     "name": "Necros Pickaxe",
     "group": "Other",
     "source": "necros_set:pickaxe"
+  },
+  {
+    "id": "kiru_library:skins/viperbone_wand",
+    "name": "Pioche Serpent",
+    "group": "Skins",
+    "source": "skins:viperbone_wand"
+  },
+  {
+    "id": "kiru_library:skins/entropy_hammer",
+    "name": "Marteau de l’end",
+    "group": "Skins",
+    "source": "skins:entropy_hammer"
+  },
+  {
+    "id": "kiru_library:skins/echoing_mace",
+    "name": "Masse du warden",
+    "group": "Skins",
+    "source": "skins:echoing_mace"
+  },
+  {
+    "id": "kiru_library:skins/blackhole_weapon",
+    "name": "Pioche du néant",
+    "group": "Skins",
+    "source": "skins:blackhole_weapon"
   }
 ]

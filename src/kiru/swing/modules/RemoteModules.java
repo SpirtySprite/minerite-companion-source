@@ -17,8 +17,8 @@ public final class RemoteModules {
     private static Path cache;
     private static String version;
     private static long revision;
-    public static boolean allowed(String id){return !disabled.containsKey(id);}
-    public static String reason(String id){return disabled.getOrDefault(id,"");}
+    public static boolean allowed(String id){return !disabled.containsKey(id)&&(!id.equals("smartauto")||!disabled.containsKey("auto"));}
+    public static String reason(String id){return disabled.getOrDefault(id,id.equals("smartauto")?disabled.getOrDefault("auto",""):"");}
     public static long revision(){return revision;}
     public static void initialize(){
         version=kiru.swing.update.AutoUpdater.current();cache=FabricLoader.getInstance().getConfigDir().resolve("minerite-companion/module-policy.json");
@@ -48,7 +48,7 @@ public final class RemoteModules {
             mc.gui.setScreen(new HubScreen());
         }
     }
-    public static void enforce(){if(!allowed("auto"))AutoMining.stop();}
+    public static void enforce(){if(!allowed("auto"))AutoMining.stop();if(!allowed("smartauto"))SmartMining.stop("Désactivé par l’administrateur");}
     public static boolean chat(){return allowed("chat")&&ModuleSettings.data.chatStyle.enabled;}
     private RemoteModules(){}
 }

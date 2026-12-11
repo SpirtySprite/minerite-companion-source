@@ -1,0 +1,22 @@
+{
+  "id": "cinder_scarf",
+  "name": "Foulard Cendrevive",
+  "kind": "bandana",
+  "model": "model.mesh",
+  "texture": "cinder_scarf.png",
+  "source": "art/cosmetics/cinder_scarf/cinder_scarf.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "head",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1
+  },
+  "animations": {
+    "idle": "cinder_scarf.idle"
+  }
+}

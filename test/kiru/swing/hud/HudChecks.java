@@ -4,6 +4,16 @@ import com.google.gson.Gson;
 
 public final class HudChecks {
     public static void main(String[] args) {
+        checkEditHistory();
+        var manual = new PanelLayout.Bounds(4, 4, 40, 85, 1);
+        var statusAnchor = new PanelLayout.Bounds(70, 95, 90, 22, 1);
+        var automatic = new HudPacking.Request(new PanelLayout.Bounds(6, 8, 92, 63, 1), false, false);
+        var requests = java.util.List.of(new HudPacking.Request(manual, true, false), new HudPacking.Request(statusAnchor, false, true), automatic, automatic, automatic);
+        var crowded = HudPacking.arrange(requests, 230, 122);
+        require(crowded.get(0).equals(manual) && crowded.get(1).equals(statusAnchor), "Auto-fit altered a pinned panel or status anchor");
+        require(crowded.get(2).scale() < 1 && crowded.get(2).scale() == crowded.get(4).scale(), "Crowded widgets were not scaled together");
+        for (int i=0; i<crowded.size(); i++) for (int j=i+1; j<crowded.size(); j++)
+            require(!HudPacking.overlaps(crowded.get(i), crowded.get(j), 0), "Compact HUD panels cover each other");
         var chatDefaults=new Gson().fromJson("{}",kiru.swing.modules.ModuleSettings.ChatStyle.class);
         require(chatDefaults.messageCards&&chatDefaults.compactClosed&&chatDefaults.hoverHighlight,"Old chat config did not receive redesigned defaults");
         chatDefaults.opacity=0;chatDefaults.sanitize();
@@ -13,8 +23,8 @@ public final class HudChecks {
             if(badge.visible())require(badge.x()>=20+heading+12&&badge.x()+badge.width()<=frame-4,"Translated chat badge overlaps heading or frame");
         }
         require(!ChatVisualRules.header(140,24,110).visible(),"Narrow chat displays a clipped status badge");
-        for(int sw:new int[]{320,426,640,960,1920})for(int sh:new int[]{240,360,540,1080})for(boolean top:new boolean[]{false,true})for(boolean session:new boolean[]{false,true}){
-            var inspector=HudEditorGeometry.fit(sw,sh,top,session);
+        for(int sw:new int[]{320,426,640,960,1920})for(int sh:new int[]{240,360,540,1080})for(boolean top:new boolean[]{false,true})for(int trayHeight:new int[]{31,119,140,154}){
+            var inspector=HudEditorGeometry.fit(sw,sh,top,trayHeight);
             require(inspector.x()>=0&&inspector.y()>=0&&inspector.x()+inspector.width()<=sw&&inspector.y()+inspector.height()<=sh,"HUD inspector escaped screen");
             require(inspector.width()>=304&&inspector.width()<=430,"HUD editor reintroduced a full-width bar");
             if(!top)require(!inspector.contains(sw/2,12),"HUD editor still intercepts top-edge ore alerts");
@@ -88,6 +98,14 @@ public final class HudChecks {
         for (int sw : new int[]{320, 426, 640, 854, 960, 1280}) {
             for (int sh : new int[]{240, 270, 360, 480, 720}) {
                 var hub = HubGeometry.fit(sw, sh);
+                var index = HubGeometry.fit(sw,sh,kiru.swing.ui.UiOptions.Layout.STANDARD);
+                require(index.index()&&index.sidebar()==0&&index.columns()>=2&&index.columns()*index.cardWidth()<=index.contentWidth(),"Default mod grid overflows its viewport");
+                require(index.capacity()>=2&&index.cardY(0)>=index.y()+70&&index.listTop()+index.listHeight()<=index.y()+index.height()-30,"Module index loses rows or overlaps the navigation");
+                for(int categories:new int[]{1,4,8,19})for(int active=0;active<categories;active++){
+                    var tabs=kiru.swing.ui.SectionTabs.page(index.contentWidth(),categories,active,60);
+                    require(tabs.start()<=active&&active<tabs.end()&&tabs.end()<=categories,"Active category vanished from its navigation page");
+                    require(tabs.width()>=55&&2*tabs.offset()+(tabs.end()-tabs.start())*tabs.width()<=index.contentWidth(),"Native category tabs overlap an arrow or escape the window");
+                }
                 require(hub.x() >= 0 && hub.y() >= 0 && hub.x() + hub.width() <= sw && hub.y() + hub.height() <= sh, "Hub escaped viewport");
                 for (int i = 0; i < hub.capacity(); i++) {
                     require(hub.cardX(i) >= hub.contentX() && hub.cardX(i) + hub.cardWidth() <= hub.contentX() + hub.contentWidth(), "Hub card escaped column");
@@ -195,6 +213,21 @@ public final class HudChecks {
             }
         }
         System.out.println("KIRU_HUD_CHECKS_PASSED 18 readable rarity glyphs including Antique/Legendary, 64 command popup configurations and hit targets, compact composer, native chat alignment and saved HUD layouts");
+    }
+    private static void checkEditHistory(){
+        var panel=new PanelLayout();var original=HudEditHistory.Panel.read(panel);
+        var before=new HudEditHistory.Snapshot(java.util.Map.of(HudLayout.Widget.SESSION,original),6);
+        panel.x=.3;panel.y=.4;panel.positioned=true;panel.scale=1.3;panel.opacity=.65;panel.style=kiru.swing.ui.SurfaceStyle.TEXT;
+        var after=new HudEditHistory.Snapshot(java.util.Map.of(HudLayout.Widget.SESSION,HudEditHistory.Panel.read(panel)),8);
+        var history=new HudEditHistory();history.remember(before,after);
+        require(history.canUndo()&&history.undo(after).equals(before),"HUD undo lost the original layout");
+        require(history.canRedo()&&history.redo(before).equals(after),"HUD redo lost the edited layout");
+        original.apply(panel);require(HudEditHistory.Panel.read(panel).equals(original),"HUD snapshot did not restore all panel preferences");
+        history.undo(after);history.remember(before,after);require(!history.canRedo(),"A new edit retained an obsolete redo branch");
+        var frame=after;
+        for(int i=0;i<50;i++){var next=new HudEditHistory.Snapshot(frame.panels(),i+10);history.remember(frame,next);frame=next;}
+        int count=0;while(history.canUndo()){frame=history.undo(frame);count++;}require(count==32,"HUD history is not bounded to 32 edits");
+        System.out.println("HUD_EDIT_HISTORY_CHECKS_PASSED exact panel restoration, undo, redo, branch invalidation and bounded storage");
     }
     private static void require(boolean condition, String message) { if (!condition) { throw new IllegalStateException(message); } }
 }

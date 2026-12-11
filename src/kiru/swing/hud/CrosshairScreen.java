@@ -11,7 +11,7 @@ public final class CrosshairScreen extends SettingsScreen {
     }
     private void style(String title,CrosshairSettings.Style style){
         group(title);
-        action("Forme","Croix, point, carr\u00e9 ou T",()->switch(style.shape){case CROSS->"Croix";case DOT->"Point";case SQUARE->"Carr\u00e9";case T->"T";},()->{style.shape=CrosshairSettings.Shape.values()[(style.shape.ordinal()+1)%4];save();});
+        choice("Forme","Sélectionnez la forme souhaitée",java.util.List.of("Croix","Point","Carré","T"),()->style.shape.ordinal(),index->{style.shape=CrosshairSettings.Shape.values()[index];save();});
         action("Couleur","Choisir la couleur du viseur",()->"#"+style.color,()->minecraft.gui.setScreen(new kiru.swing.appearance.ColourPickerScreen(this,style.color,v->{style.color=v;save();})));
         field("Code hexad\u00e9cimal","Six caract\u00e8res, par exemple FFFFFF",()->style.color,v->{String clean=v.replace("#","").strip();if(clean.matches("[0-9a-fA-F]{6}")){style.color=clean;save();}});
         sliderDefault("\u00c9cart",3);slider("\u00c9cart","Espace au centre",()->style.gap,0,16," px",v->{style.gap=(int)v;save();});
@@ -22,6 +22,7 @@ public final class CrosshairScreen extends SettingsScreen {
         toggle("Point central","Ajouter un point au centre de la forme",()->style.dot,()->{style.dot=!style.dot;save();});
     }
     @Override protected com.google.gson.JsonObject webPreview(){var style=currentGroup()==2?s().block:currentGroup()==3?s().entity:s().normal;return kiru.swing.web.WebUi.object("type","crosshair","title","Aperçu du viseur","color",style.color,"shape",style.shape.name(),"gap",style.gap,"length",style.length,"width",style.thickness,"outline",style.outline,"opacity",style.opacity,"dot",style.dot);}
+    @Override protected boolean hasNativePreview(){return true;}
     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int mx,int my,float dt){
         super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()<100||menu.height()<330)return;
         int x=menu.x()+menu.rail()/2,y=menu.y()+menu.height()-114;

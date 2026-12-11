@@ -1,0 +1,45 @@
+{
+  "tool": "built-in image_gen",
+  "assetDirectory": "assets/kiru/web/clicker-art",
+  "background": "transparent",
+  "referenceStyle": "ore-cavern.png supplied as a style and composition reference for the other ores and ancestral coffer",
+  "integration": "Original full-resolution PNG sources are retained. Nine large illustrations also have WebP runtime encodings at quality 94, with unchanged dimensions and byte-identical alpha. Only assets needed by the current clicker view are injected, then cached. Other mod menus do not embed the clicker artwork.",
+  "promptSummaries": [
+    {
+      "file": "ore-quarry.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Dark slate and granite starting ore with pale ivory quartz crystals and subtle iron flecks. Neutral cool grey stone, restrained soft light, no copper or orange glow."
+    },
+    {
+      "file": "ore-cavern.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Chunky irregular dark slate ore with embedded copper and pale amber mineral crystals, warm key light and cool fill, worn edges and crisp material facets."
+    },
+    {
+      "file": "ore-heavens.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Dark slate ore with deep teal and pale mint emerald crystals. Restrained turquoise light, polished readable facets."
+    },
+    {
+      "file": "ore-nether.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Charcoal basalt ore with ancient red-bronze debris and small lava fissures. Heavy volcanic mineral and restrained warmth."
+    },
+    {
+      "file": "ore-end.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Pale cream End-stone with angular cavities, rich amethyst crystals and dark obsidian seams. Restrained lavender energy."
+    },
+    {
+      "file": "ore-astral.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Dark indigo ore with metallic blue facets and icy azure crystals. Physical cosmic mineral with tiny silver flecks, no floating planets or rings."
+    },
+    {
+      "file": "pack-field.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Weathered chestnut leather miner satchel, copper clasp, pale quartz shards at the opening and a small embossed pickaxe emblem."
+    },
+    {
+      "file": "pack-crystal.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Small iron-banded dark wooden ore crate, partly open to reveal teal and violet gems. Restrained crystal light, worn wood and iron."
+    },
+    {
+      "file": "pack-ancestral.png",
+      "prompt": "Production item illustration for an original Minecraft-inspired mining clicker. Handcrafted painted 3D game art with chunky readable shapes, tactile stylized materials and subtle bevels. One isolated object in three-quarter view, fully visible and centered with transparent margins. Genuinely transparent background. No text, labels, frame, UI, ground, decorative particles or extra props. Strong readability at small game sizes. Not a flat SVG, perfect cube or photorealistic object. Compact ancient obsidian coffer with hammered bronze corners, old clasp, a purple gemstone in the lid and narrow warm light from inside."
+    }
+  ]
+}

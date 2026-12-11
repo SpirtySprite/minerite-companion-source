@@ -26,6 +26,16 @@ public final class UiLabAddon implements CompanionAddon {
     private Path root;
     private Menu menu;
     @Override public void initialize(CompanionApi api) {
+        if(Boolean.getBoolean("companion.web.vectorSmoke")){VectorSmoke.initialize(api);return;}
+        if(System.getProperty("companion.uilab.review")!=null){DesignReviewSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.knifeSmoke")){KnifeSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.bpsSmoke")){BpsSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.cosmeticsSmoke")){CosmeticsSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.rpgSmoke")){RpgMenuSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.clickerSmoke")){ClickerSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.smartMiningSmoke")){SmartMiningSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.wikiBrowserSmoke")){WikiBrowserSmoke.initialize(api);return;}
+        if(Boolean.getBoolean("companion.web.automationSmoke")){AutomationSmoke.initialize(api);return;}
         if(Boolean.getBoolean("companion.web.polishSmoke")){PolishSmoke.initialize(api);return;}
         if(Boolean.getBoolean("companion.web.hudSmoke")){HudSmoke.initialize(api);return;}
         if(Boolean.getBoolean("companion.web.interactions")){UiInteractionSmoke.initialize(api);return;}

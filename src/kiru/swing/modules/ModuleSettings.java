@@ -21,6 +21,9 @@ public final class ModuleSettings {
                 if (loaded != null) { data = loaded; data.setupVersion=Math.max(1,data.setupVersion); }
             }
         } catch (Exception failure) { System.getLogger("KiruModules").log(System.Logger.Level.WARNING, "Could not read module settings", failure); }
+        if(data.localCosmetics==null)data.localCosmetics=new kiru.swing.cosmetics.CosmeticSettings();data.localCosmetics.sanitize();
+        if(data.smartMining==null)data.smartMining=new kiru.swing.modules.mining.SmartMiningSettings();data.smartMining.sanitize();
+        if(data.cameraLock==null)data.cameraLock=new CameraLockSettings();data.cameraLock.sanitize();
         if(data.zoom==null)data.zoom=new ZoomSettings();data.zoom.sanitize();
         if(data.updates==null)data.updates=new kiru.swing.update.UpdateSettings();
         if(data.inventoryButtons==null)data.inventoryButtons=new kiru.swing.menus.InventoryButtonSettings();data.inventoryButtons.sanitize();
@@ -61,6 +64,8 @@ public final class ModuleSettings {
 
     public static final class Data {
         public int setupVersion;
+        public NoelCalendar.Settings noel=new NoelCalendar.Settings();
+        public kiru.swing.cosmetics.CosmeticSettings localCosmetics=new kiru.swing.cosmetics.CosmeticSettings();
         public kiru.swing.update.UpdateSettings updates=new kiru.swing.update.UpdateSettings();
         public kiru.swing.menus.InventoryButtonSettings inventoryButtons=new kiru.swing.menus.InventoryButtonSettings();
         public ZoomSettings zoom=new ZoomSettings();
@@ -74,12 +79,15 @@ public final class ModuleSettings {
         public boolean rarityBorder=true,rarityHoverCorners=true,raritySelectedFill=true;
         public double rarityFillOpacity=.07,rarityMuted=.65;
         public boolean commandWheel = true;
+        public boolean clickerEnabled=true;
         public boolean viewAnglesEnabled = true;
         public boolean autoMiningEnabled = true;
+        public CameraLockSettings cameraLock=new CameraLockSettings();
         public Appearance appearance = new Appearance();
         public ViewTarget viewTarget = new ViewTarget();
         public ChatStyle chatStyle = new ChatStyle();
         public AutoMiningSettings autoMining = new AutoMiningSettings();
+        public kiru.swing.modules.mining.SmartMiningSettings smartMining=new kiru.swing.modules.mining.SmartMiningSettings();
         public Map<String, Appearance> presets = new LinkedHashMap<>();
         public boolean perModelAppearance = true;
         public Map<String, Appearance> modelAppearances = new LinkedHashMap<>();
@@ -118,6 +126,9 @@ public final class ModuleSettings {
         }
     }
     public static final class AutoMiningSettings {
+        /** Automatic decisions are optional; all original manual controls remain available. */
+        public boolean adaptive = true;
+        public boolean optimiseBps;
         public boolean forward = true;
         public boolean mine = true;
         public boolean applyAngles;

@@ -11,10 +11,10 @@ public final class BlockOverlayScreen extends SettingsScreen {
     @Override protected void describe(){
         group("Style");
         toggle("Enabled","Turning this off restores Minecraft's outline",()->s().enabled,()->{s().enabled=!s().enabled;save();});
-        action("Overlay style","Border, filled faces, or both together",()->switch(s().style){case BORDER->"Border";case FILLED->"Filled";case BOTH->"Both";},()->{s().style=BlockOverlaySettings.Style.values()[(s().style.ordinal()+1)%3];save();});
+        choice("Overlay style","Choisissez directement ce qui entoure le bloc",java.util.List.of("Contour","Remplissage","Les deux"),()->s().style.ordinal(),index->{s().style=BlockOverlaySettings.Style.values()[index];save();});
         toggle("Full cube","Off follows the block's actual selection shape",()->s().fullCube,()->{s().fullCube=!s().fullCube;save();});
         toggle("Only while mining","Show only while your mining input is held",()->s().onlyMining,()->{s().onlyMining=!s().onlyMining;save();});
-        action("Toggle shortcut","Assign a key in Kiru's keybind manager",()->"Keybinds",()->minecraft.gui.setScreen(new KeybindScreen()));
+        action("Toggle shortcut","Assign a key in Kiru's keybind manager",()->"Keybinds",()->minecraft.gui.setScreen(new KeybindScreen(this)));
         group("Border");
         action("Border colour","Open the visual colour picker",()->"#"+s().borderHex,()->minecraft.gui.setScreen(new ColourPickerScreen(this,s().borderHex,v->{s().borderHex=v;save();})));
         field("Border hex","Use #RRGGBB; used in Static colour mode",()->s().borderHex,v->hex(false,v));
@@ -26,7 +26,7 @@ public final class BlockOverlayScreen extends SettingsScreen {
         field("Fill hex","Use #RRGGBB; sets a separate fill colour",()->s().fillHex,v->hex(true,v));
         sliderDefault("Fill opacity",20);slider("Fill opacity","Tint strength on the block faces",()->s().fillOpacity*100,0,100,"%",v->{s().fillOpacity=v/100;save();});
         group("Animation");
-        action("Colour mode","Static / smooth Chroma / spatial Rainbow",()->s().colourMode.name(),()->{s().colourMode=BlockOverlaySettings.ColourMode.values()[(s().colourMode.ordinal()+1)%3];save();});
+        choice("Colour mode","Couleur fixe, changement uniforme ou dégradé animé",java.util.List.of("Fixe","Chroma","Arc-en-ciel"),()->s().colourMode.ordinal(),index->{s().colourMode=BlockOverlaySettings.ColourMode.values()[index];save();});
         sliderDefault("Rainbow cycle",6);slider("Rainbow cycle","Seconds for a full colour cycle",()->s().rainbowSeconds,1,30," s",v->{s().rainbowSeconds=v;save();});
         sliderDefault("Saturation",80);slider("Saturation","Lower values produce softer pastel colours",()->s().saturation*100,0,100,"%",v->{s().saturation=v/100;save();});
         sliderDefault("Brightness",100);slider("Brightness","Brightness of Chroma and Rainbow colours",()->s().brightness*100,0,100,"%",v->{s().brightness=v/100;save();});
@@ -51,6 +51,7 @@ public final class BlockOverlayScreen extends SettingsScreen {
         if(preset==4)next.colourMode=BlockOverlaySettings.ColourMode.RAINBOW;
         ModuleSettings.data.blockOverlay=next;save();message="Preset applied";
     }
+    @Override protected boolean hasNativePreview(){return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()==0||menu.height()<390)return;
         int x=menu.x()+20,y=menu.y()+218;UiTheme.menuTitle(g,font,"LIVE COLOUR",x,y,.7f,UiTheme.MUTED);double time=System.nanoTime()/1e9;
         int[][] top={{50,0},{91,22},{50,44},{9,22}},left={{9,22},{50,44},{50,90},{9,68}},right={{50,44},{91,22},{91,68},{50,90}};

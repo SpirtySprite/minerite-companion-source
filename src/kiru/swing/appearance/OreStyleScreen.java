@@ -35,7 +35,8 @@ public final class OreStyleScreen extends SettingsScreen {
   var style=currentGroup()==1?entry().icon:entry().block;String key=new com.google.gson.Gson().toJson(style);if(!key.equals(previewKey)){previewKey=key;java.awt.image.BufferedImage image=style.mode==OreStyle.Mode.SOLID||style.mode==OreStyle.Mode.BORDERED?OreTexturePixels.flat(style):style.mode==OreStyle.Mode.TINTED&&originalPixels()!=null?OreTexturePixels.tint(originalPixels(),style):originalPixels();previewImage="";if(image!=null)try(var bytes=new java.io.ByteArrayOutputStream()){javax.imageio.ImageIO.write(image,"png",bytes);previewImage=java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());}catch(Exception ignored){}}
   return kiru.swing.web.WebUi.object("type","ore","title",currentGroup()==1?"Aperçu de l’objet":"Aperçu du minerai","image",previewImage);
  }
- @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
+ @Override protected boolean hasNativePreview(){return true;}
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
   super.extractRenderState(g,mx,my,dt);if(kiru.swing.web.WebUi.active(this))return;if(menu.rail()==0||menu.height()<350)return;
   int x=menu.x()+20,y=menu.y()+194;
   UiTheme.menuTitle(g,font,currentGroup()==1?"ICON PREVIEW":"BLOCK PREVIEW",x,y,.7f,UiTheme.MUTED);

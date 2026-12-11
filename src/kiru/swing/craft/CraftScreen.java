@@ -10,6 +10,7 @@ public final class CraftScreen extends Screen {
     private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int x,y,w,h,rows,page;private String selected,quantity="1",message="Uses inventory plus last-seen storage";private EditBox amount;private StatsScreen.FlatButton pinButton;
     public CraftScreen(){super(kiru.swing.i18n.FrenchUI.component("Crafting calculator"));selected=CraftingTracker.profile().pinned.isEmpty()?"legendaire_ingot":CraftingTracker.profile().pinned;quantity=Long.toString(CraftingTracker.profile().target);}
     private Screen parent;
+    public CraftScreen(Screen parent){this();this.parent=parent;}
     public CraftScreen(String recipe,Screen parent){this();if(CraftRecipes.ITEMS.containsKey(recipe)&&!CraftRecipes.ITEMS.get(recipe).recipe().isEmpty()){selected=recipe;quantity="1";}this.parent=parent;}
     @Override protected void init(){w=Math.min(760,width-20);h=Math.min(460,height-20);x=(width-w)/2;y=(height-h)/2;rows=Math.max(1,(h-190)/27);
         var crafts=CraftRecipes.crafts();int cell=(w-28)/crafts.size();for(int i=0;i<crafts.size();i++){var item=crafts.get(i);addRenderableWidget(new RecipeButton(x+14+i*cell,y+48,cell-4,item));}
@@ -34,7 +35,7 @@ public final class CraftScreen extends Screen {
         var plan=plan();var list=plan.rows();page=Math.min(page,Math.max(0,(list.size()-1)/rows));
         int offset=listScroll.prepare(page,list.size(),1,27,rows*27-2);g.enableScissor(x+14,y+132,x+w-14,y+132+rows*27-2);
         for(int i=Math.max(0,offset/27);i<Math.min(list.size(),offset/27+rows+2);i++){
-            var r=list.get(i);int ry=y+132+i*27-offset;UiTheme.rounded(g,x+14,ry,w-28,25,0xFF222222);int indent=Math.min(18,r.depth()*3);g.item(CraftingTracker.icon(r.id()),x+20+indent,ry+4);
+            var r=list.get(i);int ry=y+132+i*27-offset;UiTheme.rounded(g,x+14,ry,w-28,25,kiru.swing.ui.ClientSkin.PANEL);int indent=Math.min(18,r.depth()*3);g.item(CraftingTracker.icon(r.id()),x+20+indent,ry+4);
             String count=r.owned()+" / "+r.required();var title=CraftingTracker.title(r.id());float scale=TitleFit.scale(font.width(title),w-92-indent-font.width(count));g.pose().pushMatrix();g.pose().translate(x+42+indent,ry+4);g.pose().scale(scale,scale);kiru.swing.i18n.FrenchUI.menu(g,font,title,0,0,UiTheme.TEXT,false);g.pose().popMatrix();kiru.swing.i18n.FrenchUI.menu(g,font,count,x+w-24-font.width(count),ry+4,r.missing()==0?UiTheme.ACCENT:UiTheme.MUTED,false);
             UiTheme.menuTitle(g,font,r.depth()==0?"Target output":r.missing()==0?"Owned":r.raw()?"Still needed: "+r.missing():"To craft: "+r.missing(),x+42+indent,ry+16,.65f,UiTheme.MUTED);
             if(mx>=x+14&&mx<x+w-14&&my>=ry&&my<ry+25&&my>=y+132&&my<y+132+rows*27-2)g.setTooltipForNextFrame(title.copy().append(" / Inventaire : "+CraftingTracker.inventory.getOrDefault(r.id(),0L)+" / Stockages : "+CraftingTracker.stored.getOrDefault(r.id(),0L)+" / Ajout manuel : "+CraftingTracker.profile().extra.getOrDefault(r.id(),0L)),mx,my);

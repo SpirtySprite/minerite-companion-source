@@ -1,106 +1,343 @@
 {
   "schema": 1,
   "releases": [
-{
-  "version": "1.46.1-major-beta.5",
-  "github": false,
-  "date": "2026-10-23",
-  "channel": "beta",
-  "title": "Les ateliers prennent forme",
-  "summary": "Nouveau studio de pioches, outils unifiés et HUD revisité.",
-  "sections": [
     {
-      "title": "Ateliers et menus",
-      "items": [
-        "Studio de pioches repensé : vrai personnage Minecraft, rotation directe à la souris, zoom, aperçu agrandi, recherche, catégories et galerie de modèles.",
-        "Sessions, historique, taux de découverte, stockages, raccourcis, choix des icônes et atelier des minerais utilisent l’interface haute résolution.",
-        "Éditeurs du HUD et des boutons d’inventaire avec outils latéraux, contrôles lisibles et manipulation directe. La touche H masque les outils du HUD.",
-        "Nouvelle présentation de la roue de commandes ; les commandes et les règles de désactivation sont conservées."
+      "version": "1.46.1-major-beta.16",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Vector — nouvelle interface et nouveau HUD",
+      "summary": "Un catalogue centré et coloré, des icônes distinctes et des réglages beaucoup plus directs.",
+      "sections": [
+        {
+          "title": "Interface et HUD",
+          "items": [
+            "Nouvelle palette Vector, identité visuelle propre à chaque module et HUD entièrement restylé.",
+            "Catalogue centré horizontalement et verticalement, adapté aux résolutions et échelles GUI.",
+            "Vue Essentiel par module, recherche dans tous les réglages, valeurs exactes et boutons − / +.",
+            "Sélecteur de module avec recherche et choix directs pour les paramètres à plusieurs valeurs.",
+            "Toutes les fonctions, anciennes palettes, dispositions et positions du HUD restent accessibles."
+          ]
+        },
+        {
+          "title": "Minage",
+          "items": [
+            "Mode adaptatif : détection prudente de la pioche, adaptation de l’allure et recherche de passages.",
+            "Commandes manuelles conservées ; les modules de minage restent indépendants."
+          ]
+        }
       ]
     },
     {
-      "title": "Détails visuels",
-      "items": [
-        "Accents propres aux panneaux du HUD, pictogrammes de section, typographie affinée, valeurs plus lisibles et barres harmonisées.",
-        "Surfaces, états de sélection, navigation des réglages et mise en page des collections harmonisés.",
-        "Objets et modèles restent rendus par Minecraft ; les glyphes du serveur sont conservés dans les listes."
+      "version": "1.46.1-major-beta.15",
+      "github": false,
+      "date": "2026-11-05",
+      "channel": "beta",
+      "title": "Vesper Nebula",
+      "summary": "Un couteau papillon animé dans l’atelier de pioches.",
+      "sections": [
+        {
+          "title": "Atelier",
+          "items": [
+            "Nouveau modèle Vesper Nebula avec lame et incrustations galactiques.",
+            "Ouverture à la prise en main, inspection, rotations, lancer et repli des poignées.",
+            "Rendu en première et troisième personne, aperçu du joueur et icône d’inventaire.",
+            "Touche d’inspection configurable dans les contrôles Minecraft. Le modèle reste une apparence locale de votre pioche."
+          ]
+        }
       ]
     },
     {
-      "title": "Correctifs",
-      "items": [
-        "Conversion des touches, boutons de souris et modificateurs propres à Minecraft 26.3 pour les interfaces web.",
-        "Actualisation complète des zones transparentes lors du changement de page ou du masquage des outils.",
-        "Placement automatique du HUD mis en cache ; les petits espaces entre panneaux peuvent être utilisés avant d’accepter un chevauchement.",
-        "Le personnage de l’atelier ne conserve plus la teinte rouge des dégâts subis dans le monde.",
-        "L’atelier des minerais peut être ouvert depuis le menu principal sans créer d’objets avant le chargement du monde."
-      ]
-    }
-  ]
-},
-{
-  "version": "1.46.1-major-beta.4",
-  "github": false,
-  "date": "2026-10-22",
-  "channel": "beta",
-  "title": "Une interface à votre taille",
-  "summary": "Échelles indépendantes, aperçus intégrés et panneaux HUD stabilisés.",
-  "sections": [
-    {
-      "title": "Taille et disposition",
-      "items": [
-        "Taille des menus et taille globale du HUD réglables séparément dans Confort visuel.",
-        "Trois adaptations : automatique selon la résolution, pixels fixes ou échelle Minecraft. Les tailles individuelles du HUD sont conservées.",
-        "Huit aperçus de disposition distincts et mise en page correspondante dans le hub, avec un inspecteur de module dédié."
+      "version": "1.46.1-major-beta.14",
+      "github": false,
+      "date": "2026-11-03",
+      "channel": "beta",
+      "title": "Blocs par seconde",
+      "summary": "Un nouveau panneau BPS avec une moyenne glissante sur 30 secondes et le nombre de blocs observés.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "Compteur indépendant du suivi de session et du minage automatique.",
+            "Comptage des blocs confirmés par le serveur, y compris les blocs de zone et la confirmation des blocs prédits par Minecraft.",
+            "Moyenne sur les 30 dernières secondes, pauses comprises, avec retour progressif à zéro.",
+            "Position, taille, fond et transparence réglables dans l’éditeur du HUD.",
+            "L’indicateur ≈ signale que l’attribution reste estimée sans compteur personnel fourni par le serveur."
+          ]
+        }
       ]
     },
     {
-      "title": "Correctifs visuels",
-      "items": [
-        "Les aperçus du bloc ciblé, du réticule, des raretés et des minerais disposent de leur propre espace dans les réglages.",
-        "La mesure du HUD ne déclenche plus une seconde animation de taille pendant le placement.",
-        "Largeur stable des coordonnées, des FPS et des objectifs pendant les changements de valeur ; mise à jour des textes sans remplacer les panneaux.",
-        "Les outils de redimensionnement du HUD prennent en compte sa nouvelle échelle globale."
-      ]
-    }
-  ]
-},
-{
-  "version": "1.46.1-major-beta.3",
-  "github": false,
-  "date": "2026-10-22",
-  "channel": "beta",
-  "title": "Un HUD plus net, des réglages plus simples",
-  "summary": "Nouveau rendu du HUD, navigation sans rechargement et correction de l’atelier de pioches.",
-  "sections": [
-    {
-      "title": "HUD haute résolution",
-      "items": [
-        "Panneaux compacts pour les sessions de minage, objectifs, compteurs du serveur, coordonnées, FPS, inventaire et fabrication.",
-        "Textes lissés, surfaces discrètes, barres affinées et conservation des objets et glyphes du serveur.",
-        "Positions, échelle, opacité et styles existants conservés. Option HUD haute résolution dans Confort visuel.",
-        "Atlas mis en cache, transfert des seules zones modifiées et placement automatique qui évite les panneaux déjà présents."
+      "version": "1.46.1-major-beta.13",
+      "github": false,
+      "date": "2026-11-02",
+      "channel": "beta",
+      "title": "Les ailes Auréole",
+      "summary": "Des ailes ivoire et or, ornées de médaillons nacrés et de pendants animés.",
+      "sections": [
+        {
+          "title": "Compagnons et ailes",
+          "items": [
+            "Nouveau modèle Auréole avec plumes sculptées, volutes dorées et médaillons.",
+            "Ouverture progressive, repli vers le dos et mouvement des pendants.",
+            "Choix entre Auréole et Nocturne dans les réglages. Braise et Cosmetica restent disponibles."
+          ]
+        }
       ]
     },
     {
-      "title": "Navigation et configuration",
-      "items": [
-        "Les contrôles restent montés après un clic ; les changements de valeur ne relancent plus l’ouverture de la page.",
-        "Recherche dans toutes les sections des réglages et rubriques repliables, avec les premières options directement accessibles.",
-        "Saisie exacte pour les curseurs de précision et conservation de la recherche pendant les modifications.",
-        "Suppression du délai de 60 Hz imposé par défaut aux animations et au défilement du moteur d’interface."
+      "version": "1.46.1-major-beta.12",
+      "github": false,
+      "date": "2026-11-02",
+      "channel": "beta",
+      "title": "Compagnons et ailes",
+      "summary": "Braise et Nocturne rejoignent votre joueur dans un vestiaire local, en complément de Cosmetica.",
+      "sections": [
+        {
+          "title": "Cosmétiques locaux",
+          "items": [
+            "Braise, un dragon d’épaule animé : repos, regard curieux et étirement.",
+            "Nocturne, des ailes animées avec positions repliée, déployée et automatique en vol plané.",
+            "Équipement indépendant, taille réglable et aperçu avant/dos sur votre personnage.",
+            "Cosmetica conserve son catalogue et ses contrôles. Les créations Companion sont visibles uniquement sur votre client."
+          ]
+        }
       ]
     },
     {
-      "title": "Correctifs",
-      "items": [
-        "L’atelier de pioches peut être ouvert depuis le menu principal sans créer d’objet avant le chargement des composants Minecraft.",
-        "Un seul moteur partagé entre les vues du HUD et des menus, avec fermeture correcte des ressources natives.",
-        "Mesure du contenu pour éviter de couper les panneaux du HUD."
+      "version": "1.46.1-major-beta.11",
+      "github": false,
+      "date": "2026-10-24",
+      "channel": "beta",
+      "title": "Modèles de pioches supplémentaires",
+      "summary": "Les skins Serpent, Marteau de l’end, Masse du warden et Néant rejoignent l’atelier.",
+      "sections": [
+        {
+          "title": "Atelier de pioches",
+          "items": [
+            "Ajout des quatre modèles du pack Minerite avec leurs textures et animations de texture.",
+            "Découverte des modèles d’outils supplémentaires du pack chargé, sans doublons de modèle.",
+            "Recherche insensible aux accents, incluant les identifiants des modèles."
+          ]
+        }
       ]
-    }
-  ]
-},
+    },
+    {
+      "version": "1.46.1-major-beta.10",
+      "github": false,
+      "date": "2026-10-24",
+      "channel": "beta",
+      "title": "Minage en arrière-plan et verrouillage de la caméra",
+      "summary": "Le minage automatique continue dans les interfaces. Un module indépendant permet de verrouiller la direction de la caméra.",
+      "sections": [
+        {
+          "title": "Minage automatique",
+          "items": [
+            "Maintien du minage et du déplacement dans les menus, inventaires et écrans de pause.",
+            "Bouton d’arrêt accessible depuis les réglages du module."
+          ]
+        },
+        {
+          "title": "Caméra",
+          "items": [
+            "Verrouillage horizontal et vertical indépendants, raccourci V et direction de référence configurable."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.9",
+      "github": false,
+      "date": "2026-10-23",
+      "channel": "beta",
+      "title": "Interfaces plus réactives et état du joueur repensé",
+      "summary": "Actions traitées au rendu, transfert des pixels accéléré et indicateurs du joueur configurables.",
+      "sections": [
+        {
+          "title": "Réactivité",
+          "items": [
+            "Les actions des interfaces web sont traitées à chaque image, sans attendre uniquement le tick du jeu.",
+            "Les interrupteurs du hub et les valeurs des réglages sont mis à jour sans reconstruire la page.",
+            "Transfert des surfaces en alpha prémultiplié avec le pipeline natif de Minecraft ; la conversion coûteuse des couleurs est évitée.",
+            "Filtrage linéaire des textures web pour les tailles fractionnaires, collecte des zones natives regroupée et suppression des transitions superposées."
+          ]
+        },
+        {
+          "title": "État du joueur",
+          "items": [
+            "Santé, faim, armure, XP, air et monture possèdent chacun un interrupteur.",
+            "L’option Masquer tous les indicateurs masque aussi les barres de Minecraft, tout en gardant le module actif.",
+            "Le panneau utilise le HUD haute résolution, se déplace dans son éditeur et conserve les icônes natives.",
+            "Les jauges continuent leur animation entre les mises à jour des données et respectent la désactivation des animations."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.8",
+      "github": false,
+      "date": "2026-10-23",
+      "channel": "beta",
+      "title": "Sélection du texte corrigée",
+      "summary": "Les titres et libellés ne sont plus sélectionnables à la souris.",
+      "sections": [
+        {
+          "title": "Interface",
+          "items": [
+            "La sélection de texte est désactivée dans les menus et le HUD.",
+            "Les champs de recherche, de texte et les valeurs numériques restent sélectionnables pour la saisie et le copier-coller."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.7",
+      "github": false,
+      "date": "2026-10-23",
+      "channel": "beta",
+      "title": "Des outils mieux organisés",
+      "summary": "Hub regroupé par usage, réglages ciblés et HUD compact.",
+      "sections": [
+        {
+          "title": "Organisation",
+          "items": [
+            "Les modules sont regroupés par usage dans la vue d’ensemble, avec des cartes plus compactes et une séparation claire entre activation, réglages et style.",
+            "Les réglages affichent la section sélectionnée ; la recherche parcourt toujours toutes les sections.",
+            "La taille des fenêtres de réglages tient compte du nombre d’options. Les titres, actions et espaces ont été simplifiés."
+          ]
+        },
+        {
+          "title": "HUD",
+          "items": [
+            "Les panneaux s’ajustent à leur contenu réel, en réduction comme en agrandissement.",
+            "Placement automatique accessible dans l’éditeur, avec annulation immédiate ; le choix des panneaux devient une liste lisible.",
+            "Compteurs sur une ligne, titres plus discrets, gains et rendement regroupés et objectifs resserrés.",
+            "Cadres, contrastes et densité harmonisés tout en conservant les styles individuels, les icônes et les glyphes du serveur."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.6",
+      "github": false,
+      "date": "2026-10-23",
+      "channel": "beta",
+      "title": "Des réglages plus soignés",
+      "summary": "Recherche fiable, curseurs affinés et navigation plus cohérente dans les réglages.",
+      "sections": [
+        {
+          "title": "Réglages et navigation",
+          "items": [
+            "La recherche masque réellement les lignes sans résultat et rétablit les groupes ouverts ou fermés quand elle est effacée.",
+            "Changer de module ne réutilise plus la recherche, le texte saisi ou le défilement du précédent.",
+            "Les contrôles indisponibles sont visuellement atténués et ne peuvent plus être modifiés.",
+            "Les curseurs affichent un repère de leur valeur par défaut ; les valeurs exactes et le focus clavier restent synchronisés.",
+            "Les interactions en cours se terminent correctement quand la fenêtre perd le focus.",
+            "Espacement, titres longs, petits écrans et contours de focus affinés."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.5",
+      "github": false,
+      "date": "2026-10-23",
+      "channel": "beta",
+      "title": "Les ateliers prennent forme",
+      "summary": "Nouveau studio de pioches, outils unifiés et HUD revisité.",
+      "sections": [
+        {
+          "title": "Ateliers et menus",
+          "items": [
+            "Studio de pioches repensé : vrai personnage Minecraft, rotation directe à la souris, zoom, aperçu agrandi, recherche, catégories et galerie de modèles.",
+            "Sessions, historique, taux de découverte, stockages, raccourcis, choix des icônes et atelier des minerais utilisent l’interface haute résolution.",
+            "Éditeurs du HUD et des boutons d’inventaire avec outils latéraux, contrôles lisibles et manipulation directe. La touche H masque les outils du HUD.",
+            "Nouvelle présentation de la roue de commandes ; les commandes et les règles de désactivation sont conservées."
+          ]
+        },
+        {
+          "title": "Détails visuels",
+          "items": [
+            "Accents propres aux panneaux du HUD, pictogrammes de section, typographie affinée, valeurs plus lisibles et barres harmonisées.",
+            "Surfaces, états de sélection, navigation des réglages et mise en page des collections harmonisés.",
+            "Objets et modèles restent rendus par Minecraft ; les glyphes du serveur sont conservés dans les listes."
+          ]
+        },
+        {
+          "title": "Correctifs",
+          "items": [
+            "Conversion des touches, boutons de souris et modificateurs propres à Minecraft 26.3 pour les interfaces web.",
+            "Actualisation complète des zones transparentes lors du changement de page ou du masquage des outils.",
+            "Placement automatique du HUD mis en cache ; les petits espaces entre panneaux peuvent être utilisés avant d’accepter un chevauchement.",
+            "Le personnage de l’atelier ne conserve plus la teinte rouge des dégâts subis dans le monde.",
+            "L’atelier des minerais peut être ouvert depuis le menu principal sans créer d’objets avant le chargement du monde."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.4",
+      "github": false,
+      "date": "2026-10-22",
+      "channel": "beta",
+      "title": "Une interface à votre taille",
+      "summary": "Échelles indépendantes, aperçus intégrés et panneaux HUD stabilisés.",
+      "sections": [
+        {
+          "title": "Taille et disposition",
+          "items": [
+            "Taille des menus et taille globale du HUD réglables séparément dans Confort visuel.",
+            "Trois adaptations : automatique selon la résolution, pixels fixes ou échelle Minecraft. Les tailles individuelles du HUD sont conservées.",
+            "Huit aperçus de disposition distincts et mise en page correspondante dans le hub, avec un inspecteur de module dédié."
+          ]
+        },
+        {
+          "title": "Correctifs visuels",
+          "items": [
+            "Les aperçus du bloc ciblé, du réticule, des raretés et des minerais disposent de leur propre espace dans les réglages.",
+            "La mesure du HUD ne déclenche plus une seconde animation de taille pendant le placement.",
+            "Largeur stable des coordonnées, des FPS et des objectifs pendant les changements de valeur ; mise à jour des textes sans remplacer les panneaux.",
+            "Les outils de redimensionnement du HUD prennent en compte sa nouvelle échelle globale."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.3",
+      "github": false,
+      "date": "2026-10-22",
+      "channel": "beta",
+      "title": "Un HUD plus net, des réglages plus simples",
+      "summary": "Nouveau rendu du HUD, navigation sans rechargement et correction de l’atelier de pioches.",
+      "sections": [
+        {
+          "title": "HUD haute résolution",
+          "items": [
+            "Panneaux compacts pour les sessions de minage, objectifs, compteurs du serveur, coordonnées, FPS, inventaire et fabrication.",
+            "Textes lissés, surfaces discrètes, barres affinées et conservation des objets et glyphes du serveur.",
+            "Positions, échelle, opacité et styles existants conservés. Option HUD haute résolution dans Confort visuel.",
+            "Atlas mis en cache, transfert des seules zones modifiées et placement automatique qui évite les panneaux déjà présents."
+          ]
+        },
+        {
+          "title": "Navigation et configuration",
+          "items": [
+            "Les contrôles restent montés après un clic ; les changements de valeur ne relancent plus l’ouverture de la page.",
+            "Recherche dans toutes les sections des réglages et rubriques repliables, avec les premières options directement accessibles.",
+            "Saisie exacte pour les curseurs de précision et conservation de la recherche pendant les modifications.",
+            "Suppression du délai de 60 Hz imposé par défaut aux animations et au défilement du moteur d’interface."
+          ]
+        },
+        {
+          "title": "Correctifs",
+          "items": [
+            "L’atelier de pioches peut être ouvert depuis le menu principal sans créer d’objet avant le chargement des composants Minecraft.",
+            "Un seul moteur partagé entre les vues du HUD et des menus, avec fermeture correcte des ressources natives.",
+            "Mesure du contenu pour éviter de couper les panneaux du HUD."
+          ]
+        }
+      ]
+    },
     {
       "version": "1.46.1-major-beta.2",
       "github": false,

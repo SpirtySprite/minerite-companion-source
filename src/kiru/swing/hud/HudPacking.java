@@ -1,6 +1,39 @@
 package kiru.swing.hud;
 import java.util.*;
 public final class HudPacking {
+    public record Request(PanelLayout.Bounds bounds, boolean positioned, boolean status) {}
+
+    /** Requests are ordered with manually placed panels first, followed by status and large panels. */
+    public static List<PanelLayout.Bounds> arrange(List<Request> requests, int width, int height) {
+        List<PanelLayout.Bounds> original = List.of();
+        for (int percent = 100; percent >= 40; percent -= 10) {
+            var placed = new ArrayList<PanelLayout.Bounds>(requests.size());
+            boolean fits = true;
+            for (var request : requests) {
+                var box = request.bounds();
+                if (!request.positioned()) {
+                    if (percent < 100 && !request.status()) box = shrink(box, width, height, percent / 100f);
+                    int bottom = request.status() ? Math.min(height, box.y() + box.height() + 4) : height;
+                    box = avoid(box, placed, width, bottom);
+                    for (var other : placed) if (overlaps(box, other, 0)) { fits = false; break; }
+                }
+                placed.add(box);
+            }
+            if (fits) return List.copyOf(placed);
+            if (percent == 100) original = List.copyOf(placed);
+        }
+        // Manual panels can cover the entire screen. Keep the requested sizes in that case.
+        return original;
+    }
+
+    private static PanelLayout.Bounds shrink(PanelLayout.Bounds box, int width, int height, float factor) {
+        int w = Math.max(1, (int) Math.ceil(box.width() * factor));
+        int h = Math.max(1, (int) Math.ceil(box.height() * factor));
+        int x = Math.round(box.x() * ((width - w) / (float) Math.max(1, width - box.width())));
+        int y = Math.round(box.y() * ((height - h) / (float) Math.max(1, height - box.height())));
+        return new PanelLayout.Bounds(x, y, w, h, box.scale() * factor);
+    }
+
     public static PanelLayout.Bounds avoid(PanelLayout.Bounds target,List<PanelLayout.Bounds> occupied,int width,int height){
         if(occupied.stream().noneMatch(b->overlaps(target,b,3)))return target;
         for(int gap:new int[]{6,3,0}){

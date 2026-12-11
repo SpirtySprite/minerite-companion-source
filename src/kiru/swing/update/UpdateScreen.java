@@ -1,43 +1,116 @@
 package kiru.swing.update;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import kiru.swing.addons.NativeAddonManager;
 import kiru.swing.hud.UiTheme;
 import kiru.swing.stats.StatsScreen.FlatButton;
+import kiru.swing.ui.ClientBrand;
+import kiru.swing.ui.ClientSkin;
+import kiru.swing.web.WebUi;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class UpdateScreen extends Screen {
-    private final Screen parent;private FlatButton accept,back;private int x,y,w;
-    public UpdateScreen(Screen parent){super(Component.literal("Mise à jour du Companion"));this.parent=parent;}
-    @Override protected void init(){
-        w=Math.min(420,width-24);x=(width-w)/2;y=(height-202)/2;
-        accept=addRenderableWidget(new FlatButton(x+16,y+168,(w-38)/2,"Mettre à jour",AutoUpdater::accept));
-        back=addRenderableWidget(new FlatButton(x+22+(w-38)/2,y+168,(w-38)/2,"Plus tard",this::onClose));
-        addRenderableWidget(new FlatButton(x+w-122,y+74,106,"Notes de version",()->minecraft.gui.setScreen(new PatchNotesScreen(this))));
-        kiru.swing.web.WebUi.attach(this,this::webModel,(id,value)->{switch(id){case "accept"->{if(AutoUpdater.state()==AutoUpdater.State.AVAILABLE&&!kiru.swing.addons.NativeAddonManager.busyOrPending())AutoUpdater.accept();}case "notes"->minecraft.gui.setScreen(new PatchNotesScreen(this));case "back"->onClose();default->{}}});
+    private final Screen parent;
+    private FlatButton action, back;
+    private int x, y, w, h;
+
+    public UpdateScreen(Screen parent) {
+        super(Component.literal("Mise à jour de " + ClientBrand.name()));
+        this.parent = parent;
     }
-    private com.google.gson.JsonObject webModel(){
-        var state=AutoUpdater.state();String caption=switch(state){case AVAILABLE->"Une mise à jour est disponible";case DOWNLOADING->"Téléchargement en cours…";case READY->"Prête à être installée";case CURRENT->"Votre version est à jour";case FAILED->"Vérification indisponible";case DEVELOPMENT->"Version de développement";default->"Recherche de mises à jour…";};var release=AutoUpdater.candidate();var model=kiru.swing.web.WebUi.page("settings","Mise à jour",caption);model.addProperty("section","Minerite Companion");var rows=new com.google.gson.JsonArray();rows.add(kiru.swing.web.WebUi.object("id","version","type","info","label","Version","help","Votre configuration est conservée.","value",release==null?AutoUpdater.current():release.version()));rows.add(kiru.swing.web.WebUi.object("id","state","type","info","label",caption,"help",state==AutoUpdater.State.READY?"L’installation se fera à la fermeture du jeu.":state==AutoUpdater.State.FAILED?"Réessayez plus tard. Votre installation actuelle reste disponible.":state==AutoUpdater.State.DOWNLOADING?"Vous pouvez continuer à jouer.":"La mise à jour s’installera à la fermeture du jeu.","value",state==AutoUpdater.State.DOWNLOADING?Math.round(AutoUpdater.progress()*100)+" %":""));model.add("rows",rows);var footer=new com.google.gson.JsonArray();if(state==AutoUpdater.State.AVAILABLE)footer.add(kiru.swing.web.WebUi.object("id","accept","label","Mettre à jour","disabled",kiru.swing.addons.NativeAddonManager.busyOrPending()));footer.add(kiru.swing.web.WebUi.object("id","notes","label","Notes de version"));footer.add(kiru.swing.web.WebUi.object("id","back","label",state==AutoUpdater.State.AVAILABLE?"Plus tard":"Retour"));model.add("footer",footer);return model;
+    @Override protected void init() {
+        w = Math.min(420, width - ClientSkin.PAD * 2);
+        h = Math.min(196, height - ClientSkin.PAD * 2);
+        x = (width - w) / 2;
+        y = (height - h) / 2;
+        int buttonWidth = (w - ClientSkin.PAD * 2 - ClientSkin.GAP) / 2;
+        int bottom = y + h - 32;
+        action = addRenderableWidget(new FlatButton(x + ClientSkin.PAD, bottom, buttonWidth, "Mettre à jour", this::act));
+        back = addRenderableWidget(new FlatButton(x + w - ClientSkin.PAD - buttonWidth, bottom, buttonWidth, "Retour", this::onClose));
+        addRenderableWidget(new FlatButton(x + ClientSkin.PAD, bottom - 27, buttonWidth, "Notes de version", this::notes));
+        syncControls();
+        WebUi.attach(this, this::webModel, (id, value) -> {
+            switch(id) {
+                case "accept", "retry" -> act();
+                case "notes" -> notes();
+                case "back" -> onClose();
+            }
+        });
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-        var state=AutoUpdater.state();accept.visible=state==AutoUpdater.State.AVAILABLE;accept.active=!kiru.swing.addons.NativeAddonManager.busyOrPending();back.setMessage(Component.literal(state==AutoUpdater.State.AVAILABLE?"Plus tard":"Retour"));
-        UiTheme.screen(g,x,y,w,202);UiTheme.label(g,"Minerite Companion",x+16,y+18,w-32,1.25f,UiTheme.TEXT,true);
-        var release=AutoUpdater.candidate();String version=release==null?AutoUpdater.current():release.version();
-        String title=switch(state){case AVAILABLE->"Une mise à jour est disponible";case DOWNLOADING->"Téléchargement en cours…";case READY->"Prête à être installée";case CURRENT->"Votre version est à jour";case FAILED->"Vérification indisponible";case DEVELOPMENT->"Version de développement";default->"Recherche de mises à jour…";};
-        UiTheme.label(g,title,x+16,y+53,w-32,1.05f,UiTheme.TEXT,true);
-        UiTheme.label(g,"Version "+version,x+16,y+76,w-154,.9f,UiTheme.MUTED,false);
-        String[] lines=switch(state){
-            case AVAILABLE->kiru.swing.addons.NativeAddonManager.busyOrPending()?new String[]{"Une installation d’extension est déjà préparée.","Terminez-la ou annulez-la dans Extensions avant","de mettre à jour le Companion."}:new String[]{"Voulez-vous télécharger cette mise à jour ?","Elle sera installée automatiquement à la fermeture","du jeu et utilisée au prochain lancement."};
-            case DOWNLOADING->new String[]{"Vous pouvez continuer à jouer.","Le téléchargement se poursuit en arrière-plan.",Math.round(AutoUpdater.progress()*100)+" %"};
-            case READY->new String[]{"Continuez à jouer normalement.","La mise à jour s’installera à la fermeture du jeu.","Votre configuration sera conservée."};
-            case FAILED->new String[]{"Le service ne répond pas ou le fichier n’est pas valide.","Votre installation actuelle reste disponible."};
-            case DEVELOPMENT->new String[]{"Les installations de développement restent inchangées."};
-            case CURRENT->new String[]{"Aucune version compatible plus récente n’a été trouvée."};
-            default->new String[]{"Cette vérification ne bloque pas le lancement du jeu."};
+    private void notes() { minecraft.gui.setScreen(new PatchNotesScreen(this)); }
+    private void act() {
+        switch(AutoUpdater.state()) {
+            case FAILED, IDLE -> AutoUpdater.check();
+            case AVAILABLE -> { if (!NativeAddonManager.busyOrPending()) AutoUpdater.accept(); }
+        }
+    }
+    private boolean retry() { return AutoUpdater.state() == AutoUpdater.State.FAILED || AutoUpdater.state() == AutoUpdater.State.IDLE; }
+    private boolean available() { return AutoUpdater.state() == AutoUpdater.State.AVAILABLE; }
+    private String status() {
+        return switch (AutoUpdater.state()) {
+            case AVAILABLE -> "Une mise à jour est disponible";
+            case DOWNLOADING -> "Téléchargement en cours";
+            case READY -> "Mise à jour prête";
+            case CURRENT -> "Votre version est à jour";
+            case FAILED -> "La vérification a échoué";
+            case DEVELOPMENT -> "Version de développement";
+            case CHECKING -> "Recherche de mises à jour…";
+            case IDLE -> "Vérifier la version installée";
         };
-        for(int i=0;i<lines.length;i++)UiTheme.label(g,lines[i],x+16,y+103+i*16,w-32,.85f,UiTheme.MUTED,false);
-        super.extractRenderState(g,mx,my,dt);
     }
-    @Override public void onClose(){AutoUpdater.later();minecraft.gui.setScreen(parent);}
-    @Override public boolean isPauseScreen(){return false;}
+    private String detail() {
+        return switch(AutoUpdater.state()) {
+            case AVAILABLE -> NativeAddonManager.busyOrPending() ? "Terminez l’installation en cours dans Extensions." : "La version téléchargée sera installée à la fermeture du jeu.";
+            case DOWNLOADING -> Math.round(AutoUpdater.progress() * 100) + " % · Vous pouvez continuer à jouer.";
+            case READY -> "La nouvelle version sera installée à la fermeture du jeu.";
+            case CURRENT -> "Vous utilisez la dernière version de ce canal.";
+            case FAILED -> "Réessayez lorsque le service sera disponible.";
+            case DEVELOPMENT -> "Les mises à jour automatiques concernent les versions installées.";
+            case IDLE, CHECKING -> "Recherche d’une version compatible avec votre installation.";
+        };
+    }
+    private String version() {
+        var candidate = AutoUpdater.candidate();
+        return candidate == null ? AutoUpdater.current() : AutoUpdater.current() + " → " + candidate.version();
+    }
+    private void syncControls() {
+        action.visible = available() || retry();
+        action.active = retry() || (available() && !NativeAddonManager.busyOrPending());
+        action.setMessage(Component.literal(retry() ? "Vérifier" : "Mettre à jour"));
+        back.setMessage(Component.literal(available() ? "Plus tard" : "Retour"));
+    }
+    @Override public void tick() { syncControls(); }
+    private JsonObject webModel() {
+        var model = WebUi.page("settings", getTitle().getString(), status());
+        model.addProperty("section", ClientBrand.name());
+        var rows = new JsonArray();
+        rows.add(WebUi.object("id","version","type","info","label","Version","value",version()));
+        rows.add(WebUi.object("id","state","type","info","label",status(),"help",detail(),"value",""));
+        model.add("rows",rows);
+        var footer = new JsonArray();
+        if (available() || retry()) footer.add(WebUi.object("id",retry() ? "retry" : "accept","label",retry() ? "Vérifier" : "Mettre à jour","disabled",available() && NativeAddonManager.busyOrPending()));
+        footer.add(WebUi.object("id","notes","label","Notes de version"));
+        footer.add(WebUi.object("id","back","label",available() ? "Plus tard" : "Retour"));
+        model.add("footer",footer);
+        return model;
+    }
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        UiTheme.screen(g,x,y,w,h);
+        int left = x + ClientSkin.PAD, content = w - ClientSkin.PAD * 2;
+        UiTheme.label(g,getTitle().getString(),left,y+12,content,1.15f,UiTheme.TEXT,true);
+        UiTheme.rule(g,left,y+34,content);
+        UiTheme.label(g,status(),left,y+45,content,.95f,UiTheme.TEXT,true);
+        UiTheme.label(g,"Version " + version(),left,y+65,content,.78f,UiTheme.ACCENT,false);
+        UiTheme.label(g,detail(),left,y+83,content,.8f,UiTheme.MUTED,false);
+        if (AutoUpdater.state() == AutoUpdater.State.DOWNLOADING) {
+            UiTheme.rounded(g,left,y+101,content,3,ClientSkin.RAISED);
+            UiTheme.rounded(g,left,y+101,(int)(content * AutoUpdater.progress()),3,UiTheme.ACCENT);
+        }
+        super.extractRenderState(g,mx,my,delta);
+    }
+    @Override public void onClose() { AutoUpdater.later(); minecraft.gui.setScreen(parent); }
+    @Override public boolean isPauseScreen() { return false; }
 }

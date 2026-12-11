@@ -1,5 +1,7 @@
 package kiru.swing.appearance;
 
+import kiru.swing.ui.ClientBrand;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.List;
@@ -20,7 +22,7 @@ public final class OreAppearancePack extends GeneratedPackBase {
     public static final String ID = "kiru/ore-appearance";
     private final Map<Identifier, byte[]> resources;
     public OreAppearancePack(Map<String, byte[]> resources) {
-        this(ID, "Kiru ore appearance", resources);
+        this(ID, "Apparence des minerais · " + ClientBrand.name(), resources);
     }
     public OreAppearancePack(String id, String title, Map<String, byte[]> resources) {
         super(new PackLocationInfo(id, kiru.swing.i18n.FrenchUI.component(title), PackSource.BUILT_IN, Optional.empty()));

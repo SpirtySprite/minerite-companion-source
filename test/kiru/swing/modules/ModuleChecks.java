@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 
 public final class ModuleChecks {
     public static void main(String[] args) {
-        require(ModuleCatalog.ORDER.size()==26 && ModuleCatalog.ORDER.stream().distinct().count()==26,"Module navigation lost or duplicated an entry");
+        require(ModuleCatalog.ORDER.size()==32 && ModuleCatalog.ORDER.stream().distinct().count()==32,"Module navigation lost or duplicated an entry");
         require(ModuleCatalog.matches("eclat pioche","Atelier de pioches","Éclat, taille et animation"),"French search must ignore accents and match multiple terms");
         require(!ModuleCatalog.matches("pioche solde","Atelier de pioches","Modèles et animations"),"Search accepted an unrelated module");
         for(String id:ModuleCatalog.ORDER)require(java.util.Arrays.asList(ModuleCatalog.CATEGORIES).contains(ModuleCatalog.category(id)),"Module has no public category: "+id);
@@ -44,6 +44,10 @@ public final class ModuleChecks {
         require(!auto.active && !auto.sprint, "Blocked input did not stop automation");
         auto.start(false); auto.stop(); auto.tick(true, true);
         require(!auto.active && !auto.sprint, "Stopped session restarted from Shift");
+        auto.start(false);auto.synchronizeShift(true);auto.tick(true,true);
+        require(!auto.sprint,"Shift held in a menu toggled sprint after closing");
+        require(!new CameraLockSettings().enabled,"Camera lock unexpectedly enabled by default");
+        var lock=new CameraLockSettings();lock.target=null;lock.sanitize();require(lock.target!=null,"Camera lock target migration failed");
         var oldPreferences = new Gson().fromJson("{}", ModuleSettings.Data.class);
         require(oldPreferences.autoMiningEnabled && oldPreferences.viewAnglesEnabled, "New switches disabled existing shortcuts during migration");
         oldPreferences.autoMiningEnabled = false; oldPreferences.viewAnglesEnabled = false;

@@ -1,0 +1,24 @@
+{
+  "id": "tide_cuff",
+  "name": "Manchette des marées",
+  "kind": "wrist",
+  "model": "model.mesh",
+  "texture": "tide_cuff.png",
+  "source": "art/cosmetics/tide_cuff/tide_cuff.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "right_arm",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1.0
+  },
+  "animations": {
+    "idle": "tide_cuff.idle",
+    "walk": "tide_cuff.walk"
+  },
+  "default_animation": "tide_cuff.idle"
+}

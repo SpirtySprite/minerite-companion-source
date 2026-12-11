@@ -1,5 +1,7 @@
 package kiru.swing.modules;
 
+import kiru.swing.ui.ClientBrand;
+
 import java.util.List;
 import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
@@ -24,6 +26,8 @@ public final class HubScreen extends Screen {
     }
     private static final String[] CATEGORIES = ModuleCatalog.CATEGORIES;
     private static int lastCategory, lastPage;
+    private static long nextDirectory;
+    private final String directoryId=Long.toString(++nextDirectory);
     private static String lastQuery="", lastSelected="session";
     private String query=lastQuery;
     private net.minecraft.client.gui.components.EditBox search;
@@ -31,21 +35,29 @@ public final class HubScreen extends Screen {
     private HubGeometry layout;
     private final kiru.swing.ui.SmoothScroll scroll=new kiru.swing.ui.SmoothScroll();
     private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget,Integer> scrollWidgets=new java.util.LinkedHashMap<>();
-    private int scrollPage=-1;
+    private int scrollPage=-1,indexCount;
 
     private List<Module> modules = List.of();
+    private enum View { ALL, ENABLED, FAVOURITES }
+    private View listView=View.ALL;
     private int category=lastCategory, page=lastPage;
     private String selected = lastSelected;
-    private boolean compactDetail;
+    private boolean compactDetail,openedSelection;
     private long policyRevision=RemoteModules.revision(),addonRevision=kiru.swing.addons.AddonManager.revision;
     @Override public void tick(){if(policyRevision!=RemoteModules.revision()||addonRevision!=kiru.swing.addons.AddonManager.revision){policyRevision=RemoteModules.revision();addonRevision=kiru.swing.addons.AddonManager.revision;rebuildWidgets();}}
     private final List<DetailLabel> labels = new ArrayList<>();
     private record DetailLabel(String text, int x, int y) { }
-    public HubScreen() { super(kiru.swing.i18n.FrenchUI.component("Kiru module hub")); }
+    private final Screen origin;
+    public HubScreen() { this(null); }
+    public HubScreen(Screen origin) { super(kiru.swing.i18n.FrenchUI.component("Modules · "+ClientBrand.name())); this.origin=origin; }
+    @Override public void onClose(){minecraft.gui.setScreen(origin);}
 
     @Override protected void init() {
         layout = HubGeometry.fit(width, height); labels.clear(); resultWidgets.clear();
         modules = List.of(
+            new Module("noel", "Calendrier de Noël", "Hologrammes à travers les murs et codes par jour dans /noel", "Affichage", Items.SPRUCE_SAPLING,
+                "Codes de Noël", NoelCalendar::enabled, ()->NoelCalendar.enabled(!NoelCalendar.settings().enabled),
+                ()->minecraft.gui.setScreen(new NoelScreen())),
             new Module("zoom", "Zoom", "Maintenir C et ajuster avec la molette", "Appearance", Items.SPYGLASS,
                 "Zoom fluide", ()->SmoothZoom.settings().enabled,
                 ()->{SmoothZoom.settings().enabled=!SmoothZoom.settings().enabled;ModuleSettings.save();},
@@ -62,7 +74,7 @@ public final class HubScreen extends Screen {
                 "Viseur personnalis\u00e9", ()->kiru.swing.hud.PlayUiSettings.get().crosshair.enabled,
                 ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.crosshair.enabled=!s.crosshair.enabled;kiru.swing.hud.PlayUiSettings.save();},
                 ()->minecraft.gui.setScreen(new kiru.swing.hud.CrosshairScreen())),
-            new Module("inventoryStyle", "Inventaire", "Équipement et fabrication dans une interface noire", "Appearance", Items.CHEST,
+            new Module("inventoryStyle", "Inventaire", "Équipement, fabrication et organisation de votre inventaire", "Appearance", Items.CHEST,
                 "Inventaire personnalisé", ()->kiru.swing.hud.PlayUiSettings.get().inventory,
                 ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.inventory=!s.inventory;kiru.swing.hud.PlayUiSettings.save();},
                 ()->minecraft.gui.setScreen(new kiru.swing.hud.InventoryStyleScreen())),
@@ -79,7 +91,7 @@ public final class HubScreen extends Screen {
                 ()->{HudLayout.settings.serverCounters=!HudLayout.settings.serverCounters;HudLayout.save();},
                 ()->minecraft.gui.setScreen(new kiru.swing.hud.ServerCountersScreen())),
             new Module("frontmenus", "Accueil et serveurs", "Accueil, pause et serveurs favoris", "Appearance", Items.COMPASS,
-                "Menus du Companion", ()->kiru.swing.front.FrontSettings.get().enabled,
+                "Menus de "+ClientBrand.name(), ()->kiru.swing.front.FrontSettings.get().enabled,
                 ()->{var s=kiru.swing.front.FrontSettings.get();s.enabled=!s.enabled;ModuleSettings.save();},
                 ()->minecraft.gui.setScreen(new kiru.swing.front.FrontSettingsScreen())),
             new Module("servermenus", "Server menus", "Menus, storage, crafting and prestige", "Appearance", Items.COMPASS,
@@ -90,6 +102,9 @@ public final class HubScreen extends Screen {
                 "Show pinned target", ()->HudLayout.settings.craft.visible, ()->{HudLayout.settings.craft.visible=!HudLayout.settings.craft.visible;HudLayout.save();}, ()->minecraft.gui.setScreen(new kiru.swing.craft.CraftScreen())),
             new Module("overlay", "Block overlay", "Outline, fill, colours and animated chroma", "Appearance", Items.GLASS,
                 "Block overlay", ()->BlockOverlay.settings().enabled, ()->{BlockOverlay.settings().enabled=!BlockOverlay.settings().enabled;ModuleSettings.save();}, ()->minecraft.gui.setScreen(new BlockOverlayScreen())),
+            new Module("bps", "BPS", "Blocs par seconde : moyenne sur les 30 dernières secondes", "Mining", Items.IRON_PICKAXE,
+                "Afficher les BPS", ()->HudLayout.settings.bps.visible,
+                ()->{HudLayout.settings.bps.visible=!HudLayout.settings.bps.visible;HudLayout.save();}, ()->minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.BPS))),
             new Module("fps", "FPS", "Live frames per second", "Controls", Items.CLOCK,
                 "Show fps", () -> HudLayout.settings.fps.visible,
                 () -> { HudLayout.settings.fps.visible = !HudLayout.settings.fps.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.FPS))),
@@ -99,6 +114,8 @@ public final class HubScreen extends Screen {
             new Module("inventory", "Inventory preview", "Hold a key to view your carried items", "Controls", Items.CHEST,
                 "Show inventory preview", () -> HudLayout.settings.inventory.visible,
                 () -> { HudLayout.settings.inventory.visible = !HudLayout.settings.inventory.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.INVENTORY))),
+            new Module("localcosmetics", "Parures et compagnons", "Parcourir les cosmétiques et les essayer sur votre joueur", "Appearance", Items.FEATHER,
+                "Cosmétiques de "+ClientBrand.name(), kiru.swing.cosmetics.LocalCosmetics::enabled, kiru.swing.cosmetics.LocalCosmetics::toggle, () -> minecraft.gui.setScreen(new kiru.swing.cosmetics.WardrobeScreen())),
             new Module("cosmetics", "Wardrobe", "Capes, hats and player accessories", "Appearance", Items.ELYTRA,
                 "Show 3D accessories", CosmeticsBridge::accessories, CosmeticsBridge::toggleAccessories, () -> minecraft.gui.setScreen(new CosmeticsScreen())),
             new Module("session", "Mining session", "Drops, earnings and session history", "Mining", Items.NETHERITE_SCRAP,
@@ -123,6 +140,12 @@ public final class HubScreen extends Screen {
             new Module("chat", "Chat", "Chat and command suggestions", "Appearance", Items.PAPER,
                 "Chat styling", () -> ModuleSettings.data.chatStyle.enabled,
                 () -> { ModuleSettings.data.chatStyle.enabled = !ModuleSettings.data.chatStyle.enabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.ChatStyleScreen())),
+            new Module("cameralock","Verrouillage de la caméra","Fixer la direction et l’inclinaison de la vue","Controls",Items.ENDER_EYE,
+                "Verrouillage actif",()->CameraLock.settings().enabled,()->CameraLock.enabled(!CameraLock.settings().enabled),()->minecraft.gui.setScreen(new CameraLockScreen())),
+            new Module("smartauto","Minage intelligent","Balayage dolphin, déplacements coordonnés et contournement des obstacles","Mining",Items.DIAMOND_PICKAXE,
+                "Activer le parcours",()->SmartMining.settings().enabled,()->SmartMining.enabled(!SmartMining.settings().enabled),()->minecraft.gui.setScreen(new SmartMiningScreen())),
+            new Module("clicker","Mine de poche","Un clicker de minage complet : équipe, ateliers, expéditions et prestige","Jeux",Items.EMERALD,
+                "Production locale active",()->ModuleSettings.data.clickerEnabled,()->kiru.swing.clicker.ClickerRuntime.enabled(!ModuleSettings.data.clickerEnabled),()->kiru.swing.clicker.ClickerRuntime.open(this)),
             new Module("auto", "Auto mining", "Forward movement and held mining", "Controls", Items.IRON_PICKAXE,
                 "Allow auto mining", () -> ModuleSettings.data.autoMiningEnabled,
                 () -> { ModuleSettings.data.autoMiningEnabled = !ModuleSettings.data.autoMiningEnabled; if (!ModuleSettings.data.autoMiningEnabled) { AutoMining.stop(); } ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
@@ -139,11 +162,17 @@ public final class HubScreen extends Screen {
         modules=combined;
         modules=modules.stream().sorted(java.util.Comparator.<Module>comparingInt(m->kiru.swing.ui.UiOptions.current.module(m.id()).favourite?0:1).thenComparingInt(m->ModuleCatalog.ORDER.contains(m.id())?ModuleCatalog.ORDER.indexOf(m.id()):Integer.MAX_VALUE)).toList();
         var l = layout;
-        addRenderableWidget(new StatsScreen.FlatButton(l.x()+12,l.y()+l.height()-26,82,"Raccourcis",()->minecraft.gui.setScreen(new KeybindScreen())));
-        addRenderableWidget(new StatsScreen.FlatButton(l.x()+100,l.y()+l.height()-26,78,"Réglages",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
-        if(l.width()>=440)addRenderableWidget(new StatsScreen.FlatButton(l.x()+184,l.y()+l.height()-26,64,"Wiki",()->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this))));
-        if(l.width()>=440)addRenderableWidget(new StatsScreen.FlatButton(l.x()+254,l.y()+l.height()-26,80,"Extensions",()->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this))));
-        addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 154, l.y() + 12, 74, "Edit HUD", () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor())));
+        if(l.index()) indexHeader();
+        else{
+        addRenderableWidget(new StatsScreen.FlatButton(l.x()+12,l.y()+l.height()-26,86,"Accès rapides",()->minecraft.gui.setScreen(new QuickActionsScreen(this))));
+        if(!compactDetail || l.split()){
+            String filter=switch(listView){case ALL->"Tous";case ENABLED->"Actifs";case FAVOURITES->"Favoris";};
+            addRenderableWidget(new StatsScreen.FlatButton(l.x()+104,l.y()+l.height()-26,77,"Vue · "+filter,()->{
+                listView=View.values()[(listView.ordinal()+1)%View.values().length];page=0;scroll.snap(0);rebuildWidgets();
+            }));
+        }
+        if(l.width()>=500)addRenderableWidget(new StatsScreen.FlatButton(l.x()+187,l.y()+l.height()-26,72,"Réglages",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
+        addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 154, l.y() + 12, 74, "Edit HUD", () -> minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this))));
         addRenderableWidget(new StatsScreen.FlatButton(l.x() + l.width() - 73, l.y() + 12, 61, "Close", this::onClose));
         if (l.sidebar() > 0) {
             for (int i = 0; i < CATEGORIES.length; i++) {
@@ -155,6 +184,7 @@ public final class HubScreen extends Screen {
             addRenderableWidget(new StatsScreen.FlatButton(l.x() + 12, l.y() + 45, 112, CATEGORIES[category], () -> { chooseCategory((category+1)%CATEGORIES.length); }));
         }
         search=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,l.sidebar()>0?l.contentX()+8:l.x()+136,l.y()+54,l.sidebar()>0?l.contentWidth()-16:l.width()-156,14,Component.literal("Rechercher un module")));
+        }
         search.setBordered(false);search.setTextShadow(false);search.setTextColor(UiTheme.TEXT);
         search.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());
         search.setHint(kiru.swing.front.FrontTheme.type("Rechercher un module…",false));search.setMaxLength(80);search.setValue(query);
@@ -164,30 +194,72 @@ public final class HubScreen extends Screen {
         if (l.split() || compactDetail) { buildDetails(); }
         kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->modules.stream().filter(m->m.id().equals(id)).findFirst().map(m->m.icon().get()).orElse(ItemStack.EMPTY));
     }
+    private void indexHeader(){
+        var l=layout;
+        int x=l.x(),y=l.y(),w=l.width();
+        int navX=x+(w<370?72:105),navWidth=w-(navX-x)-38;
+        String[] home={"Modules","Réglages","Touches","HUD"};
+        Runnable[] routes={()->{compactDetail=false;rebuildWidgets();},()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this)),
+            ()->minecraft.gui.setScreen(new KeybindScreen(this)),()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this))};
+        int tabWidth=Math.min(78,navWidth/home.length);
+        for(int i=0;i<home.length;i++)addRenderableWidget(new kiru.swing.ui.SectionTabs.Tab(navX+i*tabWidth,y+5,tabWidth-2,home[i],i==0,routes[i]));
+        var close=addRenderableWidget(new StatsScreen.FlatButton(x+w-30,y+5,20,"×",this::onClose));
+        close.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Fermer")));
+        if(!compactDetail)kiru.swing.ui.SectionTabs.add(x+12,y+30,w-24,List.of(CATEGORIES),category,60,this::chooseCategory,button->addRenderableWidget(button));
+        int searchY=l.listTop()-24;
+        search=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,x+33,searchY+4,w-137,15,Component.literal("Rechercher un module")));
+        if(!compactDetail){
+            String filter=switch(listView){case ALL->"Tous";case ENABLED->"Actifs";case FAVOURITES->"Favoris";};
+            addRenderableWidget(new StatsScreen.FlatButton(x+w-93,searchY,81,"Vue · "+filter,()->{
+                listView=View.values()[(listView.ordinal()+1)%View.values().length];page=0;scroll.snap(0);rebuildWidgets();
+            }));
+        }
+        addRenderableWidget(new StatsScreen.FlatButton(x+12,y+l.height()-25,87,"Accès rapides",()->minecraft.gui.setScreen(new QuickActionsScreen(this))));
+    }
     private com.google.gson.JsonObject webModel(){
-        var model=kiru.swing.web.WebUi.page("modules","Vos modules","Un espace de jeu à votre image");var nav=new com.google.gson.JsonArray();for(int i=0;i<CATEGORIES.length;i++)nav.add(kiru.swing.web.WebUi.object("id","category:"+i,"label",CATEGORIES[i],"selected",category==i));model.add("navigation",nav);model.addProperty("query",query);model.addProperty("total",modules.size());model.addProperty("active",modules.stream().filter(m->m.enabled().getAsBoolean()).count());
-        var cards=new com.google.gson.JsonArray();for(var module:filtered())cards.add(kiru.swing.web.WebUi.object("id",module.id(),"label",module.name(),"help",module.description(),"category",module.category(),"checked",module.enabled().getAsBoolean(),"disabled",!RemoteModules.allowed(module.id()),"reason",RemoteModules.allowed(module.id())?"":RemoteModules.reason(module.id()),"selected",selected.equals(module.id()),"icon",module.id(),"showIcon",kiru.swing.ui.UiOptions.current.icons&&kiru.swing.ui.UiOptions.current.module(module.id()).icon,"showDescription",kiru.swing.ui.UiOptions.current.descriptions&&kiru.swing.ui.UiOptions.current.module(module.id()).description,"style",kiru.swing.ui.UiOptions.current.cardStyle(module.id()).name(),"customAccent",kiru.swing.ui.UiOptions.current.module(module.id()).accent,"favourite",kiru.swing.ui.UiOptions.current.module(module.id()).favourite));model.add("cards",cards);
-        var footer=new com.google.gson.JsonArray();for(String[] item:new String[][]{{"shortcuts","Raccourcis"},{"settings","Réglages"},{"wiki","Wiki"},{"addons","Extensions"},{"hud","Modifier le HUD"},{"back","Fermer"}})footer.add(kiru.swing.web.WebUi.object("id",item[0],"label",item[1]));model.add("footer",footer);return model;
+        var model=kiru.swing.web.WebUi.page("modules","Vos modules","Recherchez un module ou ouvrez ses réglages.");var nav=new com.google.gson.JsonArray();for(int i=0;i<CATEGORIES.length;i++)nav.add(kiru.swing.web.WebUi.object("id","category:"+i,"label",CATEGORIES[i],"selected",category==i));model.add("navigation",nav);model.addProperty("directoryId",directoryId);model.addProperty("query",query);model.addProperty("total",modules.size());model.addProperty("active",modules.stream().filter(m->m.enabled().getAsBoolean()).count());
+        var cards=new com.google.gson.JsonArray();for(var module:filtered())cards.add(kiru.swing.web.WebUi.object("id",module.id(),"label",module.name(),"help",module.description(),"category",module.category(),"hasHud",!ModuleCatalog.widgets(module.id()).isEmpty(),"checked",module.enabled().getAsBoolean(),"disabled",!RemoteModules.allowed(module.id()),"reason",RemoteModules.allowed(module.id())?"":RemoteModules.reason(module.id()),"selected",selected.equals(module.id()),"icon",module.id(),"showIcon",kiru.swing.ui.UiOptions.current.icons&&kiru.swing.ui.UiOptions.current.module(module.id()).icon,"showDescription",kiru.swing.ui.UiOptions.current.descriptions&&kiru.swing.ui.UiOptions.current.module(module.id()).description,"style",kiru.swing.ui.UiOptions.current.cardStyle(module.id()).name(),"customAccent",kiru.swing.ui.UiOptions.current.module(module.id()).accent,"favourite",kiru.swing.ui.UiOptions.current.module(module.id()).favourite));model.add("cards",cards);
+        var footer=new com.google.gson.JsonArray();for(String[] item:new String[][]{{"quickActions","Accès rapides · Ctrl + K"},{"shortcuts","Raccourcis"},{"settings","Réglages"},{"wiki","Wiki"},{"addons","Extensions"},{"hud","Modifier le HUD"},{"back","Fermer"}})footer.add(kiru.swing.web.WebUi.object("id",item[0],"label",item[1]));model.add("footer",footer);return model;
     }
     private void webAction(String id,String value){
         if(id.equals("search")){query=value.substring(0,Math.min(80,value.length()));return;}
         if(id.startsWith("category:")){int next=Integer.parseInt(id.substring(9));if(next>=0&&next<CATEGORIES.length){category=next;page=0;}return;}
-        if(id.startsWith("toggle:")||id.startsWith("open:")||id.startsWith("customize:")){String target=id.substring(id.indexOf(':')+1);modules.stream().filter(m->m.id().equals(target)).findFirst().ifPresent(m->{if(!RemoteModules.allowed(m.id()))return;selected=m.id();if(id.startsWith("toggle:"))m.toggle().run();else if(id.startsWith("customize:"))minecraft.gui.setScreen(new kiru.swing.ui.ModuleOptionsScreen(m.id(),this));else m.editor().run();});return;}
-        switch(id){case "shortcuts"->minecraft.gui.setScreen(new KeybindScreen());case "settings"->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this));case "wiki"->minecraft.gui.setScreen(new kiru.swing.wiki.WikiScreen(this));case "addons"->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this));case "hud"->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor());case "back"->onClose();default->{}}
+        if(id.startsWith("pin:")||id.startsWith("panel:")||id.startsWith("toggle:")||id.startsWith("open:")||id.startsWith("customize:")){String target=id.substring(id.indexOf(':')+1);modules.stream().filter(m->m.id().equals(target)).findFirst().ifPresent(m->{if(!RemoteModules.allowed(m.id()))return;selected=m.id();if(id.startsWith("pin:")){
+            var prefs=kiru.swing.ui.UiOptions.current.module(m.id());prefs.favourite=!prefs.favourite;kiru.swing.ui.InterfaceTheme.save();
+        }else if(id.startsWith("panel:")&&!ModuleCatalog.widgets(m.id()).isEmpty())ModuleWorkbench.open(m.id(),this,"hud");else if(id.startsWith("toggle:"))m.toggle().run();else if(id.startsWith("customize:"))ModuleWorkbench.open(m.id(),this,"appearance");else configure(m);});return;}
+        switch(id){case "quickActions"->minecraft.gui.setScreen(new QuickActionsScreen(this));case "shortcuts"->minecraft.gui.setScreen(new KeybindScreen());case "settings"->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this));case "wiki"->kiru.swing.wiki.WikiBrowserScreen.open(this);case "addons"->minecraft.gui.setScreen(new kiru.swing.addons.AddonsScreen(this));case "hud"->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this));case "back"->onClose();default->{}}
     }
     private void refreshResults(){scroll.snap(0);scrollPage=0;scrollWidgets.clear();for(var widget:resultWidgets)removeWidget(widget);resultWidgets.clear();buildResults();}
     private <T extends net.minecraft.client.gui.components.AbstractWidget> T result(T widget){resultWidgets.add(widget);return addRenderableWidget(widget);}
+    private void drawModuleIcon(GuiGraphicsExtractor graphics,Module module,int x,int y,int size){
+        if(kiru.swing.ui.ModuleIdentity.known(module.id()))kiru.swing.ui.ModuleIdentity.draw(graphics,module.id(),x,y,size);
+        else{graphics.pose().pushMatrix();try{graphics.pose().translate(x,y);graphics.pose().scale(size/16f,size/16f);graphics.item(module.icon().get(),0,0);}finally{graphics.pose().popMatrix();}}
+    }
     private void buildResults(){
         var l=layout;
-        var list = filtered(); page = Math.min(page, Math.max(0, (list.size() - 1) / l.capacity()));
-        scroll.range(Math.max(0,((list.size()+l.columns()-1)/l.columns())*(l.cardHeight()+7)-7),l.rows()*(l.cardHeight()+7)-7);
-        if(scrollPage!=page){scroll.target(page*l.rows()*(l.cardHeight()+7),System.nanoTime());scrollPage=page;}
+        var list = nativeResults(); indexCount=list.size(); page = Math.min(page, Math.max(0, (list.size() - 1) / l.capacity()));
+        scroll.range(Math.max(0,((list.size()+l.columns()-1)/l.columns())*l.stride()-(l.stride()-l.cardHeight())),l.listHeight());
+        if(scrollPage!=page){scroll.target(page*l.rows()*l.stride(),System.nanoTime());scrollPage=page;}
         scrollWidgets.clear();
         if (!compactDetail || l.split()) {
             for (int i = 0; i < list.size(); i++) {
                 var module = list.get(i); int position = i, x = l.cardX(position), y = l.cardY(position);
+                if(l.index()){
+                    var face=result(new IndexRow(x,y,l.cardWidth(),l.cardHeight()-15,module));scrollWidgets.put(face,y);
+                    int stateY=y+l.cardHeight()-15;
+                    var state=result(new Button(x,stateY,l.cardWidth(),15,Component.literal(module.name()+" · "+(module.enabled().getAsBoolean()?"Activé":"Désactivé")),b->{module.toggle().run();rebuildWidgets();},message->message.get()){
+                        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+                            boolean on=module.enabled().getAsBoolean();
+                            g.fill(getX(),getY(),getX()+getWidth(),getY()+getHeight(),kiru.swing.ui.ClientSkin.PANEL);
+                            g.fill(getX(),getY(),getX()+getWidth(),getY()+1,UiTheme.LINE);
+                            g.centeredText(font,on?"ACTIVÉ":"DÉSACTIVÉ",getX()+getWidth()/2,getY()+3,on?UiTheme.ACCENT:UiTheme.MUTED);
+                            if(isHoveredOrFocused())g.outline(getX(),getY(),getWidth(),getHeight(),UiTheme.ACCENT);
+                        }
+                    });state.active=face.active=RemoteModules.allowed(module.id());scrollWidgets.put(state,stateY);
+                }else{
                 var card=result(new ModuleCard(x,y,l.cardWidth(),l.cardHeight(),module));scrollWidgets.put(card,y);
                 var toggle=result(new ToggleButton(x+l.cardWidth()-28,y+4,24,22,module.name(),module.enabled(),()->{module.toggle().run();rebuildWidgets();}));toggle.active=RemoteModules.allowed(module.id());scrollWidgets.put(toggle,y+4);
+                }
             }
             if (list.size() > l.capacity()) {
                 result(new StatsScreen.FlatButton(l.contentX() + l.contentWidth() - 54, l.y() + l.height() - 26, 23, "<", () -> { scrollPage=-1;page = Math.max(0, page - 1); rebuildWidgets(); }));
@@ -196,8 +268,21 @@ public final class HubScreen extends Screen {
         }
     }
     private void chooseCategory(int next){if(category==next)return;scroll.snap(0);scrollPage=0;category=next;page=0;compactDetail=false;var list=filtered();if(!list.isEmpty())selected=list.getFirst().id();rebuildWidgets();}
-    private List<Module> filtered() { return modules.stream().filter(m -> category == 0 || m.category().equals(CATEGORIES[category])).filter(m->ModuleCatalog.matches(query,m.name(),m.description(),m.category())).toList(); }
+    private List<Module> filtered() { return modules.stream().filter(m -> category == 0 || m.category().equals(CATEGORIES[category])).filter(m->query.isBlank()||ModuleCatalog.matches(query,m.name(),m.description(),m.category())).toList(); }
+    List<String> editorIds() {return modules.stream().map(Module::id).filter(RemoteModules::allowed).distinct().toList();}
+    private List<Module> nativeResults() {
+        return filtered().stream().filter(m->switch(listView){
+            case ALL->true;
+            case ENABLED->m.enabled().getAsBoolean();
+            case FAVOURITES->kiru.swing.ui.UiOptions.current.module(m.id()).favourite;
+        }).toList();
+    }
     private Module selected() { return modules.stream().filter(m -> m.id().equals(selected)).findFirst().orElse(modules.getFirst()); }
+    private void configure(Module module){
+        selected=module.id();openedSelection=true;
+        if(!RemoteModules.allowed(module.id())){open(module);return;}
+        ModuleWorkbench.open(module.id(),this);
+    }
     private void open(Module module) { if(!module.id().equals(selected)||!compactDetail)kiru.swing.ui.MenuTransitions.contentChanged(this); selected = module.id(); compactDetail = true; rebuildWidgets(); }
     private int detailX() { return layout.split() ? layout.detailX() + 12 : layout.contentX()+2; }
     private int detailWidth() { return layout.split() ? layout.detailWidth() - 24 : layout.contentWidth()-4; }
@@ -247,34 +332,45 @@ public final class HubScreen extends Screen {
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
         var l = layout; UiTheme.screen(g, l.x(), l.y(), l.width(), l.height());
-        int listTop=l.y()+74,listBottom=listTop+l.rows()*(l.cardHeight()+7)-7;
+        int listTop=l.listTop(),listBottom=listTop+l.listHeight();
         int offset=(int)Math.round(kiru.swing.ui.ScrollChrome.step(scroll));
         for(var entry:scrollWidgets.entrySet()){var widget=entry.getKey();widget.setY(entry.getValue()-offset);widget.visible=widget.getY()<listBottom&&widget.getY()+widget.getHeight()>listTop;}
 
+        if(l.index()){
+            kiru.swing.front.FrontTheme.logo(g,l.x()+12,l.y()+8,16);
+            UiTheme.label(g,ClientBrand.name(),l.x()+33,l.y()+11,l.width()<370?39:69,.95f,UiTheme.TEXT,true);
+            UiTheme.rule(g,l.x()+12,l.y()+27,l.width()-24);
+            if(!compactDetail){
+                int sy=l.listTop()-24;
+                UiTheme.rounded(g,l.x()+12,sy,l.width()-111,20,kiru.swing.ui.ClientSkin.PANEL);
+                UiTheme.icon(g,"search",l.x()+16,sy+4,11,UiTheme.MUTED);
+            }
+        }else{
         g.fill(l.x() + 1, l.y() + 42, l.x() + l.width() - 1, l.y() + 43, UiTheme.LINE);
         kiru.swing.front.FrontTheme.logo(g,l.x()+12,l.y()+10,22);
-        UiTheme.label(g,"Minerite Companion",l.x()+42,l.y()+13,l.width()-210,1.05f,UiTheme.TEXT,true);
+        UiTheme.label(g,ClientBrand.name(),l.x()+42,l.y()+13,l.width()-210,1.05f,UiTheme.TEXT,true);
         UiTheme.label(g,"Modules",l.x()+42,l.y()+27,l.width()-210,.65f,UiTheme.MUTED,false);
+        }
         if (l.sidebar() > 0) {
-            g.fill(l.x() + 1, l.y() + 43, l.x() + l.sidebar(), l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(0xFF101010),(float)kiru.swing.ui.UiOptions.current.opacity));
+            g.fill(l.x() + 1, l.y() + 43, l.x() + l.sidebar(), l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(kiru.swing.ui.ClientSkin.PANEL),(float)kiru.swing.ui.UiOptions.current.opacity));
             g.fill(l.x() + l.sidebar(), l.y() + 43, l.x() + l.sidebar() + 1, l.y() + l.height() - 30, UiTheme.LINE);
             if(l.sidebar()>70)UiTheme.label(g,"MODULES",l.x()+14,l.y()+60,l.sidebar()-28,.8f,UiTheme.MUTED,false);
             kiru.swing.ui.SelectionPill.draw(g,this,"category",l.x()+8,l.y()+76+category*29,l.sidebar()-16,24);
         }
         if (l.split()) {
-            g.fill(l.detailX(), l.y() + 43, l.x() + l.width() - 1, l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(0xFF101010),(float)kiru.swing.ui.UiOptions.current.opacity));
+            g.fill(l.detailX(), l.y() + 43, l.x() + l.width() - 1, l.y() + l.height() - 30, UiTheme.alpha(kiru.swing.ui.UiOptions.current.tint(kiru.swing.ui.ClientSkin.PANEL),(float)kiru.swing.ui.UiOptions.current.opacity));
             g.fill(l.detailX(), l.y() + 43, l.detailX() + 1, l.y() + l.height() - 30, UiTheme.LINE);
         }
         if (!compactDetail || l.split()) {
-            UiTheme.rounded(g,l.sidebar()>0?l.contentX():l.x()+128,l.y()+48,l.sidebar()>0?l.contentWidth():l.width()-140,22,0xFF202329);
-            if(filtered().isEmpty()){
+            if(!l.index())UiTheme.rounded(g,l.sidebar()>0?l.contentX():l.x()+128,l.y()+48,l.sidebar()>0?l.contentWidth():l.width()-140,22,kiru.swing.ui.ClientSkin.RAISED);
+            if(indexCount==0){
                 UiTheme.label(g,"Aucun module trouvé",l.contentX()+12,l.y()+101,l.contentWidth()-24,1,UiTheme.TEXT,true);
-                UiTheme.label(g,"Essayez un autre mot ou la catégorie Tous.",l.contentX()+12,l.y()+121,l.contentWidth()-24,.8f,UiTheme.MUTED,false);
+                UiTheme.label(g,listView==View.FAVOURITES?"Ajoutez un favori depuis Personnaliser ce module.":"Essayez un autre mot, une catégorie ou un filtre.",l.contentX()+12,l.y()+121,l.contentWidth()-24,.8f,UiTheme.MUTED,false);
             }
         }
         if (l.split() || compactDetail) {
             var module = selected(); int x = detailX(), w = detailWidth(), y = l.y() + (l.split() ? 56 : 72);
-            if(minecraft.level!=null)g.item(module.icon().get(), x, y);else UiTheme.icon(g,"hud",x,y,16,UiTheme.MUTED);
+            drawModuleIcon(g,module,x,y,18);
             UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.name(), (int) ((w - 23) / .9)), x + 23, y + 1, .9f, UiTheme.TEXT);
             UiTheme.label(g,module.category(),x+23,y+13,w-23,.75f,UiTheme.MUTED,false);
             if (l.split()) { UiTheme.menuTitle(g, font, kiru.swing.i18n.FrenchUI.trim(font,module.description(), (int) (w / .75)), x, y + 33, .75f, UiTheme.MUTED); }
@@ -283,26 +379,78 @@ public final class HubScreen extends Screen {
         g.fill(l.x() + 1, l.y() + l.height() - 30, l.x() + l.width() - 1, l.y() + l.height() - 29, UiTheme.LINE);
 
         if (!compactDetail || l.split()) {
-            var count = filtered().size(); String pages = (page + 1) + " / " + Math.max(1, (count + l.capacity() - 1) / l.capacity());
+            var count = indexCount; String pages = (page + 1) + " / " + Math.max(1, (count + l.capacity() - 1) / l.capacity());
             UiTheme.menuTitle(g, font, pages, l.contentX() + l.contentWidth() - 96, l.y() + l.height() - 18, .8f, UiTheme.MUTED);
         }
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable){boolean clip=child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&scrollWidgets.containsKey(widget);if(clip)g.enableScissor(l.contentX(),listTop,l.contentX()+l.contentWidth(),listBottom);renderable.extractRenderState(g,mx,clip&&(my<listTop||my>=listBottom)?-10000:my,dt);if(clip)g.disableScissor();}
-        kiru.swing.ui.ScrollChrome.draw(g,scroll,l.contentX()+l.contentWidth()-2,listTop,listBottom-listTop);
+        if(!compactDetail||l.split())kiru.swing.ui.ScrollChrome.draw(g,scroll,l.contentX()+l.contentWidth()-2,listTop,listBottom-listTop);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (vertical==0 || search.isFocused() || layout.split() && x >= layout.detailX() || compactDetail && !layout.split()) { return false; }
-        if(y<layout.y()+74||y>=layout.y()+74+layout.rows()*(layout.cardHeight()+7)-7)return false;
-        boolean changed=scroll.wheel(vertical,layout.cardHeight()+7,System.nanoTime());if(changed){page=(int)(scroll.target()/(layout.rows()*(layout.cardHeight()+7)));scrollPage=page;}return changed;
+        if (vertical==0 || x<layout.contentX() || x>=layout.contentX()+layout.contentWidth() || compactDetail && !layout.split()) { return false; }
+        if(y<layout.listTop()||y>=layout.listTop()+layout.listHeight())return false;
+        boolean changed=scroll.wheel(vertical,layout.stride(),System.nanoTime());if(changed){
+            int last=Math.max(0,(indexCount-1)/layout.capacity());
+            page=scroll.target()>=scroll.max()?last:(int)(scroll.target()/(layout.rows()*layout.stride()));
+            scrollPage=page;
+        }
+        return changed;
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
-        int top=layout.y()+74,bottom=top+layout.rows()*(layout.cardHeight()+7)-7;
+        int top=layout.listTop(),bottom=top+layout.listHeight();
         if(event.y()>=top&&event.y()<bottom)return super.mouseClicked(event,twice);
         var visible=new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();for(var widget:scrollWidgets.keySet())if(widget.visible){widget.visible=false;visible.add(widget);}
         try{return super.mouseClicked(event,twice);}finally{visible.forEach(widget->widget.visible=true);}
     }
     @Override public void removed(){lastCategory=category;lastPage=page;lastQuery=query;lastSelected=selected;}
-    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { if (ModuleHub.hubKey(event)) { onClose(); return true; } return super.keyPressed(event); }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (ModuleHub.hubKey(event)) { onClose(); return true; }
+        if (!kiru.swing.web.WebUi.active(this)) {
+            if (event.hasControlDown() && event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_F) {
+                if(!search.visible){compactDetail=false; rebuildWidgets();}
+                return kiru.swing.ui.NativeSearch.shortcut(this,event,search);
+            }
+            if (search.isFocused() && !query.isBlank()) {
+                if(event.isEscape()){search.setValue("");return true;}
+                if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER){
+                    var found=nativeResults();if(!found.isEmpty()){var first=found.getFirst();configure(first);}return true;
+                }
+            }
+            if(event.isEscape() && compactDetail && !layout.split()){compactDetail=false;rebuildWidgets();return true;}
+        }
+        return super.keyPressed(event);
+    }
     @Override public boolean isPauseScreen() { return false; }
+
+    private final class IndexRow extends Button {
+        private final Module module;
+        IndexRow(int x,int y,int width,int height,Module module){
+            super(x,y,width,height,Component.literal(module.name()),button->configure(module),DEFAULT_NARRATION);
+            this.module=module;
+            setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(module.description())));
+        }
+        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+            int x=getX(),y=getY(),w=getWidth(),h=getHeight();
+            var view=kiru.swing.ui.UiOptions.current.module(module.id());
+            UiTheme.rounded(g,x,y,w,h,isHoveredOrFocused()?kiru.swing.ui.ClientSkin.RAISED:kiru.swing.ui.ClientSkin.CANVAS);
+            if(kiru.swing.ui.UiOptions.current.icons && view.icon){
+                drawModuleIcon(g,module,x+w/2-13,y+8,26);
+            }
+            UiTheme.icon(g,"settings",x+w-13,y+3,9,UiTheme.MUTED);
+            float scale=.82f;
+            var lines=font.split(kiru.swing.front.FrontTheme.type(module.name(),true),(int)((w-7)/scale));
+            int count=Math.min(2,lines.size());
+            g.pose().pushMatrix();
+            try{
+                g.pose().translate(x+w/2f,y+h-3-count*8);
+                g.pose().scale(scale,scale);
+                for(int line=0;line<count;line++){
+                    var text=lines.get(line);
+                    g.text(font,text,-font.width(text)/2,line*10,UiTheme.TEXT,false);
+                }
+            }finally{g.pose().popMatrix();}
+
+        }
+    }
 
     private final class ModuleCard extends Button {
         private final Module module;
@@ -323,7 +471,7 @@ public final class HubScreen extends Screen {
             if(selection>.001f)UiTheme.rounded(g,x+1,y+15+Math.round((1-selection)*(h-30)/2),2,Math.max(1,Math.round((h-30)*selection)),UiTheme.alpha(accent,selection));
             boolean icon=preferences.icons&&view.icon;
             boolean gallery=preferences.layout==kiru.swing.ui.UiOptions.Layout.GALLERY;
-            if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);if(minecraft.level==null)UiTheme.icon(g,module.category().equals("Minage")?"pickaxe":"hud",ix,iy,size,UiTheme.MUTED);else{g.pose().pushMatrix();try{g.pose().translate(ix,iy);g.pose().scale(size/16f,size/16f);g.item(module.icon().get(),0,0);}finally{g.pose().popMatrix();}}}
+            if(icon){int size=gallery?32:22,ix=gallery?x+(w-size)/2:x+10,iy=y+(gallery?12:12);drawModuleIcon(g,module,ix,iy,size);}
             int textX=x+(icon?42:12);
             UiTheme.label(g,module.name(),gallery?x+12:textX,y+(gallery?58:12),gallery?w-24:w-(icon?75:45),1,UiTheme.TEXT,true);
             if(!RemoteModules.allowed(module.id())||preferences.descriptions&&view.description)UiTheme.label(g,RemoteModules.allowed(module.id())?module.description():"Désactivé par l’administrateur",x+12,y+(gallery?83:h<64?36:44),w-24,.85f,UiTheme.MUTED,false);
@@ -345,8 +493,8 @@ public final class HubScreen extends Screen {
             }
             int sx = x + w - 22, sy = y + (getHeight() - 10) / 2;
             float progress=kiru.swing.ui.UiMotion.value(net.minecraft.client.Minecraft.getInstance().gui.screen(),"toggle:"+super.getMessage().getString(),on?1:0);
-            UiTheme.rounded(g, sx, sy, 20, 10, UiTheme.mix(0xFF424242,UiTheme.ACCENT,progress));
-            UiTheme.rounded(g, sx + 2+Math.round(progress*10), sy + 2, 6, 6, UiTheme.mix(0xFFAAAAAA,0xFFFFFFFF,progress));
+            UiTheme.roundedRaw(g,sx,sy,20,10,UiTheme.mix(UiTheme.LINE,UiTheme.ACCENT,progress));
+            UiTheme.roundedRaw(g,sx+2+Math.round(progress*10),sy+2,6,6,UiTheme.mix(UiTheme.TEXT,UiTheme.contrastingInk(UiTheme.ACCENT),progress));
         }
     }
     private static final class NavButton extends Button {

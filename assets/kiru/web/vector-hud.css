@@ -1,0 +1,140 @@
+/* Aurora HUD: semantic colors, compact telemetry and a distinct hierarchy for live data. */
+body{--ink:#ecf5ff;--muted:#a6bdd5;}
+section{padding:10px 12px;border-radius:8px;--widget-accent:#68b0ff;}
+section:before{background:linear-gradient(135deg,#102b42f5,#0b192bf2);border:1px solid #9dcaff28;border-left:3px solid var(--widget-accent);box-shadow:inset 0 1px 0 #c6e8ff09;opacity:var(--opacity,1);}
+section:after{display:none!important;}
+section.SOLID:before{background:linear-gradient(125deg,#102b42f5,#0b192bf2);}
+.light section:before,.light section.SOLID:before{background:linear-gradient(135deg,#f1f8fff8,#e3eff9f5);border-color:#35537030;border-left-color:var(--widget-accent);}
+section.no-bg:before,section.TEXT:before{display:none;}
+section.no-border:before{border:0;}
+section.square{border-radius:0;}
+section.OUTLINE:before{background:transparent;}
+section.LINE:before{background:transparent;border:0;border-bottom:2px solid var(--widget-accent);border-radius:0;}
+section.GLASS:before{background:#10263eb8;}
+section.ACCENT:before{border:0;border-left:3px solid var(--widget-accent);}
+section.GRADIENT:before{background:linear-gradient(120deg,#28456edb,#102139b0);}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 11px;padding-bottom:8px;border-bottom:1px solid #9dcaff19;}
+.hud-heading{gap:7px;min-width:0;}
+.hud-heading svg{width:16px;height:16px;flex-shrink:0;color:var(--widget-accent);opacity:1;}
+header .eyebrow{font-size:9px;letter-spacing:.7px;font-weight:500;}
+header>.muted{font-size:8px;color:var(--widget-accent);background:#9dcaff0b;padding:3px 5px;border-radius:4px;}
+.hero{font-size:28px;line-height:1.2;letter-spacing:-.7px;color:var(--ink);margin:1px 0 8px;}
+.hero small{font-size:12px;color:var(--muted);}
+.rate{font-size:8px;max-width:100px;margin-left:10px;line-height:1.5;}
+.rate strong{color:var(--widget-accent);}
+.row{min-height:23px;gap:8px;}
+.row-label{font-size:9px;line-height:15px;}
+.count{font-size:10px;font-weight:500;color:var(--ink);}
+.track{height:3px;border-radius:4px;background:#a4ccff16;margin:5px 0;overflow:hidden;}
+.track b{height:100%;border-radius:4px;background:var(--widget-accent);}
+.goal{padding:6px 0;margin:0 0 5px;}
+.goal-label{font-size:9px;line-height:15px;}
+.goal.done{color:var(--widget-accent);}
+.subhead{font-size:8px;letter-spacing:.4px;margin:10px 0 6px;}
+.divider{height:1px;background:#9dcaff1b;margin:8px 0;}
+.foot{font-size:8px;line-height:1.5;padding-top:8px;margin-top:8px;border-top:1px solid #9dcaff1b;}
+.note{font-size:8px;line-height:14px;}
+#FPS,#BPS{padding:7px 10px;}
+.telemetry-metric{display:flex;align-items:center;gap:9px;white-space:nowrap;}
+.telemetry-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:25px;height:27px;border-radius:6px;background:#9dcaff10;color:var(--widget-accent);}
+.telemetry-icon svg{width:20px;height:20px;}
+.telemetry-metric>div{display:flex;align-items:baseline;gap:5px;}
+.telemetry-metric strong{font-size:18px;font-weight:500;letter-spacing:-.4px;line-height:1.2;color:var(--ink);}
+.telemetry-metric>div>span{font-size:8px;letter-spacing:.5px;color:var(--widget-accent);}
+.telemetry-detail{font-size:7px;line-height:12px;color:var(--muted);padding-left:34px;margin-top:1px;white-space:nowrap;}
+#COORDINATES{padding:8px 11px;}
+#COORDINATES .telemetry-position{display:grid;grid-template-columns:1fr .75fr 1fr;gap:9px;align-items:start;line-height:1.5;word-spacing:0;white-space:nowrap;}
+.telemetry-position>span{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:500;}
+.telemetry-position small{display:block;color:var(--widget-accent);font-size:7px;letter-spacing:1.3px;}
+.telemetry-orientation{display:flex;justify-content:space-between;gap:10px;font-size:7px;color:var(--muted);line-height:12px;border-top:1px solid #9dcaff16;padding-top:5px;margin-top:6px;}
+#BALANCE,#GEMS,#PRESTIGE{padding:8px 10px;}
+.counter{display:flex;align-items:center;gap:8px;min-height:22px;}
+.counter>.item{border-radius:4px;background:#9dcaff0c;}
+.counter>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;flex:1;}
+.counter .label{font-size:8px;color:var(--muted);letter-spacing:.2px;text-transform:none;white-space:nowrap;}
+.counter .value{font-size:13px;font-weight:500;color:var(--widget-accent);white-space:nowrap;}
+.inventory-grid{gap:3px;grid-template-columns:repeat(9,18px);}
+.inventory-grid .slot{height:20px;padding:1px;border-radius:4px;background:#9dcaff09;border:1px solid #9dcaff19;}
+.inventory-grid .slot:nth-child(n+28){border-top-color:var(--widget-accent);}
+.alert .eyebrow{font-size:8px;letter-spacing:.8px;color:var(--widget-accent);}
+section.TEXT .telemetry-icon{display:none;}
+section.TEXT header{border:0;padding:0;}
+section.TEXT .track,section.TEXT .divider{display:none;}
+section.TEXT .telemetry-detail{padding-left:0;}
+section.TEXT .foot{border:0;}
+.light .telemetry-icon,.light .counter>.item{background:#3553700b;}
+.light header,.light .foot,.light .telemetry-orientation{border-color:#35537020;}
+.light .track{background:#35537015;}
+.light .inventory-grid .slot{background:#35537006;border-color:#35537020;}
+
+/* Explicit specificity replaces the previous compact overlay skin. */
+body section.SOLID[id]::before{background:linear-gradient(135deg,#102b42f5,#0b192bf2);border:1px solid #9dcaff28;border-left:3px solid var(--widget-accent);}
+body.light section.SOLID[id]::before{background:linear-gradient(135deg,#f1f8fff8,#e3eff9f5);border-color:#35537030;border-left-color:var(--widget-accent);}
+body section.SOLID[id]:not(.square){border-radius:8px;}
+body section.no-border[id]::before{border:0;}
+body .track b,body .rate strong,body .goal.done{background-color:var(--widget-accent);}
+body .rate strong,body .goal.done{background:transparent;color:var(--widget-accent);}
+body .inventory-grid .slot{border:1px solid #9dcaff19;background:#9dcaff09;border-radius:4px;}
+#FPS,#BPS{display:block;}
+#FPS .telemetry-metric,#BPS .telemetry-metric{align-items:center;justify-content:flex-start;gap:9px;}
+#FPS .telemetry-metric strong,#BPS .telemetry-metric strong{font-size:18px;font-weight:500;line-height:1.2;}
+#FPS .telemetry-metric .telemetry-icon,#BPS .telemetry-metric .telemetry-icon{color:var(--widget-accent);}
+#BPS .telemetry-detail{font-size:7px;line-height:12px;padding-left:34px;margin-top:1px;}
+#COORDINATES .telemetry-position>span{font-size:11px;}
+#COORDINATES .telemetry-orientation{font-size:7px;gap:6px;white-space:normal;}
+#COORDINATES .telemetry-orientation>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+#SESSION .session-idle{gap:7px;line-height:16px;}
+.session-idle svg{width:16px;height:16px;flex-shrink:0;color:var(--widget-accent);}
+.session-idle>span:first-of-type{flex:1;}
+#SESSION .session-earned{margin:5px 0 10px;display:block;}
+#SESSION .session-earned strong{display:block;font-size:26px;font-weight:500;line-height:1.3;color:var(--widget-accent);}
+#SESSION .session-earned>span{display:block;font-size:8px;line-height:14px;color:var(--muted);}
+#SESSION .session-drops{border-color:#9dcaff20;padding-top:7px;margin-top:6px;margin-bottom:4px;}
+#SESSION .row{min-height:22px;gap:7px;}
+#BALANCE,#GEMS,#PRESTIGE{padding:8px 10px;}
+.ledger-counter{gap:8px;line-height:20px;}
+.ledger-counter>span{font-size:8px;}
+.ledger-counter strong{font-size:13px;font-weight:500;color:var(--widget-accent);}
+#STATUS{padding:9px 11px;}
+.status-title{font-size:9px;line-height:16px;}
+.status-track{height:4px;border-radius:4px;}
+
+/* Keep the time, progress labels and quantities aligned as live values change. */
+.session-idle .session-time,header time,.ledger-counter strong,.telemetry-metric strong,.goal-label,.count{font-variant-numeric:tabular-nums;}
+section:not(.TEXT) header>.muted:empty{display:none;}
+section:not(.TEXT) .goal.done .track b{background:#70dcb0;}
+section:not(.TEXT) .goal+.goal{border-top:1px solid #9dcaff20;padding-top:7px;}
+
+/* Instrument panels: a quiet glass surface, aligned figures and a single accent on live data. */
+body section.SOLID[id]::before{background:linear-gradient(180deg,rgba(23,32,41,.93),rgba(12,19,25,.89));border:1px solid rgba(198,218,229,.23);box-shadow:none;}
+body section.SOLID[id]:not(.square){border-radius:4px;}
+body.light section.SOLID[id]::before{background:rgba(248,250,249,.93);border-color:#b8c5cb;}
+body section.no-border[id]::before{border:0;}
+body header{margin:0 0 7px;padding:0 0 5px;border-bottom:1px solid #91aab430;}
+body .hud-heading svg{width:12px;height:12px;}
+body header .eyebrow{font-size:9px;letter-spacing:.3px;}
+#FPS,#BPS{padding:5px 8px;}
+#FPS .telemetry-icon,#BPS .telemetry-icon{width:15px;height:16px;background:none;}
+#FPS .telemetry-icon svg,#BPS .telemetry-icon svg{width:15px;height:15px;}
+#FPS .telemetry-metric strong,#BPS .telemetry-metric strong{font-size:16px;}
+#BPS .telemetry-detail{padding-left:24px;}
+#SESSION .session-earned{display:flex;align-items:baseline;justify-content:space-between;margin:3px 0 5px;}
+#SESSION .session-earned strong{font-size:20px;}
+#SESSION .session-drops{margin-top:3px;padding-top:4px;}
+#SESSION .row{min-height:18px;}
+body section .goal{padding:3px 0;margin:0;}
+body section:not(.TEXT) .goal+.goal{padding-top:4px;border:0;}
+body .inventory-grid{gap:2px;}
+body .inventory-grid .slot{border:0;border-bottom:1px solid #b1c6d02b;background:#b1c6d00c;border-radius:1px;}
+
+#FPS,#BPS{padding:4px 7px;}
+#FPS .telemetry-icon,#BPS .telemetry-icon{display:none;}
+#FPS .telemetry-metric strong,#BPS .telemetry-metric strong{font-size:14px;line-height:16px;}
+#BPS .telemetry-detail{padding-left:0;}
+#COORDINATES .telemetry-position{display:flex;align-items:center;gap:7px;}
+#COORDINATES .telemetry-position>span{display:flex;flex-direction:row;align-items:baseline;gap:3px;}
+#COORDINATES .telemetry-position small{margin:0;}
+
+#FPS .telemetry-metric>div,#BPS .telemetry-metric>div{align-items:baseline;gap:4px;}
+#FPS .telemetry-metric>div>span,#BPS .telemetry-metric>div>span{font-size:11px;font-weight:600;color:var(--ink);}
+#COORDINATES .telemetry-position small{font-size:10px;font-weight:600;}

@@ -9,12 +9,27 @@ import kiru.swing.menus.MenuRules;
 public final class UiChecks {
     public static void main(String[] args){
         require(kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_A)==65&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_H)==72&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE)==27&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT)==39&&kiru.swing.web.WebUi.browserKey(com.mojang.blaze3d.platform.InputConstants.KEY_F5)==116,"Native keyboard codes were not translated to browser virtual keys");
+        var shortList=java.util.List.of(new ModuleSettingsPresentation.Setting("Activé",false,false),new ModuleSettingsPresentation.Setting("Couleur",false,false),new ModuleSettingsPresentation.Setting("Information",true,false),new ModuleSettingsPresentation.Setting("Avancé",false,true),new ModuleSettingsPresentation.Setting("Couleur",false,false));
+        require(ModuleSettingsPresentation.choose(shortList,java.util.List.of("COULEUR")).equals(java.util.List.of(1)),"Essential settings repeated values or exposed activation/advanced fields");
+        var wheelRows=java.util.List.of(new ModuleSettingsPresentation.Setting("Modifier les 8 commandes",false,false),new ModuleSettingsPresentation.Setting("Enable command wheel",false,false),new ModuleSettingsPresentation.Setting("Slot 1",false,false));
+        require(ModuleSettingsPresentation.choose(wheelRows,ModuleSettingsPresentation.preferred("wheel")).equals(java.util.List.of(0,1)),"Wheel essentials exposed a partial set of command slots");
+        var many=new java.util.ArrayList<ModuleSettingsPresentation.Setting>();for(int i=0;i<20;i++)many.add(new ModuleSettingsPresentation.Setting("Option "+i,false,false));
+        require(ModuleSettingsPresentation.choose(many,java.util.List.of()).size()==6&&many.size()==20,"Essential projection changed the original settings or exceeded six controls");
+        var paths=new java.util.HashSet<String>();var colors=new java.util.HashSet<Integer>();
+        for(String id:kiru.swing.modules.ModuleCatalog.ORDER){
+            require(ModuleIdentity.known(id)&&paths.add(ModuleIdentity.svg(id)),"Built-in module lacks its own icon: "+id);colors.add(ModuleIdentity.color(id));
+            try(var png=UiChecks.class.getResourceAsStream("/assets/kiru/textures/ui/modules/"+id+".png")){require(png!=null,"Native module icon missing: "+id);var pixels=javax.imageio.ImageIO.read(png);require(pixels.getWidth()==64&&pixels.getHeight()==64,"Incorrect icon dimensions");}catch(java.io.IOException failure){throw new AssertionError(failure);}
+        }
+        require(colors.size()>=8,"Module identities lost their color distinctions");
         var names=new kiru.swing.hud.NameplateSettings();names.scale=Double.NaN;names.opacity=-1;names.distance=999;names.backgroundHex="not a colour";names.sanitize();
         require(names.scale==1&&names.opacity==0&&names.distance==64&&names.backgroundHex.equals("11151B"),"Nameplate settings not bounded");
         names.distance=48;require(names.inRange(48*48)&&!names.inRange(49*49)&&!names.inRange(Double.NaN),"Nameplate distance limit failed");
         names.opacity=.5;require(names.backgroundColor()==0x8011151B,"Nameplate background opacity or colour incorrect");names.background=false;require(names.backgroundColor()>>>24==0,"Disabled nameplate background remains opaque");
         var status=new kiru.swing.hud.PlayerStatusSettings();status.layout=null;status.opacity=Double.NaN;status.offset=-99;status.health="?";status.sanitize();
         require(status.layout==kiru.swing.hud.PlayerStatusSettings.Layout.COMPACT&&status.opacity==.8&&status.offset==2&&status.health.equals("D7868F"),"Player status config migration failed");
+        var migrated=new Gson().fromJson("{}",kiru.swing.hud.PlayerStatusSettings.class);require(migrated.enabled&&!migrated.hideAll&&migrated.mainIndicators()==4&&migrated.airVisible&&migrated.mountVisible,"Old status settings lost indicators");
+        migrated.hideAll=true;var savedStatus=new Gson().fromJson(new Gson().toJson(migrated),kiru.swing.hud.PlayerStatusSettings.class);require(savedStatus.enabled&&savedStatus.hideAll,"Hide-all disabled the module or failed to persist");
+        for(int mask=0;mask<16;mask++){migrated.healthVisible=(mask&1)!=0;migrated.foodVisible=(mask&2)!=0;migrated.armorVisible=(mask&4)!=0;migrated.xpVisible=(mask&8)!=0;require(migrated.mainIndicators()==Integer.bitCount(mask),"Status switches are not independent");var bounds=kiru.swing.hud.StatusGeometry.rows(640,360,220,200,330,23,(migrated.mainIndicators()+1)/2,0,4);require(bounds.y()+bounds.height()<=326,"Status indicators overlap hotbar");}
         for(int sw:new int[]{320,427,640,960})for(int sh:new int[]{240,360,540})for(boolean full:new boolean[]{false,true})for(int extra=0;extra<=2;extra++){
             var statusLayout=kiru.swing.hud.StatusGeometry.fit(sw,sh,(sw-222)/2,222,sh-28,full,extra,4);
             require(statusLayout.x()>=0&&statusLayout.x()+statusLayout.width()<=sw&&statusLayout.y()>=0&&statusLayout.y()+statusLayout.height()<=sh-28,"Status HUD overlaps hotbar or leaves viewport");
@@ -65,14 +80,15 @@ public final class UiChecks {
         require(options.cardStyle("session")==SurfaceStyle.GLASS,"Module did not inherit global surface");
         options.module("session").style=SurfaceStyle.TEXT;
         require(options.cardStyle("session")==SurfaceStyle.TEXT,"Module surface override ignored");
-        require(options.theme==UiOptions.Theme.OBSIDIAN&&options.layout==UiOptions.Layout.STANDARD&&options.icons&&options.descriptions,"Old config lost default interface choices");
+        require(options.theme==UiOptions.Theme.VECTOR&&options.layout==UiOptions.Layout.STANDARD&&options.icons&&options.descriptions,"Fresh config did not receive the colorful interface while retaining layout and icons");
         options.theme=null;options.layout=null;options.accent="#aAbB22";options.radius=500;options.opacity=Double.NaN;options.dim=-100;options.modules=null;options.sanitize();
         require(options.accent.equals("AABB22")&&options.radius==12&&options.opacity==1&&options.dim==0&&options.modules!=null,"Interface choices not sanitised");
         options.module("session").favourite=true;options.module("session").alias="Mon minage";options.module("session").accent="BAD";options.module("session").style=SurfaceStyle.TEXT;options.sanitize();
         var restored=new Gson().fromJson(new Gson().toJson(options),UiOptions.class);restored.sanitize();
-        require(restored.module("session").favourite&&restored.module("session").alias.equals("Mon minage")&&restored.module("session").accent.equals("D4D4D4"),"Per-module preferences not retained independently");
+        require(restored.module("session").favourite&&restored.module("session").alias.equals("Mon minage")&&restored.module("session").accent.equals(ClientSkin.hex(ClientSkin.ACCENT)),"Per-module preferences not retained independently");
         for(var theme:UiOptions.Theme.values()){
             options.theme=theme;
+            if(theme==UiOptions.Theme.PAPER)require((options.tint(ClientSkin.PANEL)&0xffffff)>0xd0d0d0,"Light theme kept a dark Vector surface");
             require((options.tint(0x80202020)>>>24)==128,"Theme changed surface transparency");
             require(options.tint(0xFFCC3377)==0xFFCC3377,"Theme recoloured a semantic rarity/accent colour");
             require(options.tint(options.text())==options.text()&&options.tint(options.line())==options.line(),"Palette applied twice to themed ink or borders");
@@ -120,7 +136,7 @@ public final class UiChecks {
         var oldPanel=new Gson().fromJson("{\"scale\":0.85}",kiru.swing.hud.PanelLayout.class);
         require(oldPanel.style==SurfaceStyle.INHERIT,"Old panel did not inherit global HUD style");
         require(oldPanel.background&&oldPanel.border&&oldPanel.rounded&&oldPanel.opacity==1,"Old HUD files lost their background defaults");
-        System.out.println("UI_CHECKS_PASSED 10 palettes, 8 distinct layouts, 7 surfaces, preview geometry, native actions, module overrides and HUD migration");
+        System.out.println("UI_CHECKS_PASSED 11 palettes, distinct module identities and bounded essential settings,, 8 distinct layouts, 7 surfaces, preview geometry, native actions, module overrides and HUD migration");
     }
     private static void require(boolean value,String message){if(!value)throw new AssertionError(message);}
 }

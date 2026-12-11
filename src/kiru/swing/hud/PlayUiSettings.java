@@ -25,5 +25,5 @@ public final class PlayUiSettings {
         hotbarGap=Math.clamp(hotbarGap,0,8);hotbarSize=Math.clamp(hotbarSize,20,26);
     }
     public static PlayUiSettings get(){return ModuleSettings.data.playUi;}
-    public static void save(){get().sanitize();ModuleSettings.save();}
+    public static void save(){get().sanitize();kiru.swing.web.WebHud.invalidate();ModuleSettings.save();}
 }

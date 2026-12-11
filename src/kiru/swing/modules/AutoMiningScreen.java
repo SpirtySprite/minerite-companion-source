@@ -1,22 +1,46 @@
 package kiru.swing.modules;
+
 import kiru.swing.hud.SettingsScreen;
 import java.util.Locale;
+
 public final class AutoMiningScreen extends SettingsScreen {
- private String yaw,pitch;
- public AutoMiningScreen(){super("Auto mining","Movement and mining / "+AutoMining.binding()+" to toggle");var t=ModuleSettings.data.autoMining.target;var mc=net.minecraft.client.Minecraft.getInstance();yaw=fmt(t.configured?t.yaw:mc.player==null?0:ViewTarget.wrapYaw(mc.player.getYRot()));pitch=fmt(t.configured?t.pitch:mc.player==null?0:mc.player.getXRot());}
- @Override protected void init(){AutoMining.stop();super.init();}
- @Override protected void describe(){
-  var s=ModuleSettings.data.autoMining;
-  group("Movement");toggle("Enable shortcut","Opening menus stops the current run",()->ModuleSettings.data.autoMiningEnabled,()->{ModuleSettings.data.autoMiningEnabled=!ModuleSettings.data.autoMiningEnabled;ModuleSettings.save();});
-  toggle("Walk forward",AutoMining.modeBinding()+" switches walking and sprinting",()->s.forward,()->{s.forward=!s.forward;ModuleSettings.save();});
-  toggle("Hold mining input","Keep left click held while the run is active",()->s.mine,()->{s.mine=!s.mine;ModuleSettings.save();});
-  group("Direction");toggle("Apply direction on start","Use the saved yaw and pitch when toggled",()->s.applyAngles,()->{s.applyAngles=!s.applyAngles;ModuleSettings.save();});
-  field("Yaw","Horizontal direction; any finite number",()->yaw,v->{yaw=v;message="Direction not saved";});field("Pitch","-90 up / 0 level / 90 down",()->pitch,v->{pitch=v;message="Direction not saved";});
-  action("Capture view","Copy your current direction",()->"Capture",()->{var p=net.minecraft.client.Minecraft.getInstance().player;if(p!=null){yaw=fmt(ViewTarget.wrapYaw(p.getYRot()));pitch=fmt(p.getXRot());message="Save direction to keep this target";}});
-  action("Use saved angles","Copy the target from Saved angles",()->"Copy",()->{var t=ModuleSettings.data.viewTarget;if(t.configured){yaw=fmt(t.yaw);pitch=fmt(t.pitch);message="Save direction to keep this target";}else message="No saved angle target yet";});
-  action("Save direction","Store both angles for your next run",()->"Save",()->save());
- }
- private void save(){try{double a=Double.parseDouble(yaw.strip().replace(',','.')),b=Double.parseDouble(pitch.strip().replace(',','.'));if(!Double.isFinite(a)||!Double.isFinite(b))throw new NumberFormatException();var t=ModuleSettings.data.autoMining.target;t.yaw=a;t.pitch=b;t.configured=true;t.sanitize();yaw=fmt(t.yaw);pitch=fmt(t.pitch);ModuleSettings.save();message="Direction saved";}catch(NumberFormatException e){message="Enter valid numbers for yaw and pitch";}}
- @Override protected String defaultStatus(){return "Après modification des angles, cliquez sur Enregistrer";}
- private static String fmt(double v){return String.format(Locale.ROOT,"%.3f",v);}
+    private String yaw,pitch;
+    public AutoMiningScreen(){
+        super("Minage automatique","Tenez votre pioche, regardez la direction souhaitée, puis démarrez. Le mode adaptatif s’occupe du reste.");
+        var t=ModuleSettings.data.autoMining.target;var p=net.minecraft.client.Minecraft.getInstance().player;
+        yaw=fmt(t.configured?t.yaw:p==null?0:ViewTarget.wrapYaw(p.getYRot()));pitch=fmt(t.configured?t.pitch:p==null?0:p.getXRot());
+    }
+    @Override protected void describe(){
+        var s=ModuleSettings.data.autoMining;
+        group("Pour commencer","Aucun angle ni gabarit à saisir. Le terrain chargé, la portée du serveur et les informations de la pioche guident les décisions.");
+        action("Démarrer le minage","Le mode adaptatif attend votre retour au jeu pour agir. Tenez une pioche en main.",()->AutoMining.active()?"En cours":"Démarrer",AutoMining::start);
+        action("Arrêter le minage","Rend immédiatement le contrôle du déplacement et de la visée",()->AutoMining.active()?"Arrêter":"À l’arrêt",AutoMining::stop);
+        info("État actuel","Le module explique ses pauses et son activité",AutoMining::status);
+        toggle("Mode adaptatif","Visée, allure, détection de la pioche et contournement. Désactivez-le pour retrouver les commandes manuelles.",()->s.adaptive,()->{AutoMining.stop();s.adaptive=!s.adaptive;ModuleSettings.save();});
+        info("Pioche détectée","Dimensions connues dans sa description et portée réelle ; un gabarit inconnu reste à 1 × 1 × 1",AutoMining::detectedTool);
+        info("Pendant une interface","Le mode adaptatif suspend ses entrées. Le déplacement manuel, les dégâts et une pioche presque cassée l’arrêtent.",()->"Contrôle immédiat");
+        group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
+        action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this)));
+        toggle("Enable shortcut","Autoriser le raccourci de ce module. Le bouton Démarrer l’active également.",()->ModuleSettings.data.autoMiningEnabled,()->{ModuleSettings.data.autoMiningEnabled=!ModuleSettings.data.autoMiningEnabled;if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();ModuleSettings.save();});
+        info("Débit observé","Estimation locale des deux dernières secondes ; ce n’est pas un compteur personnel du serveur",AutoMining::rate);
+        action("Galeries automatiques","Minage intelligent reste indépendant pour les parcours en galeries",()->"Ouvrir",()->minecraft.gui.setScreen(new SmartMiningScreen()));
+        advancedGroup("Commandes manuelles","Toutes les commandes d’origine restent ici. Le maintien en arrière-plan et le choix manuel marche/sprint restent disponibles en désactivant le mode adaptatif.");
+        toggle("Walk forward",AutoMining.modeBinding()+" alterne marche et sprint en mode manuel",()->s.forward,()->{s.forward=!s.forward;ModuleSettings.save();});
+        toggle("Hold mining input","Autoriser le minage pendant une session ; le mode adaptatif n’attaque que les blocs accessibles",()->s.mine,()->{s.mine=!s.mine;if(!s.mine&&minecraft.gameMode!=null)minecraft.gameMode.stopDestroyBlock();ModuleSettings.save();});
+        toggle("Optimiser les BPS","En mode manuel : adapter la visée et comparer marche/sprint. Le mode adaptatif le fait automatiquement.",()->s.optimiseBps,()->{s.optimiseBps=!s.optimiseBps;ModuleSettings.save();});
+        advancedGroup("Direction enregistrée","Optionnel : utilisez votre direction actuelle, ou retrouvez ici tous les contrôles d’angles d’origine.");
+        toggle("Apply direction on start","Utiliser les angles enregistrés comme direction initiale ; le mode adaptatif peut ensuite contourner",()->s.applyAngles,()->{s.applyAngles=!s.applyAngles;ModuleSettings.save();});
+        field("Yaw","Direction horizontale ; tout nombre fini",()->yaw,v->{yaw=v;message="Direction non enregistrée";});
+        field("Pitch","−90 vers le haut / 0 horizontal / 90 vers le bas",()->pitch,v->{pitch=v;message="Direction non enregistrée";});
+        action("Capture view","Copier la direction actuelle, sans l’enregistrer immédiatement",()->"Capturer",()->{if(minecraft.player!=null){yaw=fmt(ViewTarget.wrapYaw(minecraft.player.getYRot()));pitch=fmt(minecraft.player.getXRot());message="Cliquez sur Enregistrer la direction pour la conserver";}});
+        action("Use saved angles","Copier la cible du module Angles enregistrés",()->"Copier",()->{var t=ModuleSettings.data.viewTarget;if(t.configured){yaw=fmt(t.yaw);pitch=fmt(t.pitch);message="Direction copiée, non enregistrée";}else message="Aucun angle enregistré";});
+        action("Save direction","Enregistrer les deux angles pour le prochain démarrage",()->"Enregistrer",this::saveDirection);
+    }
+    private void saveDirection(){
+        try{double a=Double.parseDouble(yaw.strip().replace(',','.')),b=Double.parseDouble(pitch.strip().replace(',','.'));if(!Double.isFinite(a)||!Double.isFinite(b))throw new NumberFormatException();
+            var t=ModuleSettings.data.autoMining.target;t.yaw=a;t.pitch=b;t.configured=true;t.sanitize();yaw=fmt(t.yaw);pitch=fmt(t.pitch);ModuleSettings.save();message="Direction enregistrée";
+        }catch(NumberFormatException invalid){message="Saisissez des nombres valides pour les deux angles";}
+    }
+    @Override protected String defaultStatus(){return AutoMining.status();}
+    private static String fmt(double value){return String.format(Locale.ROOT,"%.3f",value);}
 }

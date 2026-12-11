@@ -4,9 +4,9 @@
   "provides": [
     "kiru_pickaxe_swing"
   ],
-  "version": "1.46.1-major-beta.5",
-  "name": "Minerite Companion",
-  "description": "Le compagnon de Minerite : suivi du minage, objectifs, interfaces personnalisÃ©es et atelier de pioches.",
+  "version": "1.46.1-major-beta.20",
+  "name": "Vector",
+  "description": "Interface de jeu, suivi du minage et outils pour Minerite.",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -31,7 +31,7 @@
       "file": "META-INF/jars/cosmetica-fabric-2.0.1-26.2.jar"
     }
   ],
-  "icon": "assets/kiru/textures/ui/minerite.png",
+  "icon": "assets/kiru/textures/ui/vector.png",
   "contact": {
     "issues": "https://github.com/SpirtySprite/minerite-companion/issues",
     "homepage": "https://plugins.voidwake.fr/minerite-companion/documentation.html"

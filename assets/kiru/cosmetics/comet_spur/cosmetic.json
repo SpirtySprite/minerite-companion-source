@@ -1,0 +1,24 @@
+{
+  "id": "comet_spur",
+  "name": "Éperon cométaire",
+  "kind": "ankle",
+  "model": "model.mesh",
+  "texture": "comet_spur.png",
+  "source": "art/cosmetics/comet_spur/comet_spur.bbmodel",
+  "source_units_per_block": 16,
+  "model_units_per_block": 1,
+  "attachment": {
+    "part": "right_leg",
+    "translation": [
+      0,
+      24,
+      0
+    ],
+    "scale": 1.0
+  },
+  "animations": {
+    "idle": "comet_spur.idle",
+    "walk": "comet_spur.walk"
+  },
+  "default_animation": "comet_spur.idle"
+}

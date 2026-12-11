@@ -42,7 +42,7 @@ public final class NativeAddonInstaller {
         Path mods=Path.of(p.getProperty("mods")).toRealPath(),target=mods.resolve(filename(id,release)),old=p.getProperty("old","").isEmpty()?null:Path.of(p.getProperty("old")).toAbsolutePath().normalize();
         if(old!=null){
             if(!old.getParent().toRealPath().equals(mods)||Files.isSymbolicLink(old)||!Files.isRegularFile(old,LinkOption.NOFOLLOW_LINKS)||!hash(old).equals(p.getProperty("oldSha256")))throw new IOException("Installed add-on changed since approval");
-            var previous=metadata(old);if(!id.equals(previous.get("id"))||!(previous.get("entrypoints") instanceof Map<?,?> entries)||!entries.containsKey("minerite-companion"))throw new IOException("The existing JAR is not a Companion add-on");
+            var previous=metadata(old);if(!id.equals(previous.get("id"))||!(previous.get("entrypoints") instanceof Map<?,?> entries)||!entries.containsKey("minerite-companion"))throw new IOException("Le fichier JAR existant ne correspond pas à cette extension Java.");
         }
         validate(stage,id,version,expected,size);
         if(Files.exists(target))throw new IOException("Target file already exists");

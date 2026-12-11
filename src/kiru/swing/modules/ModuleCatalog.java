@@ -6,31 +6,32 @@ import java.util.Locale;
 
 
 public final class ModuleCatalog {
-    public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes", "Extensions"};
+    public static final String[] CATEGORIES={"Tous", "Minage", "Affichage", "Apparence", "Interfaces", "Commandes", "Jeux", "Extensions"};
     public static final List<String> ORDER=List.of("session","objectives","crafting","alerts","counters",
-        "fps","coordinates","inventory","playerstatus","nameplates","studio","textures","cosmetics","rarity","overlay","crosshair","zoom",
-        "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus","wheel","angles","auto");
+        "bps","fps","coordinates","inventory","playerstatus","nameplates","studio","textures","cosmetics","localcosmetics","rarity","overlay","crosshair","zoom",
+        "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus","wheel","angles","auto","smartauto","cameralock","clicker","noel");
     public static String name(String id){if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);return module==null?id:module.definition.name();}if(id.startsWith("addon:")){var module=kiru.swing.addons.AddonManager.module(id);return module==null?id:module.name;}return switch(id){
-        case "session"->"Session de minage";case "objectives"->"Objectifs d’évolution";case "crafting"->"Calculateur de fabrication";case "alerts"->"Alertes de minerais";
-        case "counters"->"Compteurs du serveur";case "fps"->"FPS";case "coordinates"->"Coordonnées";case "inventory"->"Aperçu de l’inventaire";
+        case "noel"->"Calendrier de Noël";case "localcosmetics"->"Parures et compagnons";case "clicker"->"Mine de poche";case "session"->"Session de minage";case "objectives"->"Objectifs d’évolution";case "crafting"->"Calculateur de fabrication";case "alerts"->"Alertes de minerais";
+        case "bps"->"BPS";case "counters"->"Compteurs du serveur";case "fps"->"FPS";case "coordinates"->"Coordonnées";case "inventory"->"Aperçu de l’inventaire";
         case "studio"->"Atelier de pioches";case "textures"->"Textures des minerais";case "cosmetics"->"Garde-robe";case "rarity"->"Bordures de rareté";case "overlay"->"Surbrillance des blocs";
         case "playerstatus"->"\u00c9tat du joueur";case "nameplates"->"Noms des joueurs";case "zoom"->"Zoom";case "crosshair"->"Viseur";case "chat"->"Tchat";case "inventoryStyle"->"Inventaire";case "hotbar"->"Barre d’accès rapide";case "tab"->"Liste des joueurs";case "servermenus"->"Menus du serveur";case "frontmenus"->"Accueil et serveurs";
-        case "wheel"->"Roue de commandes";case "angles"->"Angles enregistrés";case "auto"->"Minage automatique";default->id;
+        case "wheel"->"Roue de commandes";case "angles"->"Angles enregistrés";case "smartauto"->"Minage intelligent";case "auto"->"Minage automatique";case "cameralock"->"Verrouillage de la caméra";default->id;
     };}
     public static List<kiru.swing.hud.HudLayout.Widget> widgets(String id){return switch(id){
-        case "session"->List.of(kiru.swing.hud.HudLayout.Widget.SESSION);case "objectives"->List.of(kiru.swing.hud.HudLayout.Widget.OBJECTIVES);
+        case "bps"->List.of(kiru.swing.hud.HudLayout.Widget.BPS);case "session"->List.of(kiru.swing.hud.HudLayout.Widget.SESSION);case "objectives"->List.of(kiru.swing.hud.HudLayout.Widget.OBJECTIVES);
         case "crafting"->List.of(kiru.swing.hud.HudLayout.Widget.CRAFT);case "alerts"->List.of(kiru.swing.hud.HudLayout.Widget.ALERTS);
         case "counters"->List.of(kiru.swing.hud.HudLayout.Widget.BALANCE,kiru.swing.hud.HudLayout.Widget.GEMS,kiru.swing.hud.HudLayout.Widget.PRESTIGE);
-        case "fps"->List.of(kiru.swing.hud.HudLayout.Widget.FPS);case "coordinates"->List.of(kiru.swing.hud.HudLayout.Widget.COORDINATES);case "inventory"->List.of(kiru.swing.hud.HudLayout.Widget.INVENTORY);default->List.of();
+        case "playerstatus"->List.of(kiru.swing.hud.HudLayout.Widget.STATUS);case "fps"->List.of(kiru.swing.hud.HudLayout.Widget.FPS);case "coordinates"->List.of(kiru.swing.hud.HudLayout.Widget.COORDINATES);case "inventory"->List.of(kiru.swing.hud.HudLayout.Widget.INVENTORY);default->List.of();
     };}
     public static String widgetName(kiru.swing.hud.HudLayout.Widget widget){return switch(widget){
         case SESSION->"Session de minage";case OBJECTIVES->"Objectifs de pioche";case CRAFT->"Objectif de fabrication";case ALERTS->"Alertes de minerais";
-        case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case FPS->"FPS";case COORDINATES->"Coordonnées";case INVENTORY->"Aperçu d’inventaire";
+        case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case BPS->"Blocs par seconde";case FPS->"FPS";case COORDINATES->"Coordonnées";case INVENTORY->"Aperçu d’inventaire";case STATUS->"État du joueur";
     };}
     public static String category(String id){if(id.startsWith("addon:")||id.startsWith("java:"))return "Extensions";return switch(id){
-        case "session","objectives","crafting","alerts" -> "Minage";
-        case "counters","fps","coordinates","inventory","playerstatus" -> "Affichage";
-        case "studio","textures","cosmetics","rarity","overlay","crosshair","zoom","nameplates" -> "Apparence";
+        case "bps","session","objectives","crafting","alerts","smartauto" -> "Minage";
+        case "clicker"->"Jeux";
+        case "noel","counters","fps","coordinates","inventory","playerstatus" -> "Affichage";
+        case "studio","textures","cosmetics","localcosmetics","rarity","overlay","crosshair","zoom","nameplates" -> "Apparence";
         case "chat","inventoryStyle","hotbar","tab","servermenus","frontmenus" -> "Interfaces";
         default -> "Commandes";
     };}

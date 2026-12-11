@@ -129,14 +129,47 @@ public final class MenuRules {
     }
     public static Layout fit(int sw,int sh,Kind kind,boolean categories){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
+        if(kind==Kind.SHOP){
+            w=Math.min(490,sw-16);h=Math.min(346,sh-16);
+            int cols=w>=280?2:1;
+            int space=h-174;
+            int rowCount=space>=104?2:1;
+            int cardHeight=Math.max(32,(space-(rowCount-1)*7)/rowCount);
+            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(w-32-(cols-1)*8)/cols,cardHeight,0);
+        }
         int categoryHeight=categories?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;
-        int detail=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS&&w>=620&&h>=300&&kind!=Kind.PRESTIGE?202:0;
+        boolean inspector=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS && w>=620 && h>=300;
+        int detail=inspector?switch(kind){
+            case UPGRADES, PRESTIGE, SERVERS, BALTOP -> 0;
+            case SHOP, ORES -> 184;
+            case AUCTIONS, MY_AUCTIONS -> 194;
+            default -> 212;
+        }:0;
         int body=w-32-(detail>0?detail+14:0);
-        int columns=kind==Kind.UPGRADES||kind==Kind.BALTOP||kind==Kind.PRESTIGE?1:Math.max(1,body/(kind==Kind.SERVERS?160:kind==Kind.ORES?88:126));
-        int target=kind==Kind.PRESTIGE?Math.max(68,h-134):kind==Kind.SERVERS?94:kind==Kind.UPGRADES?68:kind.auction()?90:76;
-        if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT&&kind!=Kind.PRESTIGE&&kind!=Kind.UPGRADES)target=Math.max(48,target-12);
-        int rows=Math.max(1,(h-134-categoryHeight)/target),ch=Math.max(28,(h-134-categoryHeight)/rows-7);
+        int columns=switch(kind){
+            case UPGRADES, BALTOP, PRESTIGE, AUCTIONS, MY_AUCTIONS -> 1;
+            case SHOP -> Math.max(1,body/132);
+            case SERVERS -> Math.max(1,body/198);
+            case ORES -> Math.max(1,body/100);
+            case AUTOSELL, SELL -> Math.max(1,body/174);
+            default -> Math.max(1,body/145);
+        };
+        int target=switch(kind){
+            case SHOP -> 102;
+            case AUCTIONS, MY_AUCTIONS -> 43;
+            case UPGRADES -> 58;
+            case PRESTIGE -> Math.max(68,h-134);
+            case SERVERS -> 96;
+            case BALTOP -> 68;
+            default -> 76;
+        };
+        if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT && kind!=Kind.PRESTIGE)target-=6;
+        int available=h-134-categoryHeight;
+        int minimum=kind.auction()?34:kind==Kind.UPGRADES?46:categories?48:60;
+        target=Math.max(minimum+7,target);
+        int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),available/(minimum+7)));
+        int ch=Math.max(28,Math.min(target-7,available/rows-7));
         return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(body-(columns-1)*8)/columns,ch,categoryHeight);
     }
 }

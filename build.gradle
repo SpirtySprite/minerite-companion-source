@@ -191,6 +191,13 @@ tasks.named('processResources') {
     inputs.property('minecraft', minecraft_version)
     doLast {
         def metadata = new JsonSlurper().parse(file('fabric.mod.json'))
+        new File(destinationDir, 'assets/kiru/client-name.txt').setText(metadata.name + '\n', 'UTF-8')
+        ['fr_fr', 'en_us'].each { locale ->
+            def relative = "assets/kiru/lang/${locale}.json"
+            def messages = new JsonSlurper().parse(file(relative))
+            messages.replaceAll { key, value -> value.replace('{client}', metadata.name) }
+            new File(destinationDir, relative).setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(messages)), 'UTF-8')
+        }
         metadata.depends.minecraft = minecraft_version
         if (modernMinecraft) {
             metadata.remove('jars')
@@ -221,6 +228,7 @@ def checks = [
     'kiru.swing.addons.NativeAddonChecks',
     'kiru.swing.SwingChecks',
     'kiru.swing.modules.ZoomChecks',
+    'kiru.swing.modules.PickaxeLibraryChecks',
     'kiru.swing.hud.RuntimeLinkChecks',
     'kiru.swing.hud.MixinTargetChecks',
     'kiru.swing.hud.AtlasChecks',
@@ -232,6 +240,15 @@ def checks = [
     'kiru.swing.alerts.AlertChecks',
     'kiru.swing.hud.HudChecks',
     'kiru.swing.modules.ModuleChecks',
+    'kiru.swing.modules.NoelChecks',
+    'kiru.swing.modules.SmartMiningChecks',
+    'kiru.swing.clicker.ClickerChecks',
+    'kiru.swing.clicker.ClickerAdventureChecks',
+    'kiru.swing.clicker.ClickerBalanceChecks',
+    'kiru.swing.clicker.ClickerPackChecks',
+    'kiru.swing.clicker.ClickerLegacyChecks',
+    'kiru.swing.clicker.ClickerNumericChecks',
+    'kiru.swing.clicker.ClickerStoreChecks',
     'kiru.swing.modules.SettingsWriterChecks',
     'kiru.swing.modules.ModulePolicyChecks',
     'kiru.swing.ui.UiChecks',
@@ -244,7 +261,11 @@ def checks = [
     'kiru.swing.ui.MotionChecks',
     'kiru.swing.ui.VisualPolishChecks',
     'kiru.swing.menus.MenuChecks',
-    'kiru.swing.front.CompanionChecks'
+    'kiru.swing.front.CompanionChecks',
+    'kiru.swing.ui.DossierChecks',
+    'kiru.swing.cosmetics.CosmeticChecks',
+    'kiru.swing.stats.MiningRateChecks',
+    'kiru.swing.weapons.KnifeChecks'
 ]
 
 checks.eachWithIndex { entrypoint, index ->
@@ -277,12 +298,12 @@ tasks.register('writeReleaseNotes') {
         if (release == null) throw new GradleException("Missing patch notes for ${releaseVersion}")
         def beta = releaseVersion.contains('-') && !(releaseVersion ==~ /[0-9]+\.[0-9]+\.[0-9]+-(minor|major)-stable/)
         if ((release.channel == 'beta') != beta) throw new GradleException('Release channel does not match version')
-        def text = "# ${release.title}\n\n**${release.version} · ${beta ? 'Bêta' : 'Stable'} · ${release.date}**\n\n${release.summary}\n"
+        def text = "# ${release.title}\n\n**${release.version} Â· ${beta ? 'BÃªta' : 'Stable'} Â· ${release.date}**\n\n${release.summary}\n"
         release.sections.each { section ->
             text += "\n## ${section.title}\n\n"
             section.items.each { item -> text += "- ${item}\n" }
         }
-        text += '\n[Journal des versions](https://plugins.voidwake.fr/minerite-companion/) · Minecraft 26.2 et 26.3 · Fabric · Java 25\n'
+        text += '\n[Journal des versions](https://plugins.voidwake.fr/minerite-companion/) Â· Minecraft 26.2 et 26.3 Â· Fabric Â· Java 25\n'
         output.get().asFile.parentFile.mkdirs()
         output.get().asFile.setText(text, 'UTF-8')
     }
@@ -302,4 +323,14 @@ tasks.named('build') {
 }
 if (providers.gradleProperty('ultralightPrototype').isPresent()) {
     apply from: 'prototypes/ultralight/prototype.gradle'
+}
+
+
+tasks.named('jar') {
+    exclude { entry ->
+        def assetPath = entry.path
+        assetPath.startsWith('assets/kiru/web/clicker-art/') &&
+            (assetPath.endsWith('.svg') ||
+             (assetPath.endsWith('.png') && file(assetPath.substring(0, assetPath.length() - 4) + '.webp').isFile()))
+    }
 }

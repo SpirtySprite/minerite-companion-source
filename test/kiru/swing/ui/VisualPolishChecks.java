@@ -4,6 +4,21 @@ import kiru.swing.modules.PreviewOrbit;
 
 public final class VisualPolishChecks {
     public static void main(String[] args){
+        var loreSource=net.minecraft.network.chat.Component.literal("Pioche ").withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0xABCDEF).withBold(true)).append(net.minecraft.network.chat.Component.literal("\ue100")).append(net.minecraft.network.chat.Component.literal(" Modele").withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.parse("nexo:rank")))));
+        var out=new StringBuilder();var glyphCount=new int[1];
+        RpgSurfaces.typography(loreSource).accept((index,style,code)->{
+            out.appendCodePoint(code);glyphCount[0]++;
+            require(style.getColor()!=null&&style.getColor().getValue()==0xABCDEF&&style.isBold(),"Lore lost server colour or emphasis");
+            var id=((net.minecraft.network.chat.FontDescription.Resource)style.getFont()).id().toString();
+            if(code==0xE100)require(id.equals("minecraft:default"),"Server glyph moved into the UI font");
+            else if(glyphCount[0]<=7)require(id.equals("kiru:ui"),"Normal lore did not use smooth typography");
+            else require(id.equals("nexo:rank"),"Explicit server font was overwritten");
+            return true;
+        });
+        require(out.toString().equals(loreSource.getString())&&glyphCount[0]==loreSource.getString().codePointCount(0,loreSource.getString().length()),"Lore characters changed");
+        require(LoreSections.classify("Niveau : 100/100")==LoreSections.Kind.STAT&&LoreSections.classify("Conditions d’évolution")==LoreSections.Kind.REQUIREMENT&&LoreSections.classify("Clic droit pour ouvrir")==LoreSections.Kind.ACTION,"Equipment sections did not recognise server lore");
+        require(LoreSections.progress("Niveau : 50 / 100").orElseThrow()==.5&&LoreSections.progress("Objectif : 0/3").orElseThrow()==0,"Lore progress did not reflect server values");
+        for(String invalid:java.util.List.of("3/0","4/3","12.5/30","sans objectif"))require(LoreSections.progress(invalid).isEmpty(),"Invalid lore became a progress bar");
         long start=1_000_000_000L;
         for(int fps:new int[]{20,30,60,144,240}){
             var scroll=new SmoothScroll();scroll.range(1200,240);scroll.step(start,true,180);

@@ -41,12 +41,16 @@ public abstract class ServerMenuMixin extends Screen implements kiru.swing.menus
     @Inject(method="containerTick",at=@At("HEAD"))
     private void kiru$menuTick(CallbackInfo ci){var view=kiru$view();if(view!=null&&view.active())view.tick();}
     @Inject(method={"onClose","removed"},at=@At("HEAD"))
-    private void kiru$closing(CallbackInfo ci){if(kiru$menuView!=null)kiru$menuView.closing();}
+    private void kiru$closing(CallbackInfo ci){kiru.swing.modules.NoelCalendar.closed(menu.containerId);if(kiru$menuView!=null)kiru$menuView.closing();}
     @Inject(method="extractRenderState",at=@At("HEAD"),cancellable=true)
     private void kiru$menuRender(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){
         var view=kiru$view();
-        if(view!=null&&view.active()){if(view.search.isFocused())setFocused(view.search);view.render(g,mx,my,dt,width,height);ci.cancel();}
+        if(view!=null&&view.active()){if(view.search.isFocused())setFocused(view.search);view.render(g,mx,my,dt,width,height);kiru.swing.modules.NoelCalendar.draw(g,menu.containerId,width,height);ci.cancel();}
         else if(view!=null)view.search.setFocused(false);
+    }
+    @Inject(method="extractRenderState",at=@At("RETURN"))
+    private void companion$noelCodes(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){
+        if(kiru$menuView==null||!kiru$menuView.active())kiru.swing.modules.NoelCalendar.draw(g,menu.containerId,width,height);
     }
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void kiru$menuClick(MouseButtonEvent event,boolean twice,CallbackInfoReturnable<Boolean> ci){

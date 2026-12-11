@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 
 public final class CompanionServersScreen extends JoinMultiplayerScreen {
     public static boolean vanillaNext;
+    private static final net.minecraft.resources.Identifier SERVER_MARK = net.minecraft.resources.Identifier.parse("kiru:textures/ui/minerite.png");
     private static final java.util.concurrent.ExecutorService PINGS=java.util.concurrent.Executors.newFixedThreadPool(4,Thread.ofPlatform().daemon().name("minerite-server-ping-",0).factory());
     private record Hit(int x,int y,int w,int h,ServerData server){boolean contains(double mx,double my){return mx>=x&&my>=y&&mx<x+w&&my<y+h;}}
     private static final class Icon implements AutoCloseable {
@@ -110,7 +111,7 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
             if(icon.fingerprint!=hash){icon.fingerprint=hash;try{icon.texture.upload(com.mojang.blaze3d.platform.NativeImage.read(bytes));icon.ready=true;}catch(Exception ignored){icon.ready=false;}}
             if(icon.ready){g.blit(RenderPipelines.GUI_TEXTURED,icon.texture.textureLocation(),x,y,0,0,size,size,64,64,64,64);return;}
         }
-        if(FrontSettings.address(data.ip).contains("minerite")){FrontTheme.logo(g,x,y,size);return;}
+        if(FrontSettings.address(data.ip).contains("minerite")){g.blit(RenderPipelines.GUI_TEXTURED,SERVER_MARK,x,y,0,0,size,size,64,64,64,64);return;}
         UiTheme.rounded(g,x,y,size,size,0xFF2C323B);String initial=data.name.isBlank()?"?":data.name.substring(0,1).toUpperCase(Locale.ROOT);
         FrontTheme.text(g,initial,x+size/3,y+size/3,size/33f,FrontTheme.MUTED,true);
     }
@@ -167,6 +168,7 @@ public final class CompanionServersScreen extends JoinMultiplayerScreen {
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(vertical==0||mx<layout.listX()||mx>=layout.listX()+layout.listWidth()||my<layout.listY()||my>=layout.listY()+layout.rows()*layout.rowHeight()-6)return false;page=listScroll.wheel(vertical);return true;}
     @Override public boolean keyPressed(KeyEvent event){
+        if(kiru.swing.ui.NativeSearch.shortcut(this,event,search))return true;
         if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_F6){vanilla();return true;}
         if(search.isFocused()){if(event.isEscape()){search.setFocused(false);setFocused(null);return true;}return search.keyPressed(event);}
         if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN&&selected!=null){join(selected);return true;}
