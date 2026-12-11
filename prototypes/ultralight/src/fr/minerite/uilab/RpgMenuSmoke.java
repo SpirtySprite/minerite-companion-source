@@ -109,23 +109,50 @@ public final class RpgMenuSmoke {
                     mc.options.guiScale().set(3);mc.resizeGui();
                     var open=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
                     open.setAccessible(true);open.invoke(preview.view,true);
-                    preview.view.search.setValue("Diamant");
+                    preview.view.search.setValue("Émeraude");
                 }
                 if(age==85){
                     var field=((ServerPreview)mc.gui.screen()).view.search;
                     if(field.getX()+field.getWidth()>=mc.gui.screen().width-138)throw new AssertionError("Compact search overlaps toolbar");
                     capture(api,"shop-compact-search");
-                    mc.options.guiScale().set(2);mc.resizeGui();
+                    var preview=(ServerPreview)mc.gui.screen();
+                    preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_DOWN);
+                    preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_END);
                 }
-                if(age==85)mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUCTIONS));
                 if(age==88){
+                    var preview=(ServerPreview)mc.gui.screen();
+                    preview.requireShopSlot(40);
+                    if(preview.clicked!=-1)throw new AssertionError("Browsing the results activated an item");
+                    preview.verifyShopOpen(mc,40);
+                    preview.view.search.setValue("Introuvable");
+                }
+                if(age==91){
+                    var preview=(ServerPreview)mc.gui.screen();
+                    preview.requireShopSlot(-1);
+                    capture(api,"shop-empty-search");
+                    var close=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
+                    close.setAccessible(true);close.invoke(preview.view,false);
+                }
+                if(age==94){
+                    var preview=(ServerPreview)mc.gui.screen();
+                    preview.checkShopEnd();preview.requireShopSlot(44);
+                    capture(api,"shop-search-return");
+                    preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_HOME);
+                    preview.requireShopSlot(9);
+                    preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT);
+                    preview.requireShopSlot(10);
+                    System.out.println("SHOP_SEARCH_RETURN_PASSED filtered keyboard browsing, empty state and restored last product across GUI scales");
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                    mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUCTIONS));
+                }
+                if(age==98){
                     capture(api,"auctions");
                     var view=((ServerPreview)mc.gui.screen()).view;
                     view.search.setValue("Lingot");
                     view.openNavigation();
                 }
-                if(age==91){capture(api,"server-navigation");((ServerPreview)mc.gui.screen()).view.search.setValue("retour");}
-                if(age==93){
+                if(age==101){capture(api,"server-navigation");((ServerPreview)mc.gui.screen()).view.search.setValue("retour");}
+                if(age==104){
                     var view=((ServerPreview)mc.gui.screen()).view;
                     var field=ServerMenuView.class.getDeclaredField("routes");field.setAccessible(true);
                     var filtered=(List<?>)field.get(view);
@@ -135,8 +162,8 @@ public final class RpgMenuSmoke {
                     view.search.setValue("");
                     System.out.println("SERVER_NAVIGATION_PASSED live slots, route filter, saved listing query");
                 }
-                if(age==95){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
-                if(age==100){
+                if(age==106){mc.gui.setScreen(new ServerPreview(MenuRules.Kind.UPGRADES));}
+                if(age==111){
                     capture(api,"upgrades");
                     System.out.println("RPG_MENU_SMOKE_PASSED inventory, equipment lore, shulker, enderchest, shop and auction presentation; native slot coordinates retained");
                     if(!Boolean.getBoolean("companion.uilab.disposable")){done=true;mc.stop();return;}
@@ -150,7 +177,7 @@ public final class RpgMenuSmoke {
                     UiOptions.current.webHud=true;
                     UiOptions.current.hudResize=false;
                     var panel=kiru.swing.hud.HudLayout.settings.session;
-                    panel.visible=true;panel.scale=.76;
+                    panel.visible=true;panel.positioned=false;panel.scale=.76;
                     kiru.swing.stats.MiningStats.book.active=new kiru.swing.stats.SessionBook.Session();
                     mc.gui.setScreen(null);
                 }
@@ -248,7 +275,7 @@ public final class RpgMenuSmoke {
                     var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
                     var box=sessionBounds();
                     if(!box.contains(editor.width/3,editor.height/2))throw new AssertionError("HUD panel did not follow drag");
-                    if(Math.abs(box.width()-compactBounds.width())>2)throw new AssertionError("HUD panel changed width when picked up");
+                    if(Math.abs(box.width()-compactBounds.width())>2)throw new AssertionError("HUD panel changed width when picked up: "+compactBounds+" → "+box);
                     capture(api,"hud-placement");
                     kiru.swing.web.WebUi.mouse(editor,2,editor.width/3,editor.height/2,0);
                     if(editor.canvasOnly())throw new AssertionError("HUD tools did not return after drop");
@@ -353,8 +380,29 @@ public final class RpgMenuSmoke {
         }
         private void selectLastProduct()throws Exception{
             clickEntry(44);
+            requireShopSlot(44);
+        }
+        private void shopKey(int key)throws Exception{
+            var input=ServerMenuView.class.getDeclaredMethod("shopKey",int.class);input.setAccessible(true);
+            if(!(boolean)input.invoke(view,key))throw new AssertionError("Shop ignored key "+key);
+        }
+        private void requireShopSlot(int expected)throws Exception{
             var selection=ServerMenuView.class.getDeclaredField("shopSlot");selection.setAccessible(true);
-            if(selection.getInt(view)!=44)throw new AssertionError("Could not select the last product");
+            if(selection.getInt(view)!=expected)throw new AssertionError("Expected shop slot "+expected+", got "+selection.getInt(view));
+        }
+        private void verifyShopOpen(net.minecraft.client.Minecraft mc,int index)throws Exception{
+            var previous=mc.player.containerMenu;
+            var slot=fixture.getSlot(index);
+            var expected=slot.getItem();
+            try{
+                mc.player.containerMenu=fixture;
+                slot.set(new ItemStack(Items.STONE));
+                shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+                if(clicked!=-1)throw new AssertionError("Enter used a replaced shop listing");
+                slot.set(expected);
+                shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+                if(clicked!=index)throw new AssertionError("Enter missed the selected listing");
+            }finally{slot.set(expected);mc.player.containerMenu=previous;}
         }
         private void verifyEntry(int slotIndex)throws Exception{
             clickEntry(slotIndex);

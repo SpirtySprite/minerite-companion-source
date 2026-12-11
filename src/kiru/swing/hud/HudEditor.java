@@ -224,7 +224,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
         if(refresh)rebuildWidgets();
     }
 
-    private double globalScale(){return kiru.swing.ui.UiScaling.hud(minecraft.getWindow().getWidth(),width,kiru.swing.ui.UiOptions.current);}
+    private double globalScale(){return Math.clamp(kiru.swing.ui.UiScaling.hud(minecraft.getWindow().getWidth(),width,kiru.swing.ui.UiOptions.current),.1,4);}
     private double maximumScale(PanelLayout.Bounds box) {
         return Math.max(.4, Math.min(2.5, Math.min((width - 8.0) * box.scale() / box.width() / globalScale(), (height - 8.0) * box.scale() / box.height() / globalScale())));
     }

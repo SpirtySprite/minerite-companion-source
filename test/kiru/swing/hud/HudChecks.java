@@ -9,11 +9,14 @@ public final class HudChecks {
         var statusAnchor = new PanelLayout.Bounds(70, 95, 90, 22, 1);
         var automatic = new HudPacking.Request(new PanelLayout.Bounds(6, 8, 92, 63, 1), false, false);
         var requests = java.util.List.of(new HudPacking.Request(manual, true, false), new HudPacking.Request(statusAnchor, false, true), automatic, automatic, automatic);
-        var crowded = HudPacking.arrange(requests, 230, 122);
+        var crowded = HudPacking.arrange(requests, 230, 122,.4f);
         require(crowded.get(0).equals(manual) && crowded.get(1).equals(statusAnchor), "Auto-fit altered a pinned panel or status anchor");
         require(crowded.get(2).scale() < 1 && crowded.get(2).scale() == crowded.get(4).scale(), "Crowded widgets were not scaled together");
         for (int i=0; i<crowded.size(); i++) for (int j=i+1; j<crowded.size(); j++)
             require(!HudPacking.overlaps(crowded.get(i), crowded.get(j), 0), "Compact HUD panels cover each other");
+        var compact=new HudPacking.Request(new PanelLayout.Bounds(6,8,50,33,.43f),false,false);
+        var mixed=java.util.List.of(requests.get(0),requests.get(1),automatic,automatic,automatic,compact);
+        require(HudPacking.arrange(mixed,230,122,.4f).getLast().scale()>=.3999f,"Packing shrank a panel below its editable size");
         var chatDefaults=new Gson().fromJson("{}",kiru.swing.modules.ModuleSettings.ChatStyle.class);
         require(chatDefaults.messageCards&&chatDefaults.compactClosed&&chatDefaults.hoverHighlight,"Old chat config did not receive redesigned defaults");
         chatDefaults.opacity=0;chatDefaults.sanitize();

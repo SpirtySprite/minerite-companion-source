@@ -52,7 +52,21 @@ public final class VisualPolishChecks {
             var list=new ListScroll();list.prepare(0,count,1,24,114);int page=list.wheel(-100);require(page==(count+4)/5-1,"Wheel at bottom reports the wrong page");
             list.pageButton();list.prepare(1,count,1,24,114);require(list.motion.target()==Math.min(120,list.motion.max()),"Page button drifted into the preceding row");
         }
-        System.out.println("VISUAL_POLISH_CHECKS_PASSED bounded scrolling, accurate page navigation, fading bars, reversible HUD sizes and tooltip placement");
+        var grid=new ListScroll();
+        grid.prepare(0,90,5,40,153);
+        grid.motion.snap(150);
+        var saved=grid.position();
+        grid.prepare(0,90,3,32,89);
+        int restoredPage=grid.restore(saved);
+        require(grid.motion.position()==184,"Resized grid lost the leading product or fractional row");
+        grid.prepare(restoredPage,90,3,32,89);
+        require(grid.motion.target()==184,"Refresh moved the restored catalogue");
+        grid.revealItem(89);require(grid.motion.target()==grid.motion.max(),"End key left last row clipped");
+        var end=grid.position();
+        grid.prepare(0,90,2,44,125);grid.restore(end);
+        require(grid.motion.position()==grid.motion.max(),"Search interrupted a scroll to the last row");
+        grid.revealItem(0);require(grid.motion.target()==0,"Home key left first row clipped");
+        System.out.println("VISUAL_POLISH_CHECKS_PASSED bounded scrolling, grid position restoration, accurate page navigation, fading bars, reversible HUD sizes and tooltip placement");
     }
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
 }

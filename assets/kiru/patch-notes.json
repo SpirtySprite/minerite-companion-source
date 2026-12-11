@@ -2,6 +2,27 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.31",
+      "github": false,
+      "date": "2026-12-11",
+      "channel": "beta",
+      "title": "Parcourir la boutique",
+      "summary": "Retrouvez votre article après une recherche et parcourez le catalogue au clavier.",
+      "sections": [
+        {
+          "title": "Boutique",
+          "items": [
+            "Effacer ou fermer la recherche restaure la sélection et la position dans le rayon.",
+            "Depuis la recherche, appuyez sur la flèche bas pour parcourir les résultats. Début et Fin rejoignent le premier et le dernier article."
+          ]
+        },
+        {
+          "title": "HUD",
+          "items": ["Le placement automatique respecte la taille minimale de l’éditeur pour éviter les sauts au début d’un déplacement."]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.30",
       "github": false,
       "date": "2026-12-11",

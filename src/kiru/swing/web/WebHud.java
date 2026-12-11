@@ -30,7 +30,7 @@ public final class WebHud {
     private static int cachedHeight=256,warmup;
     private static boolean modelDirty=true,lastPreview;
     private record Fit(int width,int estimated,int actual){}
-    private record Layout(int width, int height, List<HudPacking.Request> requests, List<PanelLayout.Bounds> boxes) {}
+    private record Layout(int width, int height,float minimumScale,List<HudPacking.Request> requests, List<PanelLayout.Bounds> boxes) {}
     private static Layout layout;
     private static long packingCalculations;
     private static final Map<HudLayout.Widget,Fit> fitted=new EnumMap<>(HudLayout.Widget.class);
@@ -97,8 +97,10 @@ public final class WebHud {
             }
             requests.add(new HudPacking.Request(box, positioned, status));
         }
-        if (layout == null || layout.width() != g.guiWidth() || layout.height() != g.guiHeight() || !layout.requests().equals(requests)) {
-            layout = new Layout(g.guiWidth(), g.guiHeight(), List.copyOf(requests), HudPacking.arrange(requests, g.guiWidth(), g.guiHeight()));
+        double multiplier=kiru.swing.ui.UiScaling.hud(mc.getWindow().getWidth(),g.guiWidth(),kiru.swing.ui.UiOptions.current);
+        float minimumScale=(float)(PanelLayout.MIN_SCALE*Math.clamp(multiplier,.1,4));
+        if (layout == null || layout.width() != g.guiWidth() || layout.height() != g.guiHeight() || layout.minimumScale()!=minimumScale || !layout.requests().equals(requests)) {
+            layout = new Layout(g.guiWidth(),g.guiHeight(),minimumScale,List.copyOf(requests),HudPacking.arrange(requests,g.guiWidth(),g.guiHeight(),minimumScale));
             packingCalculations++;
         }
         for (int index = 0; index < drawing.size(); index++) {

@@ -4,7 +4,7 @@ public final class HudPacking {
     public record Request(PanelLayout.Bounds bounds, boolean positioned, boolean status) {}
 
     /** Requests are ordered with manually placed panels first, followed by status and large panels. */
-    public static List<PanelLayout.Bounds> arrange(List<Request> requests, int width, int height) {
+    public static List<PanelLayout.Bounds> arrange(List<Request> requests, int width, int height,float minimumScale) {
         List<PanelLayout.Bounds> original = List.of();
         for (int percent = 100; percent >= 40; percent -= 10) {
             var placed = new ArrayList<PanelLayout.Bounds>(requests.size());
@@ -13,7 +13,10 @@ public final class HudPacking {
             for (var request : requests) {
                 var box = request.bounds();
                 if (!request.positioned()) {
-                    if (percent < 100 && !request.status()) box = shrink(box, width, height, percent / 100f);
+                    if (percent < 100 && !request.status() && box.scale()>minimumScale) {
+                        float factor=Math.max(percent / 100f,minimumScale / box.scale());
+                        box=shrink(box,width,height,factor);
+                    }
                     int bottom = request.status() ? Math.min(height, box.y() + box.height() + 4) : height;
                     var obstacles=request.status()?placed:occupied;
                     box = avoid(box, obstacles, width, bottom);
