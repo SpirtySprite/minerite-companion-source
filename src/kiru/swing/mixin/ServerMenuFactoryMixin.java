@@ -26,6 +26,13 @@ public abstract class ServerMenuFactoryMixin {
             mc.gui.setScreen(new RpgStorageScreen<>(menu,mc.player.getInventory(),title,3,kiru.swing.ui.RpgSurfaces.ENDER,title.getString()));
             ci.cancel();return;
         }
+        if(mc.player!=null&&kiru.swing.modules.NoelCalendar.openFor(id)&&ServerMenus.settings().enabled
+            &&kiru.swing.modules.RemoteModules.allowed("servermenus")){
+            var menu=(ChestMenu)type.create(id,mc.player.getInventory());
+            mc.player.containerMenu=menu;
+            mc.gui.setScreen(new NoelCalendarScreen(menu,mc.player.getInventory(),title));
+            ci.cancel();return;
+        }
         if(!ServerMenus.eligible()||mc.player==null)return;
         var kind=ServerMenus.initialKind(title.getString());
         boolean crafting=type==MenuType.CRAFTING&&ServerMenus.settings().crafting;

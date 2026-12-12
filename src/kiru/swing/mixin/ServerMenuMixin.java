@@ -50,6 +50,7 @@ public abstract class ServerMenuMixin extends Screen implements kiru.swing.menus
     }
     @Inject(method="extractRenderState",at=@At("RETURN"))
     private void companion$noelCodes(GuiGraphicsExtractor g,int mx,int my,float dt,CallbackInfo ci){
+        if((Object)this instanceof kiru.swing.menus.NoelCalendarScreen calendar&&calendar.journalVisible())return;
         if(kiru$menuView==null||!kiru$menuView.active())kiru.swing.modules.NoelCalendar.draw(g,menu.containerId,width,height);
     }
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)

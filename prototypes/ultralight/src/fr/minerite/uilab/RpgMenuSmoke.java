@@ -270,17 +270,18 @@ public final class RpgMenuSmoke {
                     if(!fullPageHeight.equals(sessionDom(height)))throw new AssertionError("Partial drop page changed panel/loot height from "+fullPageHeight+" to "+sessionDom(height));
                     capture(api,"hud-loot-last-page");
                     System.out.println("SESSION_HANDOFF_AND_PAGING_PASSED native handoff, paused title, full and partial pages at "+fullPageHeight+"px");
-                    var menu=ChestMenu.sixRows(884,mc.player.getInventory());
-                    for(int i=1;i<=24;i++)menu.slots.get(i+8).set(new ItemStack(Items.CHEST,i));
-                    mc.player.containerMenu=menu;
-                    mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu,mc.player.getInventory(),Component.literal("Calendrier de Noël")));
                     var event=kiru.swing.modules.NoelCalendar.settings();event.enabled=true;
-                    event.calendars.put(kiru.swing.modules.NoelCalendar.calendarKey(),new java.util.LinkedHashMap<>(java.util.Map.of(1,"sapin",19,"bonhomme-de-neige")));
+                    event.calendars.put(kiru.swing.modules.NoelCalendar.calendarKey(),new java.util.LinkedHashMap<>(java.util.Map.of(
+                        1,"sapin",3,"givre",6,"étoile argentée",12,"pain-d’épices",19,"bonhomme-de-neige")));
                     kiru.swing.modules.NoelCalendar.command("noel");
-                    kiru.swing.modules.NoelCalendar.opened(884,"Calendrier de Noël",true);
+                    var server=mc.getSingleplayerServer();
+                    calendarInventory=new net.minecraft.world.SimpleContainer(54);
+                    for(int i=1;i<=24;i++)calendarInventory.setItem(i+8,item(Items.CHEST,"Jour "+i,0xdad7ff,"Récompense du jour "+i).copyWithCount(i));
+                    server.execute(()->server.getPlayerList().getPlayers().getFirst().openMenu(
+                        new net.minecraft.world.SimpleMenuProvider((id,inventory,p)->ChestMenu.sixRows(id,inventory,calendarInventory),Component.literal("Calendrier de Noël"))));
                 }
                 if(age==242){
-                    capture(api,"noel-calendar");
+                    if(!reviewCalendar(api,mc)){age--;return;}
                     System.out.println("RPG_HUD_REDESIGN_PASSED compact web/native idle, native/web drop expansion, and 24-day calendar fixture");
                     kiru.swing.modules.ModuleWorkbench.open("auto",new kiru.swing.modules.HubScreen());
                 }
@@ -1008,9 +1009,70 @@ public final class RpgMenuSmoke {
         }
         return false;
     }
-    private static void saleClick(KiruStorageScreen screen,int x,int y,int button,int modifiers){
+    private static void saleClick(Screen screen,int x,int y,int button,int modifiers){
         var event=new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(button,modifiers));
         screen.mouseClicked(event,false);screen.mouseReleased(event);
+    }
+    private static int calendarStep,calendarWait,calendarWidth,calendarHeight,calendarScale;
+    private static net.minecraft.world.SimpleContainer calendarInventory;
+    private static java.util.concurrent.CompletableFuture<Boolean> calendarTransfer;
+    private static boolean reviewCalendar(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        if(!(mc.gui.screen() instanceof NoelCalendarScreen screen)||!screen.getMenu().getSlot(32).hasItem()){
+            if(++calendarWait>100)throw new AssertionError("Calendar factory or native slot sync failed: "+mc.gui.screen());
+            return false;
+        }
+        var menu=screen.getMenu();
+        int step=calendarStep++;
+        if(step==0){
+            calendarWidth=mc.getWindow().getWidth();calendarHeight=mc.getWindow().getHeight();calendarScale=mc.options.guiScale().get();
+            screen.keyPressed(new KeyEvent(InputConstants.KEY_HOME,0,0));
+            for(int i=0;i<3;i++)screen.keyPressed(new KeyEvent(InputConstants.KEY_DOWN,0,0));
+            if((int)saleField(screen,"day")!=19)throw new AssertionError("Calendar arrows missed day 19");
+        }
+        if(step==5){
+            var days=(int[])saleField(screen,"slotDays");
+            if(days[27]!=19||days[8]!=0)throw new AssertionError("Calendar day association does not match server item names");
+            capture(api,"noel-calendar");mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+        }
+        if(step==10){
+            if(!screen.journalVisible()||(int)saleField(screen,"day")!=19)throw new AssertionError("Calendar lost selection on resize");
+            var f6=new KeyEvent(InputConstants.KEY_F6,0,0);
+            screen.keyPressed(f6);screen.keyPressed(f6);screen.keyReleased(f6);
+            if(screen.journalVisible()||mc.player.containerMenu!=menu)throw new AssertionError("Held F6 reopened or replaced the server chest");
+            screen.keyPressed(f6);screen.keyReleased(f6);
+            var slot=menu.getSlot(32);
+            int gx=(int)saleField(screen,"x")+(int)saleField(screen,"journalWidth")+6;
+            var top=net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class.getDeclaredField("topPos");top.setAccessible(true);
+            int gy=top.getInt(screen);
+            saleClick(screen,gx+slot.x+8,gy+slot.y+8,0,0);
+            if(menu.getCarried().getCount()!=24)throw new AssertionError("Calendar missed last native day slot");
+            var cx=NoelCalendarScreen.class.getDeclaredMethod("columnEdge",int.class);cx.setAccessible(true);
+            var cy=NoelCalendarScreen.class.getDeclaredMethod("rowTop",int.class);cy.setAccessible(true);
+            saleClick(screen,(int)cx.invoke(screen,5)+5,(int)cy.invoke(screen,3)+5,0,0);
+            if((int)saleField(screen,"day")!=24||menu.getCarried().getCount()!=24)throw new AssertionError("Reading a calendar day moved the carried stack");
+            var target=menu.getSlot(0);saleClick(screen,gx+target.x+8,gy+target.y+8,1,0);
+            saleClick(screen,gx+slot.x+8,gy+slot.y+8,0,0);
+            kiru.swing.modules.NoelCalendar.codes().put(24,"la-dernière-étoile-de-la-forêt-enneigée");
+        }
+        if(step==16){
+            if(!menu.getCarried().isEmpty()||(int)saleField(screen,"day")!=24)throw new AssertionError("Calendar refresh reset the last day");
+            var days=(int[])saleField(screen,"slotDays");
+            if(days[0]!=24||days[32]!=24)throw new AssertionError("Calendar day highlighting missed a changed native slot");
+            var lines=(List<?>)saleField(screen,"codeLines");var joined=new StringBuilder();
+            for(var line:lines)joined.append(((Component)line).getString());
+            if(lines.size()<2||!((Component)lines.getFirst()).getString().endsWith("-")
+                ||!joined.toString().equals(kiru.swing.modules.NoelCalendar.codes().get(24)))
+                throw new AssertionError("Calendar wrapped code lost a word or separator");
+            capture(api,"noel-calendar-compact");
+            calendarTransfer=mc.getSingleplayerServer().submit(()->calendarInventory.getItem(32).getCount()==23&&calendarInventory.getItem(0).getCount()==1);
+        }
+        if(step==20){
+            if(!calendarTransfer.join())throw new AssertionError("Calendar transfer did not reach original server slots");
+            screen.onClose();mc.getWindow().setWindowed(calendarWidth,calendarHeight);mc.options.guiScale().set(calendarScale);mc.resizeGui();
+            System.out.println("CALENDAR_JOURNAL_PASSED factory, native server transfer, day mouse and keyboard input, live discovery, resize, held F6 and original view");
+            return true;
+        }
+        return false;
     }
     private static int rankReview,rankWidth,rankHeight,rankScale;
     private static boolean reviewRankings(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{

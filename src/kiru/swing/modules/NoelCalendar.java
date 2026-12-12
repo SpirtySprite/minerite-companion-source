@@ -57,6 +57,7 @@ public final class NoelCalendar {
     }
     public static void closed(){menuId=-1;}
     public static void closed(int id){if(menuId==id)closed();}
+    public static boolean openFor(int id){return id>=0&&id==menuId&&enabled();}
     public static void tick(){
         var mc=Minecraft.getInstance();
         if(mc.level!=world){world=mc.level;sightings.clear();discoveries.clear();noticeTicks=0;ticks=0;closed();pendingUntil=0;}
@@ -107,7 +108,7 @@ public final class NoelCalendar {
         }
     }
     public static void draw(GuiGraphicsExtractor g,int id,int width,int height){
-        if(!enabled()||id!=menuId)return;
+        if(!openFor(id))return;
         var mc=Minecraft.getInstance();var codes=codes();
         // Scale all 24 rows together so the list stays in the upper left on small windows.
         float scale=Math.min(1f,Math.min((height-12)/272f,(width*.30f)/156f));

@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.60",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Calendrier de Noël",
+      "summary": "Consultez les 24 jours à côté du coffre du serveur dans /noel.",
+      "sections": [
+        {
+          "title": "Codes découverts",
+          "items": [
+            "Cliquez sur un jour ou parcourez la grille avec les flèches. Les jours découverts portent un trait de couleur.",
+            "Copier ou Ctrl+C copie le code du jour sélectionné. F6 alterne entre le calendrier et la vue originale du coffre."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.59",
       "github": false,
       "date": "2026-12-12",
