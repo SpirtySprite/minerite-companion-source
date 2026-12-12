@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.58",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Navigation des menus serveur",
+      "summary": "F7 rassemble les destinations, les actions du serveur et les commandes d’affichage dans des rubriques distinctes.",
+      "sections": [
+        {
+          "title": "Navigation",
+          "items": [
+            "Utilisez plusieurs mots dans n’importe quel ordre. Échap efface la recherche, puis revient au menu précédent. F7 y revient directement.",
+            "La recherche du catalogue garde son texte et sa sélection pendant que vous parcourez les destinations. Alt + flèche gauche ou droite change de rubrique."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.57",
       "github": false,
       "date": "2026-12-12",

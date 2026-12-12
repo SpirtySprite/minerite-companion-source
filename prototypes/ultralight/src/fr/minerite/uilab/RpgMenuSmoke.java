@@ -55,7 +55,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1900)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1960)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
@@ -151,6 +151,8 @@ public final class RpgMenuSmoke {
                     if(!preview.reviewShopProduct(api,mc)){age--;return;}
                     preview.checkShopEnd();preview.requireShopSlot(44);
                     capture(api,"shop-search-return");
+                    preview.view.openNavigation();preview.view.searchBox().setValue("client");
+                    preview.view.closeNavigation();preview.checkShopEnd();preview.requireShopSlot(44);
                     preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_HOME);
                     preview.requireShopSlot(9);
                     preview.shopKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT);
@@ -163,19 +165,10 @@ public final class RpgMenuSmoke {
                     capture(api,"auctions");
                     var view=((ServerPreview)mc.gui.screen()).view;
                     view.search.setValue("Lingot");
+                    view.search.setFocused(true);view.search.moveCursorTo(4,false);view.search.setHighlightPos(1);
                     view.openNavigation();
                 }
-                if(age==101){capture(api,"server-navigation");((ServerPreview)mc.gui.screen()).view.search.setValue("retour");}
-                if(age==104){
-                    var view=((ServerPreview)mc.gui.screen()).view;
-                    var field=ServerMenuView.class.getDeclaredField("routes");field.setAccessible(true);
-                    var filtered=(List<?>)field.get(view);
-                    if(filtered.size()!=1)throw new AssertionError("Navigation did not isolate the server return action");
-                    ((ServerPreview)mc.gui.screen()).verifyReturnSlot(mc,filtered.getFirst());
-                    if(!view.search.getValue().equals("Lingot"))throw new AssertionError("Closing navigation lost the auction query");
-                    view.search.setValue("");
-                    System.out.println("SERVER_NAVIGATION_PASSED live slots, route filter, saved listing query");
-                }
+                if(age==101&&!((ServerPreview)mc.gui.screen()).reviewNavigation(api,mc)){age--;return;}
                 if(age==105&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewCheckout(api,mc)){age--;return;}
                 if(age==106){
                     if(Boolean.getBoolean("companion.uilab.disposable")&&!reviewRankings(api,mc)){age--;return;}
@@ -1887,14 +1880,102 @@ public final class RpgMenuSmoke {
                 if(clicked!=46)throw new AssertionError("Personal listings shortcut did not activate original slot 46");
             }finally{mc.player.containerMenu=previous;AuctionBrowser.close();}
         }
-        private void verifyReturnSlot(net.minecraft.client.Minecraft mc,Object route)throws Exception{
-            var previous=mc.player.containerMenu;
-            try{
-                mc.player.containerMenu=fixture;
-                var follow=ServerMenuView.class.getDeclaredMethod("follow",route.getClass());
-                follow.setAccessible(true);follow.invoke(view,route);
-                if(clicked!=53)throw new AssertionError("Navigation did not dispatch the original return slot");
-            }finally{mc.player.containerMenu=previous;}
+        private int navReview,navWidth,navHeight,navScale;
+        private boolean navMotion,navSmooth;
+        private ItemStack navBack;
+        private void navKey(int key,boolean alt)throws Exception{
+            var input=ServerMenuView.class.getDeclaredMethod("navigationKey",int.class,boolean.class,boolean.class);
+            input.setAccessible(true);
+            if(!(boolean)input.invoke(view,key,false,alt))throw new AssertionError("Unhandled navigation key "+key);
+            view.releaseKey(key);
+        }
+        private Object navigator()throws Exception{
+            var field=ServerMenuView.class.getDeclaredField("navigator");field.setAccessible(true);
+            return field.get(view);
+        }
+        private void requireNavSlot(int expected)throws Exception{
+            var navigator=navigator();
+            var selected=navigator.getClass().getDeclaredMethod("selected");selected.setAccessible(true);
+            var route=selected.invoke(navigator);
+            if(route==null&&expected==-1)return;
+            if(route==null||expected<0)throw new AssertionError("Unexpected navigation result for slot "+expected);
+            var slot=route.getClass().getDeclaredMethod("slot");slot.setAccessible(true);
+            if(slot.invoke(route)!=fixture.getSlot(expected))throw new AssertionError("Wrong navigation slot for "+expected);
+        }
+        private void requireNavEnd()throws Exception{
+            var navigator=navigator();
+            var field=navigator.getClass().getDeclaredField("scroll");field.setAccessible(true);
+            var scroll=(kiru.swing.ui.SmoothScroll)field.get(navigator);
+            if(scroll.max()<=0||Math.abs(scroll.position()-scroll.max())>1||scroll.target()!=scroll.max())
+                throw new AssertionError("Navigation did not preserve the final row");
+        }
+        private boolean reviewNavigation(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(navReview++){
+                case 0 -> {
+                    capture(api,"server-navigation");
+                    var box=view.searchBox();
+                    if(box==view.search||!view.search.getValue().equals("Lingot"))throw new AssertionError("Navigation overwrote listing search");
+                    clickAt(box.getX()-22+(box.getWidth()+29)*3/8,box.getY()+30);
+                    requireNavSlot(46);
+                    navKey(InputConstants.KEY_RIGHT,true);
+                    requireNavSlot(48);
+                    navKey(InputConstants.KEY_DOWN,false);navKey(InputConstants.KEY_DOWN,false);requireNavSlot(53);
+                    box.setValue("suivante page");
+                }
+                case 5 -> {
+                    requireNavSlot(50);
+                    navKey(InputConstants.KEY_ESCAPE,false);requireNavSlot(53);
+                    navWidth=mc.getWindow().getWidth();navHeight=mc.getWindow().getHeight();navScale=mc.options.guiScale().get();
+                    mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+                    view.searchBox().setValue("menu RETOUR");
+                }
+                case 12 -> {
+                    requireNavSlot(53);
+                    capture(api,"server-navigation-compact");
+                    navBack=fixture.getSlot(53).getItem();fixture.getSlot(53).set(ItemStack.EMPTY);
+                    ServerMenus.slotContents(fixture.containerId);
+                }
+                case 16 -> {
+                    requireNavSlot(-1);
+                    if(!view.searchBox().getValue().equals("menu RETOUR"))throw new AssertionError("Server refresh cleared navigation query");
+                    fixture.getSlot(53).set(navBack);ServerMenus.slotContents(fixture.containerId);
+                }
+                case 20 -> {
+                    requireNavSlot(53);
+                    navKey(InputConstants.KEY_ESCAPE,false);
+                    navKey(InputConstants.KEY_RIGHT,true);navKey(InputConstants.KEY_RIGHT,true);
+                    navMotion=UiOptions.current.animations;navSmooth=UiOptions.current.smoothScrolling;
+                    UiOptions.current.animations=true;UiOptions.current.smoothScrolling=true;
+                    var nav=navigator();var wheel=nav.getClass().getDeclaredMethod("wheel",double.class);wheel.setAccessible(true);
+                    wheel.invoke(nav,-100d);
+                }
+                case 32 -> {
+                    requireNavEnd();capture(api,"server-navigation-last-row");
+                    view.searchBox().setValue("originale");
+                }
+                case 37 -> {
+                    navKey(InputConstants.KEY_ESCAPE,false);requireNavEnd();
+                    ServerMenus.slotContents(fixture.containerId);
+                }
+                case 42 -> {
+                    requireNavEnd();view.searchBox().setValue("menu RETOUR");
+                }
+                case 47 -> {
+                    requireNavSlot(53);
+                    UiOptions.current.animations=navMotion;UiOptions.current.smoothScrolling=navSmooth;
+                    var previous=mc.player.containerMenu;
+                    try{mc.player.containerMenu=fixture;navKey(InputConstants.KEY_RETURN,false);}
+                    finally{mc.player.containerMenu=previous;}
+                    if(clicked!=53||view.searchBox()!=view.search||!view.search.isFocused()||!view.search.getValue().equals("Lingot")
+                            ||view.search.getCursorPosition()!=4||!view.search.getHighlighted().equals("ing"))
+                        throw new AssertionError("Navigation lost server action, catalogue query, caret, selection or focus");
+                    view.search.setValue("");view.search.setFocused(false);
+                    mc.getWindow().setWindowed(navWidth,navHeight);mc.options.guiScale().set(navScale);mc.resizeGui();
+                    System.out.println("SERVER_NAVIGATION_PASSED mouse tabs, keyboard categories, multi-word filter, final scroll row after search and refresh, compact resize, live route removal and return, original slot, catalogue search focus and caret");
+                    return true;
+                }
+            }
+            return false;
         }
         private void clickAt(double x,double y)throws Exception{
             var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
