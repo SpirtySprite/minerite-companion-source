@@ -21,12 +21,17 @@ public final class MiningFeedback {
         if(!MiningAutomation.optimising())return;
         var mc=Minecraft.getInstance();if(mc.level==null||mc.level.getBlockState(position).isAir())return;
         if(world!=mc.level){reset();world=mc.level;}
+        var cut=kiru.swing.modules.AutoMining.activeCut();
+        if(cut!=null)cut.attempt(position,mc.level.getGameTime());
         long now=System.nanoTime();latest=position.immutable();lastAttempt=now;attempts.put(position.asLong(),now);
         while(attempts.size()>128)attempts.remove(attempts.keySet().iterator().next());
     }
     public static void update(ClientLevel level,BlockPos position,BlockState replacement){
         if(!MiningAutomation.optimising()||world!=level||latest==null)return;
         long key=position.asLong(),now=System.nanoTime();
+        var cut=kiru.swing.modules.AutoMining.activeCut();
+        if(cut!=null&&(!replacement.isAir()||!level.getBlockState(position).isAir()||attempts.containsKey(key)))
+            cut.update(position,replacement.isAir(),level.getGameTime());
         if(!replacement.isAir()){counted.remove(key);return;}
         if(now-lastAttempt>2_000_000_000L||Math.abs(position.getX()-latest.getX())>5||Math.abs(position.getY()-latest.getY())>5||Math.abs(position.getZ()-latest.getZ())>5)return;
         Long predicted=attempts.remove(key);

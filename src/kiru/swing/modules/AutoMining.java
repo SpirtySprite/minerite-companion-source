@@ -55,7 +55,15 @@ public final class AutoMining {
         int slot=toolSlot(mc);
         if(slot<0)return "—";
         var size=aim.footprint(mc.player.getInventory().getItem(slot));
-        return size.width()+" × "+size.height()+" × "+size.depth()+" blocs · portée "+String.format(java.util.Locale.ROOT,"%.1f",mc.player.blockInteractionRange());
+        String width="";
+        if(active()&&ModuleSettings.data.autoMining.adaptive){
+            var cut=pilot.cut();
+            if(cut.left()+cut.right()+1>size.width())width=" · largeur observée "+(cut.left()+cut.right()+1);
+        }
+        return size.width()+" × "+size.height()+" × "+size.depth()+" blocs"+width+" · portée "+String.format(java.util.Locale.ROOT,"%.1f",mc.player.blockInteractionRange());
+    }
+    public static kiru.swing.modules.mining.PickaxeCut activeCut(){
+        return optimising&&active()&&ModuleSettings.data.autoMining.adaptive&&ModuleSettings.data.autoMining.mine?pilot.cut():null;
     }
     public static boolean aimAligned(){return aim.aligned();}
     public static String rate(){return String.format(java.util.Locale.ROOT,"%.1f BPS · %s",kiru.swing.modules.mining.MiningFeedback.bps(),aim.sprint()?"sprint":"marche");}

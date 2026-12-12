@@ -1370,8 +1370,8 @@ public final class RpgMenuSmoke {
     private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
-    private static int endsReached;
-    private static final int[] expectedLanes={2,1,0,1,2};
+    private static int endsReached,overviewTicks;
+    private static final int[] expectedLanes={11,6,1,6,11};
     private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
     private static void verifyAdaptiveMining(net.minecraft.client.Minecraft mc)throws Exception{
         var server=mc.getSingleplayerServer();
@@ -1385,9 +1385,16 @@ public final class RpgMenuSmoke {
                 var commands=server.getCommands();var source=server.createCommandSourceStack();
                 var player=server.getPlayerList().getPlayers().getFirst();
                 for(int slot=0;slot<9;slot++)player.getInventory().setItem(slot,ItemStack.EMPTY);
-                for(var cmd:List.of("gamemode survival @a","fill -1 144 -1 3 147 7 bedrock",
-                    "fill 0 145 0 2 147 6 air","fill 0 145 3 2 146 3 stone",
-                    "tp @a 2.5 145 0.5 13 0","item replace entity @a hotbar.0 with torch",
+                // The pickaxe has no mining-area lore. Only the server knows its pattern.
+                net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world,miner,cell,state,entity)->{
+                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>5||cell.getY()<145||cell.getY()>146
+                        ||cell.getX()<0||cell.getX()>12||!state.is(net.minecraft.world.level.block.Blocks.STONE))return;
+                    for(var neighbor:List.of(cell.west(),cell.east()))
+                        if(world.getBlockState(neighbor).is(net.minecraft.world.level.block.Blocks.STONE))world.removeBlock(neighbor,false);
+                });
+                for(var cmd:List.of("gamemode survival @a","fill -1 144 -1 13 147 7 bedrock",
+                    "fill 0 145 0 12 147 6 air","fill 0 145 1 12 146 5 stone",
+                    "tp @a 11.5 145 0.5 13 0","item replace entity @a hotbar.0 with torch",
                     "item replace entity @a hotbar.5 with diamond_pickaxe",
                     "item replace entity @a hotbar.6 with iron_pickaxe"))commands.performPrefixedCommand(source,cmd);
             });
@@ -1395,14 +1402,16 @@ public final class RpgMenuSmoke {
         var inv=mc.player.getInventory();
         var pos=mc.player.position();
         if(drillTick>900)throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
-        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-2.5)<.2&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)){
+        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-11.5)<.2&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)){
             var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));drillStarted=true;
         }else if(drillStarted&&endsReached<expectedLanes.length){
             int lane=expectedLanes[endsReached];
             if((endsReached%2==0?pos.z>5.85:pos.z<1.15)&&Math.abs(pos.x-(lane+.5))<.5){
                 endsReached++;
-                if(endsReached==1){
+                if(endsReached==1&&!AutoMining.dimensions().contains("largeur observée 3"))
+                    throw new AssertionError("Undeclared three-wide server cut was not learned: "+AutoMining.dimensions());
+                if(endsReached==4){
                     if(inv.getSelectedSlot()!=5)throw new AssertionError("Shortcut missed the best hotbar pickaxe");
                     server.execute(()->{
                         var inventory=server.getPlayerList().getPlayers().getFirst().getInventory();
@@ -1414,8 +1423,10 @@ public final class RpgMenuSmoke {
             }
         }else if(endsReached==expectedLanes.length&&blockMined==null){
             blockMined=server.submit(()->{
-                for(int x=0;x<3;x++)for(int y=145;y<=146;y++){
-                    if(!server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,3)).isAir())return false;
+                for(int x=0;x<=12;x++)for(int y=145;y<=146;y++)for(int z=1;z<=5;z++){
+                    boolean wall=x==3||x==4||x==8||x==9;
+                    var actual=server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,z));
+                    if(wall?!actual.is(net.minecraft.world.level.block.Blocks.STONE):!actual.isAir())return false;
                 }
                 return true;
             });
@@ -1426,8 +1437,24 @@ public final class RpgMenuSmoke {
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
             blockMined=null;endsReached++;
         }else if(endsReached>expectedLanes.length&&!AutoMining.active()){
+            if(overviewTicks++==0){
+                server.execute(()->{
+                    var commands=server.getCommands();var source=server.createCommandSourceStack();
+                    for(var command:List.of("gamemode spectator @a","time set noon","weather clear","tp @a 6.5 155 -5 0 50"))
+                        commands.performPrefixedCommand(source,command);
+                });
+                if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();
+            }
+            if(overviewTicks==30){
+                net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                    try{image.writeToFile(Path.of(System.getProperty("companion.uilab.root"),"build","automine-tunnels.png"));}
+                    catch(Exception failure){throw new RuntimeException(failure);}
+                    finally{image.close();}
+                });
+            }
+            if(overviewTicks<45)return;
             ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
-            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED five alternating row ends, lateral boundary reversal, six server-confirmed blocks and shortcut stop");
+            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED unknown three-wide pickaxe, five row ends, 90 mined blocks, 40 intact separator blocks and spare tool handoff");
             done=true;mc.stop();
         }
         if(drillTick%80==0)System.out.println("AUTOMINE_DRILL state="+AutoMining.status()+" position="+pos+" held="+inv.getSelectedItem());

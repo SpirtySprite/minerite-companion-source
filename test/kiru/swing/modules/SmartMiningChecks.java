@@ -87,32 +87,80 @@ public final class SmartMiningChecks {
         var open=AdaptiveMiningController.Passage.OPEN;
         var edge=AdaptiveMiningController.Passage.EDGE;
         var unknown=AdaptiveMiningController.Passage.UNLOADED;
-        for(var first:SweepRoute.Heading.values())for(int width:new int[]{1,3,5}){
+        for(var first:SweepRoute.Heading.values())for(int[] cut:new int[][]{{0,0},{1,1},{2,2},{0,2}}){
             var route=new AdaptiveMiningController();
             route.start(first.yaw+17);
+            var mined=new java.util.TreeMap<Integer,int[]>();
             int x=0,z=0;
-            boolean[] covered=new boolean[9];
-            for(int step=0;step<6000;step++){
+            for(int step=0;step<11000;step++){
                 final int px=x,pz=z;
                 var before=route.heading();
-                check(route.advance(x+.5,z+.5,width,h->Math.abs(px+h.x)<=4&&Math.abs(pz+h.z)<=4?open:edge),"Stopped inside a rectangular mine");
+                check(route.advance(x+.5,z+.5,cut[0],cut[1],(h,d)->{
+                    int distance=Math.max(1,(int)Math.round(d));
+                    return Math.abs(px+h.x*distance)<=12&&Math.abs(pz+h.z*distance)<=12?open:edge;
+                }),"Stopped inside a rectangular mine");
                 var h=route.heading();
                 if(before!=h)continue;
                 x+=h.x;z+=h.z;
-                check(Math.abs(x)<=4&&Math.abs(z)<=4,"Row escaped mine");
+                check(Math.abs(x)<=12&&Math.abs(z)<=12,"Row escaped mine");
                 if(!route.shifting()){
                     int center=first.x==0?x:z;
-                    for(int i=0;i<covered.length;i++)if(Math.abs(i-4-center)<=width/2)covered[i]=true;
+                    boolean positiveRight=h.x-h.z>0;
+                    var bounds=mined.computeIfAbsent(center,k->new int[]{center,center});
+                    bounds[0]=Math.min(bounds[0],center-(positiveRight?cut[0]:cut[1]));
+                    bounds[1]=Math.max(bounds[1],center+(positiveRight?cut[1]:cut[0]));
                 }
             }
-            check(route.rowNumber()>100,"Sweep stopped after the last row");
-            for(boolean seen:covered)check(seen,"Missed a strip along the side boundary");
+            check(route.rowNumber()>100&&mined.size()>=3,"Sweep did not revisit its lanes");
+            int[] previous=null;
+            for(var bounds:mined.values()){
+                check(previous==null||bounds[0]-previous[1]-1==2,"Wrong solid wall thickness");
+                previous=bounds;
+            }
         }
         var route=new AdaptiveMiningController();route.start(10);
-        check(!route.advance(.5,.5,1,h->unknown)&&route.rowNumber()==1,"Unloaded terrain changed the route");
-        check(!route.advance(.5,.5,1,h->edge),"Enclosed miner cannot advance");
-        check(route.advance(.5,.5,1,h->h==SweepRoute.Heading.NORTH?open:edge)&&route.heading()==SweepRoute.Heading.NORTH,"Single-row mine did not reverse");
-        System.out.println("AUTOMINE_ROWS_PASSED four directions, three pickaxe widths, repeated edge reversals, partial rows, single lane and unloaded terrain");
+        check(!route.advance(.5,.5,0,0,(h,d)->unknown)&&route.rowNumber()==1,"Unloaded terrain changed the route");
+        check(!route.advance(.5,.5,0,0,(h,d)->edge),"Enclosed miner cannot advance");
+        check(route.advance(.5,.5,0,0,(h,d)->h==SweepRoute.Heading.NORTH?open:edge)&&route.heading()==SweepRoute.Heading.NORTH,"Single-row mine did not reverse");
+        route.start(0);
+        route.advance(.5,.5,0,0,(h,d)->h==SweepRoute.Heading.WEST?open:edge);
+        route.advance(-.5,.5,0,0,(h,d)->edge);
+        check(route.shifting()&&route.heading()==SweepRoute.Heading.EAST,"Obstacle started a partial row");
+        route.advance(.5,.5,0,0,(h,d)->open);
+        check(!route.shifting()&&route.heading()==SweepRoute.Heading.SOUTH,"Did not return to original lane");
+        route.advance(.5,.5,0,0,(h,d)->h==SweepRoute.Heading.EAST?open:edge);
+        route.advance(1.5,.5,0,0,(h,d)->edge);
+        route.advance(.5,.5,0,0,(h,d)->open);
+        route.advance(.5,.5,0,0,(h,d)->h==SweepRoute.Heading.SOUTH?edge:open);
+        check(!route.shifting()&&route.heading()==SweepRoute.Heading.NORTH,"Two obstructed connectors should retrace the original tunnel");
+        route.start(0);
+        route.advance(.5,.5,0,0,(h,d)->h==SweepRoute.Heading.WEST?open:edge);
+        route.advance(-2.5,.5,2,2,(h,d)->open);
+        check(route.shifting(),"Wider replacement pickaxe inherited the narrow stride");
+        route.advance(-4.5,.5,2,2,(h,d)->open);
+        check(!route.shifting()&&route.heading()==SweepRoute.Heading.NORTH,"Wider replacement did not leave two intact columns");
+
+        var pattern=new PickaxeCut();
+        var primary=new net.minecraft.core.BlockPos(0,20,0);
+        pattern.reset(new MiningFootprint(1,1,1));pattern.direction(SweepRoute.Heading.SOUTH);
+        pattern.attempt(primary,10);
+        pattern.update(primary.east(4),true,11);
+        pattern.update(primary.west(2),true,11);
+        pattern.update(primary.west(),true,11);
+        check(pattern.right()==0,"Unconfirmed swing attributed to tool");
+        pattern.update(primary,true,12);
+        check(pattern.left()==0&&pattern.right()==2,"Asymmetric footprint or disconnected break misclassified");
+        pattern.update(primary.east(),true,40);
+        check(pattern.left()==0,"Late unrelated break widened the cut");
+        for(int i=1;i<=3;i++){
+            var hit=primary.south(i*4);
+            pattern.attempt(hit,i*20+40);
+            pattern.update(hit,true,i*20+40);
+            pattern.update(hit.east(3),true,i*20+41);
+            check(pattern.left()==(i<3?0:3),"Repeated sparse cut misclassified");
+        }
+        check(MiningFootprint.fromLore(List.of("Minage I","Zone de minage : 5 × 3 × 2")).width()==5,"Tier masked explicit dimensions");
+        System.out.println("AUTOMINE_ROWS_PASSED two intact columns for single, wide and asymmetric cuts in all four directions, with blocked connectors and repeated reversals");
     }
     private static void checkGalleries(SweepRoute.Heading first){
         double x=.5,z=.5;

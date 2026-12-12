@@ -262,7 +262,7 @@ function miningConsole(model){
     var hint='La session utilise vos commandes manuelles et votre direction de départ.';
     if(!session.mine)hint='Le déplacement utilise l’objet que vous tenez en main.';
     else if(!session.forward)hint='Vous minez depuis votre position actuelle.';
-    else if(rows.adaptive.checked)hint='Regardez dans le sens de la première rangée et démarrez. À chaque bord, vous passez à la rangée voisine puis repartez en sens inverse.';
+    else if(rows.adaptive.checked)hint='Regardez dans la direction à miner et démarrez. Le trajet adapte ses demi-tours à la largeur creusée par votre pioche pour laisser deux blocs entre les galeries.';
     if(session.active&&rows.adaptive.checked)hint='Fermez les menus pour reprendre en jeu.';
     return '<section class="vector-essentials mining-console"><div class="mining-launch">'+
         '<div class="mining-heading">'+moduleIcon('session')+'<h2>'+title+'</h2></div>'+

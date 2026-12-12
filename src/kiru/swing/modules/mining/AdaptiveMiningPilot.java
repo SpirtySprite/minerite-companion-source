@@ -11,6 +11,10 @@ import kiru.swing.modules.mining.SweepRoute.Heading;
 public final class AdaptiveMiningPilot {
     private final AdaptiveMiningController route=new AdaptiveMiningController();
     private final MiningProgress progress=new MiningProgress();
+    private final PickaxeCut cut=new PickaxeCut();
+    private record Tool(int slot,Object item,Object lore,Object name,Object enchantments,Object customData) {}
+    private Tool tool;
+    public PickaxeCut cut(){return cut;}
     private Vec3 last;
     private float health;
     private BlockPos destroyTarget;
@@ -20,6 +24,8 @@ public final class AdaptiveMiningPilot {
 
     public void start(Minecraft mc) {
         route.start(mc.player.getYRot());
+        tool=null;
+        cut.reset(new MiningFootprint(1,1,1));
         last=mc.player.position();
         health=mc.player.getHealth();
         resetProgress(mc);
@@ -60,6 +66,15 @@ public final class AdaptiveMiningPilot {
         if(wasPaused){aim.reset();resetProgress(mc);wasPaused=false;}
         var heading=route.heading();
         var size=aim.footprint(mc,null);
+        var held=player.getMainHandItem();
+        var key=new Tool(player.getInventory().getSelectedSlot(),held.getItem(),
+            held.get(net.minecraft.core.component.DataComponents.LORE),held.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME),
+            held.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS),held.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+        if(!key.equals(tool)){
+            tool=key;
+            cut.reset(size);
+            cut.direction(route.shifting()?null:heading);
+        }
         // A server can restore a protected block after each predicted break. Replaying
         // the same crack stages there is not progress, but a very hard block still is.
         if(mc.gameMode.isDestroying()&&mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit){
@@ -76,15 +91,22 @@ public final class AdaptiveMiningPilot {
         // Releasing forward on ordinary ground still carries the player about one tick's
         // travel. Brake before the lane centre so the body clears both adjacent columns.
         double coast=route.shifting()?1.2:0;
-        boolean ready=!wantsForward||route.advance(pos.x+coast*glideX,pos.z+coast*glideZ,size.width(),
-            dir->dir==heading&&stalled?Passage.EDGE:passage(mc,dir,speed));
+        double lookAhead=Math.clamp(.55+speed*2,.65,8);
+        boolean ready=!wantsForward||route.advance(pos.x+coast*glideX,pos.z+coast*glideZ,cut.left(),cut.right(),
+            (dir,distance)->dir==heading&&stalled?Passage.EDGE:passage(mc,dir,distance==0?lookAhead:distance));
         if(!ready||heading!=route.heading()){
             if(mine||heading!=route.heading())mc.gameMode.stopDestroyBlock();
             forward=mine=false;player.setSprinting(false);
-            if(heading!=route.heading()){aim.reset();resetProgress(mc);}
+            if(heading!=route.heading()){
+                aim.reset();resetProgress(mc);
+                cut.direction(route.shifting()?null:route.heading());
+            }
             status=ready?"Alignement sur la nouvelle direction":"En attente d’un passage accessible";
             return true;
         }
+        // Once a downward cut is observed, aim high enough to preserve the floor.
+        int clearance=Math.min(9,2*cut.below()+1);
+        if(clearance>size.height())size=new MiningFootprint(size.width(),clearance,size.depth());
         aim.tick(mc,heading.yaw,size,30,true,true);
         forward=wantsForward&&aim.aligned();
         mine=wantsMine&&aim.canMineAlongRow(mc,size);
@@ -92,10 +114,10 @@ public final class AdaptiveMiningPilot {
         status=route.shifting()?"Passage à la rangée suivante":wantsMine?"Rangée "+route.rowNumber()+" · Minage en ligne droite":"Marche automatique";
         return true;
     }
-    private static Passage passage(Minecraft mc,Heading heading,double speed){
+    private static Passage passage(Minecraft mc,Heading heading,double distance){
         var p=mc.player;
         var border=mc.level.getWorldBorder();
-        double distance=Math.clamp(.55+speed*2,.65,8);
+
         for(double step=.25;;step+=.25){
             double offset=Math.min(step,distance);
             double x=p.getX()+heading.x*offset,z=p.getZ()+heading.z*offset;

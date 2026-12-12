@@ -2,6 +2,18 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.70",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Deux blocs entre les galeries",
+      "summary": "Le minage adaptatif observe la largeur réellement creusée par la pioche et espace les galeries en conséquence.",
+      "sections": [{ "title": "Trajet automatique", "items": [
+        "Deux colonnes de roche séparent les galeries entre les passages aux extrémités.",
+        "Si la prochaine galerie manque de place, le trajet reprend une galerie existante."
+      ] }]
+    },
+    {
       "version": "1.46.1-major-beta.69",
       "github": false,
       "date": "2026-12-12",

@@ -6,7 +6,7 @@ import java.util.Locale;
 public final class AutoMiningScreen extends SettingsScreen {
     private String yaw,pitch;
     public AutoMiningScreen(){
-        super("Minage automatique","Regardez dans le sens de la première rangée et démarrez. À chaque bord, la pioche passe à la rangée voisine et repart en sens inverse.");
+        super("Minage automatique","Regardez dans la direction à miner et démarrez. Le trajet adapte ses demi-tours à la largeur creusée pour laisser deux blocs entre les galeries.");
         var t=ModuleSettings.data.autoMining.target;var p=net.minecraft.client.Minecraft.getInstance().player;
         yaw=fmt(t.configured?t.yaw:p==null?0:ViewTarget.wrapYaw(p.getYRot()));pitch=fmt(t.configured?t.pitch:p==null?0:p.getXRot());
     }
@@ -22,7 +22,7 @@ public final class AutoMiningScreen extends SettingsScreen {
         identifyRow("adaptive");
         info("Pioche détectée","Outil utilisé au démarrage. Entre plusieurs pioches disponibles, la vitesse de base sur la pierre départage les outils.",AutoMining::detectedTool);
         identifyRow("tool");
-        info("Zone de minage","Dimensions indiquées sur la pioche et portée du joueur. Sans dimensions connues, le module vise un seul bloc.",AutoMining::dimensions);
+        info("Zone de minage","Le trajet utilise les dimensions de la pioche et observe les blocs cassés pendant le minage.",AutoMining::dimensions);
         identifyRow("area");
         info("Pendant une interface","Le trajet reprend après la fermeture. Une pioche usée est remplacée si la barre rapide contient une autre pioche en bon état.",()->"En pause");
         group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
