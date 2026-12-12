@@ -27,9 +27,10 @@ import net.minecraft.world.level.block.Blocks;
 
 final class TntSmoke {
     private static volatile int placements, tools, boxes, requests;
-    private static volatile boolean wrongPrice;
+    private static volatile boolean wrongPrice, unsafeTransfer, wrongBin;
+    private static volatile int trashVisits, discarded;
     private static boolean opened, started, done, stopTest, captured;
-    private static int ticks;
+    private static int ticks, restartAt;
 
     private static ItemStack placer() {
         var tool = new ItemStack(Items.STICK);
@@ -48,6 +49,36 @@ final class TntSmoke {
         item.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.TNT,64))));
         return item;
     }
+    private static ItemStack namedBox(ItemStack... contents) {
+        var stack = box();
+        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(contents)));
+        return stack;
+    }
+
+    private static void trash(ServerPlayer player) {
+        trashVisits++;
+        var bin = new SimpleContainer(27);
+        // This was an eligible empty when /trash was issued. The authoritative menu now says otherwise.
+        player.getInventory().setItem(22, namedBox(new ItemStack(Items.DIAMOND)));
+        player.openMenu(new SimpleMenuProvider((id,inv,p) -> new ChestMenu(MenuType.GENERIC_9x3,id,inv,bin,3) {
+            @Override public void clicked(int index,int button,ContainerInput input,Player actor) {
+                var slot = getSlot(index);
+                if (wrongBin || slot.container != inv || (slot.getContainerSlot()!=4 && slot.getContainerSlot()!=21)
+                        || input!=ContainerInput.QUICK_MOVE || !ItemStack.matches(slot.getItem(),namedBox())) unsafeTransfer=true;
+                super.clicked(index,button,input,actor);
+            }
+            @Override public void removed(Player actor) {
+                for (int i=0;i<bin.getContainerSize();i++) {
+                    var item=bin.getItem(i);
+                    if (item.isEmpty()) continue;
+                    if (!ItemStack.matches(item,namedBox())) unsafeTransfer=true;
+                    discarded+=item.getCount();
+                }
+                super.removed(actor);
+            }
+        },Component.literal(wrongBin ? "Stockage" : "Poubelle")));
+    }
+
     private static void shop(ServerPlayer player, boolean confirm, boolean tool) {
         var shelf = new SimpleContainer(27);
         if (confirm) {
@@ -75,6 +106,9 @@ final class TntSmoke {
     }
 
     static void initialize(CompanionApi api) {
+        CommandRegistrationCallback.EVENT.register((dispatcher,registry,selection)->dispatcher.register(Commands.literal("trash").executes(context->{
+            trash(context.getSource().getPlayerOrException()); return 1;
+        })));
         CommandRegistrationCallback.EVENT.register((dispatcher,registry,selection)->dispatcher.register(Commands.literal("shop").executes(context->{
             requests++; shop(context.getSource().getPlayerOrException(),false,false); return 1;
         })));
@@ -85,7 +119,7 @@ final class TntSmoke {
                 if (target.getZ()!=0 || target.getY()!=160 || !world.isEmptyBlock(target)) return InteractionResult.FAIL;
                 for (int z=-1;z<=1;z++) world.setBlock(target.offset(0,0,z),Blocks.TNT.defaultBlockState(),3);
                 placements++;
-                if (placements==4) player.getInventory().setItem(4,ItemStack.EMPTY);
+                if (placements==4) player.getInventory().setItem(4,namedBox());
                 if (placements==8 || placements==20) player.setItemInHand(hand,ItemStack.EMPTY);
                 if (placements==20) wrongPrice=true;
             }
@@ -111,7 +145,19 @@ final class TntSmoke {
                         p.getInventory().clearContent();
                         p.teleportTo(-2.6,160,.67);
                         p.getAbilities().mayfly=true;p.getAbilities().flying=false;p.onUpdateAbilities();
-                        p.getInventory().setItem(0,placer());p.getInventory().setSelectedSlot(0);p.getInventory().setItem(4,box());
+                        var inv=p.getInventory();
+                        for(int i=0;i<36;i++)inv.setItem(i,new ItemStack(Items.STONE));
+                        inv.setItem(0,placer());inv.setSelectedSlot(0);inv.setItem(4,box());
+                        inv.setItem(21,namedBox()); inv.setItem(22,namedBox());
+                        inv.setItem(23,namedBox(new ItemStack(Items.DIAMOND)));
+                        inv.setItem(24,namedBox(new ItemStack(Items.TNT),new ItemStack(Items.DIAMOND)));
+                        inv.setItem(25,new ItemStack(item("red_shulker_box")));
+                        var similar=namedBox();similar.set(DataComponents.CUSTOM_NAME,Component.literal("Shulker de TNT privée"));inv.setItem(26,similar);
+                        var unknown=namedBox();unknown.remove(DataComponents.CONTAINER);
+                        unknown.set(DataComponents.LORE,new ItemLore(List.of(Component.literal("Vide"))));inv.setItem(27,unknown);
+                        var fake=new ItemStack(Items.PAPER);fake.set(DataComponents.CUSTOM_NAME,Component.literal("Shulker de TNT"));
+                        fake.set(DataComponents.CONTAINER,ItemContainerContents.EMPTY);inv.setItem(28,fake);
+                        inv.setItem(29,namedBox(new ItemStack(Items.TNT)));
                         for(int x=-40;x<=3;x++)for(int z=-1;z<=1;z++)server.overworld().setBlock(new BlockPos(x,160,z),Blocks.AIR.defaultBlockState(),3);
                         for(int x=-40;x<=3;x++)for(int z=-1;z<=1;z++)server.overworld().setBlock(new BlockPos(x,159,z),Blocks.STONE.defaultBlockState(),3);
                     });
@@ -136,11 +182,30 @@ final class TntSmoke {
                         finally{image.close();}
                     });
                 }
+                if(restartAt != 0 && ticks == restartAt){
+                    mc.gui.setScreen(null);
+                    mc.player.setYRot(-90); mc.player.setXRot(17.7f);
+                    AutoTnt.toggle();started=true;
+                }
+                if(started && !AutoTnt.active() && wrongBin){
+                    if(trashVisits!=2 || discarded!=2 || unsafeTransfer || !AutoTnt.status().contains("Menu différent"))
+                        throw new AssertionError("Unexpected action in unrelated container: "+AutoTnt.status());
+                    System.out.println("AUTO_TNT_SMOKE_PASSED placements="+placements+" tools="+tools+" boxes="+boxes+" discarded="+discarded+" protected boxes retained, wrong container and wrong price rejected");
+                    done=true; mc.stop(); return;
+                }
                 if(started && !AutoTnt.active()){
-                    if(placements!=20 || tools!=1 || boxes!=1 || requests!=3 || !AutoTnt.status().contains("prix attendu"))
+                    if(placements!=20 || tools!=1 || boxes!=1 || requests!=3 || trashVisits!=1 || discarded!=2 || unsafeTransfer || !AutoTnt.status().contains("prix attendu"))
                         throw new AssertionError("Stopped: "+AutoTnt.status()+" placements="+placements+" tools="+tools+" boxes="+boxes+" requests="+requests+" pos="+mc.player.position());
-                    System.out.println("AUTO_TNT_SMOKE_PASSED placements="+placements+" tools="+tools+" boxes="+boxes+" wrong price rejected");
-                    done=true;mc.stop();
+                    started=false;wrongBin=true;
+                    var server=mc.getSingleplayerServer();
+                    server.execute(()->{
+                        var player=server.getPlayerList().getPlayers().getFirst();
+                        player.closeContainer();
+                        player.getInventory().setItem(0,placer());
+                        player.getInventory().setSelectedSlot(0);
+                        player.getInventory().setItem(4,namedBox());
+                    });
+                    restartAt=ticks+15;
                 }
                 if(ticks>950)throw new AssertionError("Timeout "+AutoTnt.status()+" placements="+placements);
             } catch(Throwable failure){failure.printStackTrace();System.out.println("AUTO_TNT_SMOKE_FAILED");done=true;mc.stop();}

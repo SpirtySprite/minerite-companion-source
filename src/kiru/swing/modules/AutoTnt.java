@@ -33,6 +33,7 @@ public final class AutoTnt {
     private int selected = -1, missingTicks, stagnant, interval = 2;
     private boolean seed;
     private TntShop shop;
+    private TntTrash trash;
     private net.minecraft.world.item.ItemStack spent;
 
     private AutoTnt(Minecraft mc, BlockHitResult hit) {
@@ -137,6 +138,13 @@ public final class AutoTnt {
         double heightError = eyeHeight - player.getEyeY();
         player.setDeltaMovement(motion.x, Math.clamp(heightError * .35, -climb, climb), motion.z);
         if (player.position().distanceToSqr(Vec3.atCenterOf(tip)) > 100) { stop("La rangée est hors de portée."); return; }
+        if (trash != null) {
+            status = "Poubelle · shulkers de TNT vides";
+            String error = trash.tick(mc);
+            if (!error.isEmpty()) stop(error);
+            else if (trash.finished) trash = null;
+            return;
+        }
         int slot = toolSlot();
         boolean ammo = supplied();
         if (shop != null) {
@@ -155,6 +163,11 @@ public final class AutoTnt {
             if (++missingTicks < 10) return; // Give server inventory updates time to arrive.
             if (player.containerMenu != player.inventoryMenu || mc.gui.screen() != null) {
                 status = "Fermez le menu pour ouvrir la boutique"; return;
+            }
+            if (!player.inventoryMenu.getCarried().isEmpty()) { status = "Libérez le curseur pour continuer"; return; }
+            if (!ammo) {
+                trash = TntTrash.openIfNeeded(mc);
+                if (trash != null) return;
             }
             if (inv.getFreeSlot() < 0) { stop("Libérez une case pour la livraison de la boutique."); return; }
             shop = new TntShop(mc, slot < 0 ? TntSupplies.Product.PLACER : TntSupplies.Product.SHULKER);

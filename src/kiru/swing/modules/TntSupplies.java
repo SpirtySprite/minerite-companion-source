@@ -54,6 +54,18 @@ final class TntSupplies {
             || (BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("shulker_box") && contents(stack) > 0);
     }
 
+    // Disposal uses stricter evidence than shop product recognition.
+    static boolean emptyTntBox(ItemStack stack) {
+        if (!kiru.swing.ui.ShulkerPreview.shulker(stack)) return false;
+        String name = net.minecraft.ChatFormatting.stripFormatting(stack.getHoverName().getString());
+        if (!"Shulker de TNT".equals(name)) return false;
+        if (stack.has(DataComponents.CONTAINER_LOOT) || stack.has(DataComponents.BLOCK_ENTITY_DATA)
+                || stack.has(DataComponents.CUSTOM_DATA) || stack.has(DataComponents.BUNDLE_CONTENTS)) return false;
+        var box = stack.get(DataComponents.CONTAINER);
+        return box != null && !box.nonEmptyItems().iterator().hasNext()
+            && lore(stack).stream().map(MenuRules::normalize).allMatch(s -> s.isBlank() || s.equals("vide") || s.equals("empty"));
+    }
+
     private static int contents(ItemStack stack) {
         var box = stack.get(DataComponents.CONTAINER);
         if (box == null) return 0;
