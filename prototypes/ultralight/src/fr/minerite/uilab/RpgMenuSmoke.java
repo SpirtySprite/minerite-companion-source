@@ -468,7 +468,7 @@ public final class RpgMenuSmoke {
                         }
                         if(age==463+types.size()*6){
                             var sale=(ServerPreview)mc.gui.screen();
-                            sale.checkRuleSlots(10);sale.verifyEntry(10);
+                            if(!sale.reviewRuleGrid(api,mc)){age--;return;}
                             System.out.println("AUTOSELL_RULES_PASSED responsive filters, unknown state, server refresh, stale action and original slot");
                             mc.options.guiScale().set(2);mc.resizeGui();
                             var index=new ServerPreview(MenuRules.Kind.ORES);
@@ -1704,6 +1704,79 @@ public final class RpgMenuSmoke {
         private int shopReview,shopActivations;
         private AuctionBrowser cachedAuction;
         private int listingReview;
+        private int ruleReview;
+        private boolean reviewRuleGrid(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(ruleReview++){
+                case 0 -> {
+                    checkRuleSlots(10);verifyEntry(10);clicked=-1;
+                    view.search.setValue("");clickRuleFilter(0);
+                    var minerals=List.of(Items.LAPIS_LAZULI,Items.REDSTONE,Items.COAL,Items.RAW_COPPER,Items.RAW_GOLD,
+                        Items.RAW_IRON,Items.NETHERITE_SCRAP,Items.QUARTZ,Items.GLOWSTONE_DUST,Items.FLINT);
+                    String[] names={"Lapis-lazuli","Redstone","Charbon","Cuivre brut","Or brut","Fer brut",
+                        "Fragment de Netherite","Quartz","Poudre lumineuse","Silex"};
+                    for(int i=15;i<44;i++){
+                        int mineral=(i-15)%minerals.size(),tier=(i-15)/minerals.size();
+                        String name=names[mineral]+switch(tier){case 1->" poli";case 2->" ancien";default->"";};
+                        fixture.getSlot(i).set(item(minerals.get(mineral),name,0xe8e5ff,
+                            i%3==0?"Vente désactivée":"Vente activée","Prix : "+(15+i*9)+" $"));
+                    }
+                    fixture.getSlot(44).set(item(Items.QUARTZ,"Quartz des profondeurs",0xd3cfff,"Vente activée","Prix : 975 $"));
+                    reviewWidth=mc.getWindow().getWidth();reviewHeight=mc.getWindow().getHeight();
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                }
+                case 5 -> {
+                    if(MenuRules.fit(width,height,MenuRules.Kind.AUTOSELL).columns()<3)throw new AssertionError("Wide Autosell still uses two columns");
+                    capture(api,"autosell-rule-grid");
+                    mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+                }
+                case 10 -> ruleKey(InputConstants.KEY_END);
+                case 15 -> {
+                    requireRuleEnd();capture(api,"autosell-rule-grid-compact");
+                    clickRuleFilter(1);
+                }
+                case 20 -> clickRuleFilter(0);
+                case 25 -> {requireRuleEnd();view.search.setValue("Introuvable");}
+                case 30 -> {checkRuleSlots();view.search.setValue("");}
+                case 35 -> {
+                    requireRuleEnd();var previous=mc.player.containerMenu;
+                    var slot=fixture.getSlot(44);var original=slot.getItem();
+                    try{
+                        mc.player.containerMenu=fixture;
+                        slot.set(new ItemStack(Items.STONE));ruleKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Changed rule received a stale action");
+                        slot.set(original);ruleKey(InputConstants.KEY_RETURN);
+                        if(clicked!=44)throw new AssertionError("Filter or search lost the focused sale rule");
+                        clicked=-1;ruleKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Holding Enter repeated a sale rule action");
+                    }finally{mc.player.containerMenu=previous;slot.set(original);}
+                    fixture.getSlot(15).set(ItemStack.EMPTY);ServerMenus.slotContents(fixture.containerId);
+                }
+                case 40 -> {
+                    requireRuleEnd();view.search.setValue("Quartz des profondeurs");view.search.setFocused(true);
+                }
+                case 45 -> {
+                    ruleKey(InputConstants.KEY_DOWN);
+                    if(view.search.isFocused())throw new AssertionError("Down did not leave the query for its results");
+                    var previous=mc.player.containerMenu;
+                    try{mc.player.containerMenu=fixture;ruleKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);}
+                    finally{mc.player.containerMenu=previous;}
+                    if(clicked!=44)throw new AssertionError("Search result activated another rule");
+                    mc.getWindow().setWindowed(reviewWidth,reviewHeight);
+                    System.out.println("AUTOSELL_GRID_PASSED responsive density, filter and query bookmarks, live deletion at last row, stale rule, original server slot and held key");
+                    return true;
+                }
+            }
+            return false;
+        }
+        private void requireRuleEnd()throws Exception{
+            var motion=catalogueScroll().motion;
+            if(motion.max()<=0||motion.position()!=motion.max()||motion.target()!=motion.max())
+                throw new AssertionError("Autosell lost the last row: "+motion.position()+" / "+motion.max());
+        }
+        private void ruleKey(int key)throws Exception{
+            var method=ServerMenuView.class.getDeclaredMethod("autosellKey",int.class);method.setAccessible(true);
+            if(!(boolean)method.invoke(view,key))throw new AssertionError("Autosell ignored key "+key);
+        }
         private int workshopReview,reviewWidth,reviewHeight;
         private boolean reviewUpgrades(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
             switch(workshopReview++){
@@ -1990,7 +2063,7 @@ public final class RpgMenuSmoke {
         private void clickRuleFilter(int index)throws Exception{
             var l=MenuRules.fit(width,height,MenuRules.Kind.AUTOSELL);
             if(l.rail()>0)clickAt(l.x()+20,l.y()+83+index*25);
-            else clickAt(l.bodyX()+8+index*((l.bodyWidth()-12)/4+4),l.y()+100);
+            else clickAt(l.bodyX()+(index+.5)*l.bodyWidth()/4,l.y()+100);
         }
         private void checkRuleSlots(int... expected)throws Exception{
             var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);

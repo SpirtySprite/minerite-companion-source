@@ -173,7 +173,7 @@ public final class MenuRules {
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
             case ORES -> Math.max(1,(body+2)/103);
-            case AUTOSELL -> body>=392?2:1;
+            case AUTOSELL -> Math.max(1,(body+2)/124);
             case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
         };
@@ -186,7 +186,7 @@ public final class MenuRules {
             case AUCTIONS -> 43;
             case MY_AUCTIONS -> 53;
             case ORES -> 47;
-            case AUTOSELL -> 54;
+            case AUTOSELL -> 43;
             case UPGRADES -> 56;
             case SERVERS -> 96;
             case BALTOP -> 40;
@@ -199,7 +199,7 @@ public final class MenuRules {
             h=Math.min(h,top+footer+Math.max(1,Math.ceilDiv(entryCount,columns))*target);
         int available=h-top-footer-categoryHeight;
         int rowBudget=available+(kind==Kind.ORES||kind==Kind.BALTOP?7:0);
-        int minimum=kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:kind==Kind.UPGRADES?46:categories?48:60;
+        int minimum=kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.AUTOSELL?32:kind==Kind.ORES?36:kind==Kind.UPGRADES?46:categories?48:60;
         target=Math.max(minimum+7,target);
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),rowBudget/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,rowBudget/rows-7));

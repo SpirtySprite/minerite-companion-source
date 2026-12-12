@@ -59,6 +59,8 @@ public final class ServerMenuView {
     private record OreInfo(String world,String rarity){}
     private final Map<ItemLore,OreInfo> oreByLore=new WeakHashMap<>();
     private AutosellRules.State autosellFilter;
+    private final AutosellGrid autosellGrid=new AutosellGrid();
+    private int heldRuleKey=-1;
     private final Map<ItemLore,AutosellRules.Rule> autosellByLore=new WeakHashMap<>();
     private final PrestigeSheet prestigeSheet=new PrestigeSheet();
     private int prestigePage=-1;
@@ -200,6 +202,7 @@ public final class ServerMenuView {
         if(kind==MenuRules.Kind.SHOP&&!choosing&&!closing&&!control&&!alt&&shopKey(key))return true;
         if(kind!=null&&kind.auction()&&!choosing&&!closing&&!control&&!alt&&auctionKey(key))return true;
         if(kind==MenuRules.Kind.UPGRADES&&!choosing&&!closing&&!control&&!alt&&workshopKey(key))return true;
+        if(kind==MenuRules.Kind.AUTOSELL&&!choosing&&!closing&&!control&&!alt&&autosellKey(key))return true;
         if(kind==MenuRules.Kind.BALTOP&&!choosing&&!closing&&!control&&!alt&&rankKey(key))return true;
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&search.isFocused()){search.setFocused(false);return true;}
         if(kind==MenuRules.Kind.PRESTIGE&&!search.isFocused()&&!choosing&&!closing&&!control&&!alt){
@@ -394,7 +397,8 @@ public final class ServerMenuView {
                 }
                 if(auctionBrowser!=null)auctionBrowser.searchOrigin(listingsBeforeSearch);
             }
-            page=0;lastQuery=query;listScroll.reset();
+            if(kind!=MenuRules.Kind.AUTOSELL){page=0;listScroll.reset();}
+            lastQuery=query;
         }
         var navigation=all.stream().filter(s->!categories.contains(s)).filter(this::navigation).toList();
         var entries=auctionBrowser!=null?auctionBrowser.entries(query):(query.isEmpty()?all:nativeEntries(query)).stream().filter(s->!navigation.contains(s)&&!categories.contains(s)).toList();
@@ -405,6 +409,7 @@ public final class ServerMenuView {
         if(kind==MenuRules.Kind.AUTOSELL){
             autosellFilters(g,l,entries,mx,my);
             if(autosellFilter!=null)entries=entries.stream().filter(slot->autosellRule(slot.getItem()).state()==autosellFilter).toList();
+            restoreScroll=autosellGrid.update(entries,autosellFilter,query,listScroll.position());
         }
         if(kind==MenuRules.Kind.SHOP && query.isEmpty() && !shopFilter.equals("Tous"))
             entries=entries.stream().filter(slot->shopGroup(slot.getItem()).equals(shopFilter)).toList();
@@ -869,6 +874,16 @@ public final class ServerMenuView {
             var lines=mc.font.split(message,w-rail-32);
             for(int i=0;i<Math.min(lines.size(),2);i++)
                 g.text(mc.font,lines.get(i),cx+16,y+33+i*(mc.font.lineHeight+1),ui.muted(),false);
+        }else if(kind==MenuRules.Kind.AUTOSELL){
+            var focus=autosellGrid.focused();
+            String subtitle="Flèches pour choisir une règle · Entrée pour la modifier";
+            if(focus!=null&&!focus.getItem().isEmpty()){
+                var rule=autosellRule(focus.getItem());
+                String action=rule.opensSettings()||rule.state()==AutosellRules.State.UNKNOWN?"Configurer":
+                    rule.state()==AutosellRules.State.ENABLED?"Désactiver la vente":"Activer la vente";
+                subtitle=focus.getItem().getHoverName().getString()+" · "+action+" (Entrée)";
+            }
+            libraryLabel(g,subtitle,cx+16,y+33,w-rail-32,.94f,ui.muted());
         }else if(kind==MenuRules.Kind.BALTOP){
             var source=MenuRules.sourcePage(title);
             if(rail>0)libraryLabel(g,source.isEmpty()?kind.subtitle:"Page du serveur · "+source,cx+16,y+33,titleWidth,.94f,ui.muted());
@@ -1102,48 +1117,94 @@ public final class ServerMenuView {
         int left=rail?l.x()+10:l.bodyX(),top=l.y()+(rail?74:90);
         int unknown=rules.size()-enabled-disabled;
         int filters=unknown>0||autosellFilter==AutosellRules.State.UNKNOWN?4:3;
-        int width=rail?l.rail()-20:(l.bodyWidth()-4*(filters-1))/filters;
-        if(rail)small(g,"Règles de vente",left+3,top-16,width-6);
-        int dx=rail?0:width+4,dy=rail?25:0;
-        autosellFilterButton(g,left,top,width,"Toutes",rules.size(),null,mx,my);
-        autosellFilterButton(g,left+dx,top+dy,width,"Activées",enabled,AutosellRules.State.ENABLED,mx,my);
-        autosellFilterButton(g,left+2*dx,top+2*dy,width,"Désactivées",disabled,AutosellRules.State.DISABLED,mx,my);
-        if(filters==4)autosellFilterButton(g,left+3*dx,top+3*dy,width,"Sans état",unknown,AutosellRules.State.UNKNOWN,mx,my);
+        String[] names={"Toutes","Activées","Désactivées","Sans état"};
+        int[] counts={rules.size(),enabled,disabled,unknown};
+        AutosellRules.State[] states={null,AutosellRules.State.ENABLED,AutosellRules.State.DISABLED,AutosellRules.State.UNKNOWN};
+        int[] textWidths=new int[filters];
+        int space=l.bodyWidth()-4*(filters-1);
+        if(rail)small(g,"Règles de vente",left+3,top-16,l.rail()-26);
+        else for(int i=0;i<filters;i++){
+            var label=Component.literal(names[i]+"  "+counts[i]);
+            textWidths[i]=(int)Math.ceil(mc.font.width(RpgSurfaces.clientComponent(label))*.84f);
+            space-=textWidths[i];
+        }
+        for(int i=0;i<filters;i++){
+            int pad=space/(filters-i),width=rail?l.rail()-20:textWidths[i]+pad;
+            autosellFilterButton(g,left,top+(rail?25*i:0),width,names[i],counts[i],states[i],rail,mx,my);
+            if(!rail){left+=width+4;space-=pad;}
+        }
         if(rail)shortcuts(g,l,top+filters*25+4,mx,my);
     }
-    private void autosellFilterButton(GuiGraphicsExtractor g,int x,int y,int width,String label,int count,AutosellRules.State filter,int mx,int my){
+    private void autosellFilterButton(GuiGraphicsExtractor g,int x,int y,int width,String label,int count,AutosellRules.State filter,boolean rail,int mx,int my){
         libraryTile(g,x,y,width,21,filter==autosellFilter,inside(mx,my,x,y,width,21));
-        if(width<96)libraryLabel(g,label+"  "+count,x+5,y+6,width-10,.84f,UiTheme.TEXT);
+        if(!rail){
+            String text=label+"  "+count;
+            int textWidth=(int)Math.ceil(mc.font.width(RpgSurfaces.clientComponent(Component.literal(text)))*.84f);
+            int inset=Math.max(1,(width-textWidth)/2);
+            libraryLabel(g,text,x+inset,y+6,width-inset,.84f,UiTheme.TEXT);
+        }
         else{
             libraryLabel(g,label,x+8,y+6,width-34,.94f,UiTheme.TEXT);
             libraryLabel(g,Integer.toString(count),x+width-22,y+6,19,.9f,UiTheme.MUTED);
         }
-        hits.add(new Hit(x,y,width,21,()->{
-            if(autosellFilter!=filter){autosellFilter=filter;page=0;listScroll.reset();}
-        },null));
+        hits.add(new Hit(x,y,width,21,()->autosellFilter=filter,null));
+    }
+    private boolean autosellKey(int key){
+        if(key==heldRuleKey)return true;
+        boolean fromSearch=search.isFocused();
+        if(layout==null||fromSearch&&key!=InputConstants.KEY_DOWN)return false;
+        int size=autosellGrid.size(),index=autosellGrid.focusedIndex();
+        if(size==0)return false;
+        int first=Math.min(size-1,listScroll.position().firstItem());
+        int next=switch(key){
+            case InputConstants.KEY_HOME -> 0;
+            case InputConstants.KEY_END -> size-1;
+            case InputConstants.KEY_LEFT -> index<0?first:index-1;
+            case InputConstants.KEY_RIGHT -> index<0?first:index+1;
+            case InputConstants.KEY_UP -> index<0?first:index-layout.columns();
+            case InputConstants.KEY_DOWN -> fromSearch||index<0?first:index+layout.columns();
+            case InputConstants.KEY_RETURN,InputConstants.KEY_NUMPADENTER -> {
+                heldRuleKey=key;
+                if(index>=0){
+                    mouseButton=0;modifiers=0;
+                    if(mc.player!=null&&mc.player.containerMenu==menu)
+                        for(var hit:hits)if(hit.slot==autosellGrid.focused()){hit.action.run();break;}
+                }
+                yield index<0?first:index;
+            }
+            default -> Integer.MIN_VALUE;
+        };
+        if(next==Integer.MIN_VALUE)return false;
+        next=Math.clamp(next,0,size-1);
+        search.setFocused(false);autosellGrid.choose(next);page=listScroll.revealItem(next);
+        return true;
     }
     private void managementRow(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         boolean over=inside(mx,my,x,y,w,h);
         ItemStack stack=slot.getItem();
-        libraryTile(g,x,y,w,h,false,over);
-        int icon=Math.min(28,h-10),iy=y+(h-icon)/2;
-        UiTheme.roundedRaw(g,x+7,iy,icon,icon,UiOptions.current.tint(ClientSkin.RAISED),5);
-        item(g,stack,x+11,iy+4,(icon-8)/16f);
+        libraryTile(g,x,y,w,h,slot==autosellGrid.focused(),over);
+        int icon=Math.min(23,h-8),iy=y+(h-icon)/2;
+        UiTheme.roundedRaw(g,x+5,iy,icon,icon,UiOptions.current.tint(ClientSkin.RAISED),5);
+        item(g,stack,x+8,iy+3,(icon-6)/16f);
         var rule=autosellRule(stack);
-        int tx=x+icon+16,mid=y+h/2,controlX=x+w-38;
-        styled(g,stack.getHoverName(),tx,mid-11,controlX-tx-6,1f);
-        String state=switch(rule.state()){case ENABLED->"Vente activée";case DISABLED->"Vente désactivée";case UNKNOWN->"Configurer";};
-        small(g,state+(rule.price().isEmpty()?"":" · "+rule.price()),tx,mid+3,controlX-tx-4);
+        int tx=x+icon+10,mid=y+h/2,controlX=x+w-24;
+        styled(g,stack.getHoverName(),tx,mid-11,x+w-tx-5,.98f);
+        String state=switch(rule.state()){case ENABLED->"Activée";case DISABLED->"Désactivée";case UNKNOWN->"Configurer";};
+        int infoWidth=controlX-tx-3;
+        String info=rule.price().isEmpty()?state:rule.price()+" · "+state;
+        if(!rule.price().isEmpty()&&mc.font.width(RpgSurfaces.clientComponent(Component.literal(info)))*.9f>infoWidth)
+            info=rule.price();
+        small(g,info,tx,mid+2,infoWidth);
         if(rule.state()==AutosellRules.State.UNKNOWN||rule.opensSettings()){
-            libraryLabel(g,"›",controlX+13,mid-6,16,1.3f,UiTheme.MUTED);
+            libraryLabel(g,"›",controlX+7,mid,12,1f,UiTheme.MUTED);
         }else{
             var ui=UiOptions.current;
             boolean enabled=rule.state()==AutosellRules.State.ENABLED;
-            UiTheme.roundedRaw(g,controlX,mid-7,29,14,enabled?ui.accentColor():ui.line(),7);
-            UiTheme.roundedRaw(g,controlX+(enabled?17:2),mid-5,10,10,ui.text(),5);
+            UiTheme.roundedRaw(g,controlX,mid+2,18,9,enabled?ui.accentColor():ui.line(),4);
+            UiTheme.roundedRaw(g,controlX+(enabled?10:1),mid+3,7,7,ui.text(),3);
         }
         var expected=stack.copy();
-        hits.add(new Hit(x,y,w,h,()->{if(ItemStack.matches(expected,slot.getItem()))activate(slot);},slot));
+        hits.add(new Hit(x,y,w,h,()->{if(ItemStack.matches(expected,slot.getItem())){autosellGrid.focus(slot);activate(slot);}},slot));
         hover(g,slot,over,mx,my);
     }
     private void personalListing(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
@@ -1332,6 +1393,7 @@ public final class ServerMenuView {
         return true;
     }
     public void releaseKey(int key){
+        if(key==heldRuleKey)heldRuleKey=-1;
         if(key==heldNavigationKey)heldNavigationKey=-1;
         if(key==InputConstants.KEY_SPACE)listingSpaceHeld=false;
         if(key==heldRankKey)heldRankKey=-1;

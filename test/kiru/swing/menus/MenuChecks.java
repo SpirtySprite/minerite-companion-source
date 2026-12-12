@@ -192,7 +192,11 @@ public final class MenuChecks {
         for(int width:new int[]{320,427,480,640,854,1280,1920})for(int height:new int[]{240,300,360,480,720,1080})for(var kind:Kind.values()){
             var l=MenuRules.fit(width,height,kind);layouts++;
             require(l.x()>=0&&l.y()>=0&&l.x()+l.width()<=width&&l.y()+l.height()<=height,"Window escapes screen");
-            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.SHOP?32:kind==Kind.UPGRADES?46:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:60),"Unusable card geometry");
+            require(l.capacity()>0&&l.cardWidth()>=72&&l.cardHeight()>=(kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.SHOP||kind==Kind.AUTOSELL?32:kind==Kind.UPGRADES?46:kind==Kind.ORES?36:60),"Unusable card geometry");
+            if(kind==Kind.AUTOSELL){
+                require(l.cardWidth()-33-27>=56,"Autosell price or switch crowds the item");
+                require(l.columns()*(l.cardWidth()+8)-8<=l.bodyWidth()-6,"Autosell rules cover their scrollbar");
+            }
             if(kind==Kind.BALTOP)require(l.columns()==1&&l.cardWidth()>=260&&l.rows()>=3&&l.bodyY()-16>l.y()+l.top()-47+21&&l.cardHeight()>=2*11+6,"Balance table has insufficient room for its three columns or wrapped rows");
             if(kind==Kind.AUCTIONS){
                 require(l.columns()==1&&l.cardHeight()>=34,"Auction name and price overlap");
@@ -226,9 +230,9 @@ public final class MenuChecks {
         require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
         require(MenuRules.fit(480,300,Kind.ORES,true).capacity()>=12,"Compact ore browser leaves room for another row");
         var wideAutosell=MenuRules.fit(720,450,Kind.AUTOSELL);
-        require(wideAutosell.columns()==2&&wideAutosell.capacity()>=8,"Wide autosell did not fit two columns of rules");
+        require(wideAutosell.columns()>=3&&wideAutosell.capacity()>=18,"Wide autosell grid lost its compact density");
         var compactAutosell=MenuRules.fit(320,240,Kind.AUTOSELL);
-        require(compactAutosell.columns()==1&&compactAutosell.bodyY()>=compactAutosell.y()+115,"Compact autosell filters overlap rules");
+        require(compactAutosell.columns()==2&&compactAutosell.bodyY()>=compactAutosell.y()+115,"Compact autosell filters overlap the two-column rule grid");
         require(wideShop.columns()>=5 && wideShop.capacity()>=30,"The wide shop should show five products across and six rows");
         require(wideShop.columns()*(wideShop.cardWidth()+8)-8<=wideShop.bodyWidth()-6,"Shop scrollbar overlaps products");
         var personal=MenuRules.fit(320,240,Kind.MY_AUCTIONS);
