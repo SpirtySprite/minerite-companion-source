@@ -54,13 +54,22 @@ public final class RpgMenuSmoke {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if(done||mc.gui.overlay()!=null)return;
             try{
-                if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
+                if(!started){
+                    if(Boolean.getBoolean("companion.uilab.disposable"))ModuleSettings.data.setupVersion=1;
+                    if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}
+                    started=true;TestWorld.open(api);
+                }
                 TestWorld.tick(api);
                 if(age!=lastObservedAge){lastObservedAge=age;ticksWithoutProgress=0;}
                 if(++ticksWithoutProgress>600)throw new AssertionError("RPG smoke stalled at step "+age);
                 if(mc.level==null||mc.player==null)return;
+                if(Boolean.getBoolean("companion.uilab.rowSmoke")&&age==0&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
+                if(Boolean.getBoolean("companion.uilab.rowSmoke")&&age==1){
+                    if(!Boolean.getBoolean("companion.uilab.disposable"))throw new IllegalStateException("Row test needs a disposable profile");
+                    originalAuto=ModuleSettings.data.autoMining;originalShortcut=ModuleSettings.data.autoMiningEnabled;drillTick=0;
+                }
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
                 if(age==10){
                     mc.options.pauseOnLostFocus=false;
@@ -1361,42 +1370,67 @@ public final class RpgMenuSmoke {
     private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
+    private static int endsReached;
+    private static final int[] expectedLanes={2,1,0,1,2};
     private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
     private static void verifyAdaptiveMining(net.minecraft.client.Minecraft mc)throws Exception{
-        var target=new net.minecraft.core.BlockPos(0,146,3);
         var server=mc.getSingleplayerServer();
         var dimension=mc.level.dimension();
         if(++drillTick==1){
+            mc.options.pauseOnLostFocus=false;
             mc.gui.setScreen(null);mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
             mc.player.getInventory().setSelectedSlot(0);
             ModuleSettings.data.autoMining=new ModuleSettings.AutoMiningSettings();ModuleSettings.data.autoMiningEnabled=true;
             server.execute(()->{
                 var commands=server.getCommands();var source=server.createCommandSourceStack();
-                commands.performPrefixedCommand(source,"gamemode survival @a");
-                commands.performPrefixedCommand(source,"tp @a 0.5 145 0.5 0 0");
-                commands.performPrefixedCommand(source,"item replace entity @a hotbar.0 with torch");
-                commands.performPrefixedCommand(source,"item replace entity @a hotbar.5 with diamond_pickaxe");
-                commands.performPrefixedCommand(source,"fill 0 145 0 0 145 5 air");
-                commands.performPrefixedCommand(source,"setblock 0 146 3 stone");
+                var player=server.getPlayerList().getPlayers().getFirst();
+                for(int slot=0;slot<9;slot++)player.getInventory().setItem(slot,ItemStack.EMPTY);
+                for(var cmd:List.of("gamemode survival @a","fill -1 144 -1 3 147 7 bedrock",
+                    "fill 0 145 0 2 147 6 air","fill 0 145 3 2 146 3 stone",
+                    "tp @a 2.5 145 0.5 13 0","item replace entity @a hotbar.0 with torch",
+                    "item replace entity @a hotbar.5 with diamond_pickaxe",
+                    "item replace entity @a hotbar.6 with iron_pickaxe"))commands.performPrefixedCommand(source,cmd);
             });
         }
-        if(drillTick>120)throw new AssertionError("Shortcut drill timed out: "+AutoMining.status()+" · "+AutoMining.detectedTool()+" · "+mc.player.position()+" · focus "+mc.isWindowActive());
         var inv=mc.player.getInventory();
-        if(!drillStarted&&drillTick>=5&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)&&mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.STONE)){
-            // Deliver the synthetic shortcut under the same focused-window condition as a physical keypress.
+        var pos=mc.player.position();
+        if(drillTick>900)throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
+        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-2.5)<.2&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)){
             var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
-            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
-            drillStarted=true;
-        }else if(drillStarted&&blockMined==null&&mc.level.getBlockState(target).isAir()&&AutoMining.active()){
-            if(!inv.getSelectedItem().is(net.minecraft.tags.ItemTags.PICKAXES))throw new AssertionError("Mining without hotbar tool");
-            blockMined=server.submit(()->server.getLevel(dimension).getBlockState(target).isAir());
+            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));drillStarted=true;
+        }else if(drillStarted&&endsReached<expectedLanes.length){
+            int lane=expectedLanes[endsReached];
+            if((endsReached%2==0?pos.z>5.85:pos.z<1.15)&&Math.abs(pos.x-(lane+.5))<.5){
+                endsReached++;
+                if(endsReached==1){
+                    if(inv.getSelectedSlot()!=5)throw new AssertionError("Shortcut missed the best hotbar pickaxe");
+                    server.execute(()->{
+                        var inventory=server.getPlayerList().getPlayers().getFirst().getInventory();
+                        var worn=inventory.getItem(5).copy();
+                        worn.setDamageValue(worn.getMaxDamage()-1);inventory.setItem(5,worn);
+                    });
+                }
+                System.out.println("AUTOMINE_ROW_END "+endsReached+" lane="+lane+" pos="+pos);
+            }
+        }else if(endsReached==expectedLanes.length&&blockMined==null){
+            blockMined=server.submit(()->{
+                for(int x=0;x<3;x++)for(int y=145;y<=146;y++){
+                    if(!server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,3)).isAir())return false;
+                }
+                return true;
+            });
         }else if(blockMined!=null&&blockMined.isDone()){
-            if(!blockMined.join()){blockMined=null;return;}
-            AutoMining.stop();ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
-            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED actual shortcut, survival hotbar equip and integrated-server block removal");
+            if(!blockMined.join())throw new AssertionError("At least one stone block remains in a tested lane");
+            if(!AutoMining.active()||!inv.getSelectedItem().is(Items.IRON_PICKAXE))
+                throw new AssertionError("Did not continue with the spare pickaxe: "+inv.getSelectedItem()+" · "+AutoMining.status());
+            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+            blockMined=null;endsReached++;
+        }else if(endsReached>expectedLanes.length&&!AutoMining.active()){
+            ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
+            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED five alternating row ends, lateral boundary reversal, six server-confirmed blocks and shortcut stop");
             done=true;mc.stop();
         }
-        if(drillTick==12||drillTick==60)System.out.println("ADAPTIVE_DRILL_STATE key="+drillStarted+" status="+AutoMining.status()+" position="+mc.player.position()+" tool="+inv.getSelectedItem()+" target="+mc.level.getBlockState(target));
+        if(drillTick%80==0)System.out.println("AUTOMINE_DRILL state="+AutoMining.status()+" position="+pos+" held="+inv.getSelectedItem());
     }
     private static final ItemStack[] originalBar=new ItemStack[9];
     private static ModuleSettings.AutoMiningSettings originalAuto;

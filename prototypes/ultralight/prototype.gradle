@@ -39,7 +39,8 @@ if (providers.gradleProperty('ultralightPrototype').isPresent()) {
         if(providers.gradleProperty('cosmeticsSmoke').isPresent())jvmArgs '-Dcompanion.web.cosmeticsSmoke=true', '-Xmx1536m'
         if(providers.gradleProperty('bpsSmoke').isPresent())jvmArgs '-Dcompanion.web.bpsSmoke=true', '-Xmx1536m'
         if(providers.gradleProperty('knifeSmoke').isPresent())jvmArgs '-Dcompanion.web.knifeSmoke=true', '-Xmx1536m'
-        if(providers.gradleProperty('rpgSmoke').isPresent())jvmArgs '-Dcompanion.web.rpgSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('rpgSmoke').isPresent()||providers.gradleProperty('rowSmoke').isPresent())jvmArgs '-Dcompanion.web.rpgSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('rowSmoke').isPresent())jvmArgs '-Dcompanion.uilab.rowSmoke=true'
         if(providers.gradleProperty('uiInteractionSmoke').isPresent())jvmArgs '-Dcompanion.web.interactions=true'
         if(providers.gradleProperty('reviewOutput').isPresent()){
             jvmArgs "-Dcompanion.uilab.review=${file(providers.gradleProperty('reviewOutput').get())}", "-Dcompanion.uilab.fresh=${providers.gradleProperty('reviewFresh').isPresent()}", '-Xmx1536m'

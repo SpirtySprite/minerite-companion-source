@@ -18,7 +18,13 @@ public final class MiningAim {
     private MiningFootprint cachedFootprint=new MiningFootprint(1,1,1);
     public void reset(){target=null;aligned=false;lastYaw=Float.NaN;observed=MiningFeedback.total();optimiser.reset(System.nanoTime());}
     public boolean aligned(){return aligned;}
-    public boolean hasTarget(){return target!=null;}
+
+    public boolean canMineAlongRow(Minecraft mc,MiningFootprint size){
+        if(target==null||!aligned)return false;
+        var hit=mc.player.pick(mc.player.blockInteractionRange(),1,false);
+        if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block)||hit.getType()!=HitResult.Type.BLOCK)return false;
+        return usable(mc,block.getBlockPos(),size)&&inCorridor(mc,block.getBlockPos(),lastYaw)&&mc.level.getWorldBorder().isWithinBounds(block.getBlockPos());
+    }
     public boolean sweepSafe(){return sweepSafe;}
     public boolean sprint(){return optimiser.sprint();}
     public double best(){return optimiser.best();}

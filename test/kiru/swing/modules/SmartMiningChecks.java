@@ -84,26 +84,35 @@ public final class SmartMiningChecks {
     }
 
     private static void adaptiveDecisions(){
-        var c=new AdaptiveMiningController();c.start(0);
-        var normal=new AdaptiveMiningController.Observation(false,true,false,false,false,true,false,true,true,true,true,null,0);
-        var ready=c.tick(normal);check(ready.forward()&&ready.mine()&&!ready.stop(),"Adaptive mining did not start without configuration");
-        var walking=c.tick(new AdaptiveMiningController.Observation(false,false,false,false,false,true,false,true,false,true,false,null,0));
-        check(walking.forward()&&!walking.mine()&&walking.reason().equals("Marche automatique"),"Walking-only mode reported a mining target");
-        var paused=c.tick(new AdaptiveMiningController.Observation(true,true,false,false,false,false,true,true,true,true,true,90f,0));
-        check(!paused.forward()&&!paused.mine()&&!paused.stop()&&!paused.turned(),"Interface pause generated movement or changed route");
-        var turn=c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,false,true,true,true,true,true,90f,0));
-        check(turn.turned()&&!turn.forward()&&!turn.mine()&&c.yaw()==90,"Unsafe path did not trigger an input-free turn");
-        var aligning=c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,true,false,false,true,true,true,null,0));
-        check(!aligning.forward()&&!aligning.mine(),"Movement continued while turning");
-        check(c.tick(normal).forward(),"Mining failed to resume after alignment");
-        check(c.tick(new AdaptiveMiningController.Observation(false,true,true,false,false,true,false,true,true,true,true,null,0)).stop(),"Almost-broken tool was not stopped");
-        check(c.tick(new AdaptiveMiningController.Observation(false,false,false,false,false,true,false,true,true,true,true,null,0)).stop(),"Tool change was ignored");
-        check(c.tick(new AdaptiveMiningController.Observation(false,true,false,true,false,true,false,true,true,true,true,null,0)).stop(),"Teleport was ignored");
-        check(c.tick(new AdaptiveMiningController.Observation(false,true,false,false,true,true,false,true,true,true,true,null,0)).stop(),"Damage was ignored");
-        check(c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,false,false,true,true,true,true,null,0)).stop(),"No safe alternative did not stop");
-        c.start(0);
-        for(int i=0;i<4;i++){check(c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,false,true,true,true,true,true,(float)((i+1)*90),0)).turned(),"Recovery stopped too early");c.tick(normal);}
-        check(c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,false,true,true,true,true,true,90f,0)).stop(),"Repeated recovery loop was not bounded");
+        var open=AdaptiveMiningController.Passage.OPEN;
+        var edge=AdaptiveMiningController.Passage.EDGE;
+        var unknown=AdaptiveMiningController.Passage.UNLOADED;
+        for(var first:SweepRoute.Heading.values())for(int width:new int[]{1,3,5}){
+            var route=new AdaptiveMiningController();
+            route.start(first.yaw+17);
+            int x=0,z=0;
+            boolean[] covered=new boolean[9];
+            for(int step=0;step<6000;step++){
+                final int px=x,pz=z;
+                var before=route.heading();
+                check(route.advance(x+.5,z+.5,width,h->Math.abs(px+h.x)<=4&&Math.abs(pz+h.z)<=4?open:edge),"Stopped inside a rectangular mine");
+                var h=route.heading();
+                if(before!=h)continue;
+                x+=h.x;z+=h.z;
+                check(Math.abs(x)<=4&&Math.abs(z)<=4,"Row escaped mine");
+                if(!route.shifting()){
+                    int center=first.x==0?x:z;
+                    for(int i=0;i<covered.length;i++)if(Math.abs(i-4-center)<=width/2)covered[i]=true;
+                }
+            }
+            check(route.rowNumber()>100,"Sweep stopped after the last row");
+            for(boolean seen:covered)check(seen,"Missed a strip along the side boundary");
+        }
+        var route=new AdaptiveMiningController();route.start(10);
+        check(!route.advance(.5,.5,1,h->unknown)&&route.rowNumber()==1,"Unloaded terrain changed the route");
+        check(!route.advance(.5,.5,1,h->edge),"Enclosed miner cannot advance");
+        check(route.advance(.5,.5,1,h->h==SweepRoute.Heading.NORTH?open:edge)&&route.heading()==SweepRoute.Heading.NORTH,"Single-row mine did not reverse");
+        System.out.println("AUTOMINE_ROWS_PASSED four directions, three pickaxe widths, repeated edge reversals, partial rows, single lane and unloaded terrain");
     }
     private static void checkGalleries(SweepRoute.Heading first){
         double x=.5,z=.5;

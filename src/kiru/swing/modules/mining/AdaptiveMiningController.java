@@ -1,35 +1,64 @@
 package kiru.swing.modules.mining;
 
-/** Decisions independent of Minecraft, input hooks, persistence and rendering. */
+import java.util.function.Function;
+import kiru.swing.modules.mining.SweepRoute.Heading;
+
+/** A row ends at sensed terrain. The lateral heading stays fixed as successive rows reverse. */
 public final class AdaptiveMiningController {
-    public record Observation(boolean paused, boolean toolReady, boolean toolCritical,
-            boolean displaced, boolean damaged, boolean pathReady, boolean blocked,
-            boolean aligned, boolean targetReady, boolean forward, boolean mine,
-            Float alternative, double distanceSinceRecovery) {}
-    public record Decision(boolean forward, boolean mine, boolean stop, boolean turned, String reason) {}
-    private float yaw;
-    private int recoveries;
-    private boolean turning;
-    public void start(float direction) { yaw=MiningAim.wrap(direction);recoveries=0;turning=false; }
-    public float yaw() { return yaw; }
-    public Decision tick(Observation o) {
-        if(o.displaced())return stopped("Téléportation détectée");
-        if(o.damaged())return stopped("Dégâts reçus : reprenez la main");
-        if(o.mine()&&!o.toolReady())return stopped("Tenez une pioche pour miner");
-        if(o.mine()&&o.toolCritical())return stopped("Pioche presque cassée");
-        if(o.paused())return new Decision(false,false,false,false,"En pause pendant l’interface");
-        if(o.distanceSinceRecovery()>2)recoveries=0;
-        if(turning&&!o.aligned())return new Decision(false,false,false,false,"Alignement sur le passage libre");
-        turning=false;
-        if(o.forward()&&(!o.pathReady()||o.blocked())) {
-            if(o.alternative()==null||recoveries>=4)return stopped("Aucun passage sûr : minage arrêté");
-            yaw=MiningAim.wrap(o.alternative());recoveries++;turning=true;
-            return new Decision(false,false,false,true,"Contournement : changement de direction");
-        }
-        String activity=o.mine()?(o.targetReady()?"Minage adaptatif : visée et allure automatiques":"Recherche d’un bloc accessible")
-                :"Marche automatique";
-        return new Decision(o.forward()&&o.aligned()&&o.pathReady(),o.mine()&&o.aligned()&&o.targetReady(),
-            false,false,activity);
+    public enum Passage { OPEN, EDGE, UNLOADED }
+    private Heading row, side, heading;
+    private double shiftGoal;
+    private long rowNumber;
+    private boolean shifting;
+
+    public void start(float yaw) {
+        row=Heading.fromYaw(yaw);
+        side=Heading.values()[(row.ordinal()+1)%4];
+        heading=row;
+        shifting=false;
+        rowNumber=1;
     }
-    private static Decision stopped(String reason) { return new Decision(false,false,true,false,reason); }
+    public Heading heading(){return heading;}
+    public boolean shifting(){return shifting;}
+    public long rowNumber(){return rowNumber;}
+
+    /** False means hold position and observe again, including while a chunk loads. */
+    public boolean advance(double x,double z,int width,Function<Heading,Passage> probe){
+        double across=row.x==0?x:z;
+        int sign=side.x+side.z;
+        if(shifting&&(shiftGoal-across)*sign<=.13){
+            reverseRow();
+            return true;
+        }
+        Passage ahead=probe.apply(heading);
+        if(ahead!=Passage.EDGE)return ahead==Passage.OPEN;
+        if(shifting){
+            // A partial-width last strip still gets a return pass.
+            side=side.opposite();
+            reverseRow();
+            return true;
+        }
+        Passage adjacent=probe.apply(side);
+        if(adjacent==Passage.UNLOADED)return false;
+        if(adjacent==Passage.EDGE){
+            Passage inward=probe.apply(side.opposite());
+            if(inward==Passage.UNLOADED)return false;
+            if(inward==Passage.EDGE){
+                if(probe.apply(row.opposite())!=Passage.OPEN)return false;
+                reverseRow();
+                return true;
+            }
+            side=side.opposite();
+        }
+        shiftGoal=Math.floor(across)+.5+(side.x+side.z)*width;
+        heading=side;
+        shifting=true;
+        return true;
+    }
+    private void reverseRow(){
+        row=row.opposite();
+        heading=row;
+        shifting=false;
+        rowNumber++;
+    }
 }

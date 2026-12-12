@@ -27,6 +27,10 @@ public final class AutoMining {
         int held=inventory.getSelectedSlot();
         var settings=ModuleSettings.data.autoMining;
         if(!settings.adaptive||!settings.mine||active())return inventory.getItem(held).is(ItemTags.PICKAXES)?held:-1;
+        return availablePickaxe(mc,held);
+    }
+    private static int availablePickaxe(Minecraft mc,int held){
+        var inventory=mc.player.getInventory();
         int best=-1;
         float speed=-1;
         for(int i=0;i<9;i++){
@@ -117,6 +121,12 @@ public final class AutoMining {
         }
         if(active()&&ModuleSettings.data.autoMining.adaptive){
             optimising=!pilot.paused(mc);
+            var held=mc.player.getMainHandItem();
+            if(optimising&&ModuleSettings.data.autoMining.mine&&held.is(ItemTags.PICKAXES)&&kiru.swing.modules.mining.AdaptiveMiningPilot.almostBroken(held)){
+                var inventory=mc.player.getInventory();
+                int next=availablePickaxe(mc,inventory.getSelectedSlot());
+                if(next>=0){mc.gameMode.stopDestroyBlock();inventory.setSelectedSlot(next);aim.reset();}
+            }
             if(!pilot.tick(mc,aim,ModuleSettings.data.autoMining.forward,ModuleSettings.data.autoMining.mine)){
                 String reason=pilot.status();stop();lastStatus=reason;notify(mc,reason);
             }
@@ -151,7 +161,7 @@ public final class AutoMining {
             }
             if(key==mc.options.keyAttack)return pilot.mine()||physical;
             if(key==mc.options.keyUp)return pilot.forward()||physical;
-            if(key==mc.options.keySprint)return pilot.forward()&&aim.sprint()||physical;
+            if(key==mc.options.keySprint)return pilot.forward()&&pilot.maySprint()&&aim.sprint()||physical;
             return physical;
         }
         if (settings.mine && key == mc.options.keyAttack) { return mc.gui.screen()==null&&mc.gui.overlay()==null&&(!optimising()||aim.aligned())||physical; }

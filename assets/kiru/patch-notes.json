@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.69",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage automatique par rangées",
+      "summary": "Orientez-vous et démarrez. La pioche suit la rangée jusqu’au bord, se décale de sa largeur et revient en sens inverse.",
+      "sections": [
+        {
+          "title": "Mode adaptatif",
+          "items": [
+            "Au dernier couloir, le balayage repart vers les rangées précédentes. Le trajet attend le chargement du terrain.",
+            "Une pioche de rechange en bon état dans la barre rapide peut prendre le relais."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.67",
       "github": false,
       "date": "2026-12-12",

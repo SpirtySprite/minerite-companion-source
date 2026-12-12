@@ -6,7 +6,7 @@ import java.util.Locale;
 public final class AutoMiningScreen extends SettingsScreen {
     private String yaw,pitch;
     public AutoMiningScreen(){
-        super("Minage automatique","Regardez vers la galerie et démarrez. Le mode adaptatif choisit une pioche dans votre barre rapide.");
+        super("Minage automatique","Regardez dans le sens de la première rangée et démarrez. À chaque bord, la pioche passe à la rangée voisine et repart en sens inverse.");
         var t=ModuleSettings.data.autoMining.target;var p=net.minecraft.client.Minecraft.getInstance().player;
         yaw=fmt(t.configured?t.yaw:p==null?0:ViewTarget.wrapYaw(p.getYRot()));pitch=fmt(t.configured?t.pitch:p==null?0:p.getXRot());
     }
@@ -24,7 +24,7 @@ public final class AutoMiningScreen extends SettingsScreen {
         identifyRow("tool");
         info("Zone de minage","Dimensions indiquées sur la pioche et portée du joueur. Sans dimensions connues, le module vise un seul bloc.",AutoMining::dimensions);
         identifyRow("area");
-        info("Pendant une interface","Le mode adaptatif suspend ses entrées. Le déplacement manuel, les dégâts et une pioche presque cassée l’arrêtent.",()->"Contrôle immédiat");
+        info("Pendant une interface","Le trajet reprend après la fermeture. Une pioche usée est remplacée si la barre rapide contient une autre pioche en bon état.",()->"En pause");
         group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
         action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this,"key.kiru.auto_mining")));
         identifyRow("shortcut");
@@ -37,7 +37,7 @@ public final class AutoMiningScreen extends SettingsScreen {
         toggle("Hold mining input","Autoriser le minage pendant une session ; le mode adaptatif n’attaque que les blocs accessibles",()->s.mine,()->{s.mine=!s.mine;if(!s.mine&&minecraft.gameMode!=null)minecraft.gameMode.stopDestroyBlock();ModuleSettings.save();});
         toggle("Optimiser les BPS","En mode manuel : adapter la visée et comparer marche/sprint. Le mode adaptatif le fait automatiquement.",()->s.optimiseBps,()->{s.optimiseBps=!s.optimiseBps;ModuleSettings.save();});
         advancedGroup("Direction enregistrée","Optionnel : utilisez votre direction actuelle, ou retrouvez ici tous les contrôles d’angles d’origine.");
-        toggle("Apply direction on start","Utiliser les angles enregistrés comme direction initiale ; le mode adaptatif peut ensuite contourner",()->s.applyAngles,()->{s.applyAngles=!s.applyAngles;ModuleSettings.save();});
+        toggle("Apply direction on start","Utiliser les angles enregistrés pour orienter la première rangée",()->s.applyAngles,()->{s.applyAngles=!s.applyAngles;ModuleSettings.save();});
         field("Yaw","Direction horizontale ; tout nombre fini",()->yaw,v->{yaw=v;message="Direction non enregistrée";});
         field("Pitch","−90 vers le haut / 0 horizontal / 90 vers le bas",()->pitch,v->{pitch=v;message="Direction non enregistrée";});
         action("Capture view","Copier la direction actuelle, sans l’enregistrer immédiatement",()->"Capturer",()->{if(minecraft.player!=null){yaw=fmt(ViewTarget.wrapYaw(minecraft.player.getYRot()));pitch=fmt(minecraft.player.getXRot());message="Cliquez sur Enregistrer la direction pour la conserver";}});
