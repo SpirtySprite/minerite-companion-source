@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.67",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Noms des articles et des minerais",
+      "summary": "Les noms disposent de deux lignes dans la boutique et de toute la largeur de la carte dans le guide des minerais.",
+      "sections": [
+        {
+          "title": "Boutique et guide des minerais",
+          "items": [
+            "Dans la boutique, le nom de l’article peut occuper deux lignes au-dessus du prix.",
+            "Dans le guide, l’icône et la rareté partagent une ligne au-dessus du nom. Cliquez sur l’icône ou appuyez sur Espace pour ouvrir la fiche complète."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.66",
       "github": false,
       "date": "2026-12-12",

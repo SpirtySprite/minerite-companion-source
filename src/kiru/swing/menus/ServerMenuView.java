@@ -18,6 +18,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -1098,8 +1100,9 @@ public final class ServerMenuView {
                 g.itemDecorations(mc.font,stack,0,0);
             }finally{g.pose().popMatrix();}
             int textX=x+size+11,textWidth=w-size-16;
-            styled(g,stack.getHoverName(),textX,y+h/2-10,textWidth,.92f);
-            small(g,price.equals("Prix non indiqué")?"Prix —":price,textX,y+h/2+3,textWidth);
+            int priceY=y+h-12;
+            drawCardTitle(g,stack.getHoverName(),textX,y+2,textWidth,priceY-y-4,.88f);
+            small(g,price.equals("Prix non indiqué")?"Prix —":price,textX,priceY,textWidth);
             hits.add(new Hit(x,y,w,h,()->{
                 if(mouseButton!=0||kiru.swing.compat.NativeInput.shift(modifiers)){activate(slot);return;}
                 selectProduct(slot);
@@ -1122,41 +1125,52 @@ public final class ServerMenuView {
     private void ore(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         boolean over=inside(mx,my,x,y,w,h);ItemStack stack=slot.getItem();int rarity=RarityOutlines.color(stack);
         libraryTile(g,x,y,w,h,selected==slot.index,over);
-        int size=w<100?20:24,iy=y+(h-size)/2;
-        UiTheme.roundedRaw(g,x+6,iy,size,size,UiOptions.current.tint(ClientSkin.RAISED),5);
-        int sprite=size==20?16:18,padding=(size-sprite)/2;
-        item(g,stack,x+6+padding,iy+padding,sprite/16f);
-        int tx=x+size+10,available=x+w-4-tx;
+        int inset=6,iconSize=h>=36?16:12,iconY=y+2;
+        int iconHitHeight=Math.max(iconSize+4,h/2+1);
+        boolean lens=inside(mx,my,x+2,y,iconSize+8,iconHitHeight);
+        if(lens){
+            libraryTile(g,x+3,y+1,iconSize+6,iconSize+3,true,true);
+            kiru.swing.ui.ModuleIdentity.draw(g,"zoom",x+inset,iconY,iconSize);
+            g.setTooltipForNextFrame(Component.literal("Lire la fiche · Espace"),mx,my);
+        }else item(g,stack,x+inset,iconY,iconSize/16f);
         String grade=oreInfo(stack).rarity();
-        var name=RpgSurfaces.clientComponent(stack.getHoverName());
-        float scale=.88f;
-        int lineWidth=(int)(available/scale);
-        var lines=mc.font.split(name,lineWidth);
-        if(lines.size()==2){
-            int ty=y+h/2-(grade.isEmpty()?8:13);
-            g.pose().pushMatrix();g.pose().translate(tx,ty);g.pose().scale(scale,scale);
-            g.text(mc.font,lines.getFirst(),0,0,UiTheme.TEXT,false);
-            g.text(mc.font,lines.getLast(),0,mc.font.lineHeight,UiTheme.TEXT,false);g.pose().popMatrix();
-        }else styled(g,stack.getHoverName(),tx,y+h/2-(grade.isEmpty()?4:10),available,scale);
         if(!grade.isEmpty()){
-            if(rarity!=0)UiTheme.roundedRaw(g,tx,y+h/2+6,4,4,0xff000000|rarity,2);
-            libraryLabel(g,grade,tx+(rarity==0?0:7),y+h/2+4,available-(rarity==0?0:7),.8f,UiTheme.MUTED);
+            int gx=x+inset+iconSize+4,gy=iconY+iconSize/2-4;
+            if(rarity!=0){
+                UiTheme.roundedRaw(g,gx,gy+2,4,4,0xff000000|rarity,2);
+                gx+=7;
+            }
+            libraryLabel(g,grade,gx,gy,x+w-inset-gx,.8f,UiOptions.current.muted());
         }
+        float scale=h>=36?.88f:.8f;
+        int titleTop=iconY+iconSize+1;
+        drawCardTitle(g,stack.getHoverName(),x+inset,titleTop,w-2*inset,y+h-2-titleTop,scale);
         var displayed=stack.copy();
         hits.add(new Hit(x,y,w,h,()->{if(ItemStack.matches(displayed,slot.getItem()))activate(slot);},slot));
-        boolean lens=inside(mx,my,x+6,iy,size,size);
         hover(g,slot,over&&!holdOreFocus&&!lens,mx,my);
         if(over&&!holdOreFocus)oreGrid.focus(slot);
-        if(lens){
-            libraryTile(g,x+6,iy,size,size,true,true);
-            kiru.swing.ui.ModuleIdentity.draw(g,"zoom",x+6+(size-16)/2,iy+(size-16)/2,16);
-            g.setTooltipForNextFrame(Component.literal("Lire la fiche · Espace"),mx,my);
-        }
-        hits.add(new Hit(x+6,iy,size,size,()->{
+        hits.add(new Hit(x+2,y,iconSize+8,iconHitHeight,()->{
             if(!ItemStack.matches(displayed,slot.getItem()))return;
             if(mouseButton!=0||kiru.swing.compat.NativeInput.shift(modifiers))activate(slot);
             else inspectOre(slot);
         },null));
+    }
+    private void drawCardTitle(GuiGraphicsExtractor g,Component name,int x,int y,int width,int height,float scale){
+        var title=cardTitle(name,width,scale);
+        int top=y+Math.max(0,(height-Math.round(title.size()*mc.font.lineHeight*scale))/2);
+        g.pose().pushMatrix();g.pose().translate(x,top);g.pose().scale(scale,scale);
+        for(int i=0;i<title.size();i++)
+            g.text(mc.font,net.minecraft.locale.Language.getInstance().getVisualOrder(title.get(i)),0,i*mc.font.lineHeight,UiOptions.current.text(),false);
+        g.pose().popMatrix();
+    }
+    private List<FormattedText> cardTitle(Component name,int available,float scale){
+        int width=Math.max(1,(int)(available/scale));
+        var styled=RpgSurfaces.clientComponent(name);
+        var lines=mc.font.getSplitter().splitLines(styled,width,Style.EMPTY);
+        if(lines.size()<=2)return lines;
+        var end=RpgSurfaces.clientComponent(Component.literal("…"));
+        var second=mc.font.substrByWidth(lines.get(1),Math.max(0,width-mc.font.width(end)));
+        return List.of(lines.getFirst(),FormattedText.composite(second,end));
     }
     private AutosellRules.Rule autosellRule(ItemStack stack){
         var lore=stack.getOrDefault(DataComponents.LORE,ItemLore.EMPTY);

@@ -122,6 +122,8 @@ public final class RpgMenuSmoke {
                 if(age==83)((ServerPreview)mc.gui.screen()).selectLastProduct();
                 if(age==84){
                     var preview=(ServerPreview)mc.gui.screen();preview.checkShopEnd();
+                    var shopLayout=MenuRules.fit(preview.width,preview.height,MenuRules.Kind.SHOP);
+                    preview.checkCardTitle("Diamond Pickaxe",shopLayout.cardWidth()-Math.min(18,shopLayout.cardHeight()-10)-16,.88f,false);
                     capture(api,"shop-last-row");
                     mc.options.guiScale().set(3);mc.resizeGui();
                     var open=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
@@ -2380,6 +2382,26 @@ public final class RpgMenuSmoke {
             }
         }
         private int oreStep,oreWidth,oreHeight,oreScale;
+        private void checkOreTitles()throws Exception{
+            var layout=MenuRules.fit(width,height,MenuRules.Kind.ORES,true);
+            int available=layout.cardWidth()-12;
+            float scale=layout.cardHeight()>=36?.88f:.8f;
+            for(String name:List.of("Émeraude brut","Charbon des abîmes","Lapis-lazuli des abîmes"))
+                checkCardTitle(name,available,scale,false);
+            checkCardTitle("Cristal ancien de la galerie des profondeurs boréales",available,scale,true);
+        }
+        @SuppressWarnings("unchecked")
+        private void checkCardTitle(String name,int available,float scale,boolean clipped)throws Exception{
+            var method=ServerMenuView.class.getDeclaredMethod("cardTitle",Component.class,int.class,float.class);
+            method.setAccessible(true);
+            var lines=(List<net.minecraft.network.chat.FormattedText>)method.invoke(view,Component.literal(name),available,scale);
+            var text=lines.stream().map(net.minecraft.network.chat.FormattedText::getString)
+                .collect(java.util.stream.Collectors.joining()).replace(" ","");
+            if(lines.isEmpty()||lines.size()>2||lines.stream().anyMatch(line->minecraft.font.width(line)*scale>available))
+                throw new AssertionError("Item name escaped the card: "+name);
+            if(clipped?lines.size()!=2||!text.endsWith("…"):!text.equals(name.replace(" ","")))
+                throw new AssertionError("Incorrect item name wrapping: "+text);
+        }
         private void oreInput(String handler,int key)throws Exception{
             var input=ServerMenuView.class.getDeclaredMethod(handler,int.class);input.setAccessible(true);
             if(!(boolean)input.invoke(view,key))throw new AssertionError("Ore guide ignored key "+key);
@@ -2395,7 +2417,7 @@ public final class RpgMenuSmoke {
                     oreWidth=mc.getWindow().getWidth();oreHeight=mc.getWindow().getHeight();oreScale=mc.options.guiScale().get();
                     view.search.setFocused(false);oreInput("oreKey",InputConstants.KEY_END);
                 }
-                case 5 -> {requireOreEnd();view.search.setValue("rare amethyste");}
+                case 5 -> {requireOreEnd();checkOreTitles();view.search.setValue("rare amethyste");}
                 case 10 -> {checkSelectedSlot(11);view.search.setValue("rien ici");}
                 case 15 -> {
                     checkSelectedSlot(-1);
@@ -2403,7 +2425,7 @@ public final class RpgMenuSmoke {
                     view.search.setFocused(true);oreInput("oreKey",InputConstants.KEY_ESCAPE);view.search.setFocused(false);
                 }
                 case 20 -> {
-                    requireOreEnd();capture(api,"ore-index-bookmark");
+                    requireOreEnd();checkOreTitles();capture(api,"ore-index-bookmark");
                     int old=clicked;
                     oreInput("oreKey",InputConstants.KEY_SPACE);oreInput("productKey",InputConstants.KEY_SPACE);
                     view.releaseKey(InputConstants.KEY_SPACE);
