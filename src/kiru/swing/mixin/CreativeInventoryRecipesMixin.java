@@ -49,9 +49,9 @@ public abstract class CreativeInventoryRecipesMixin extends AbstractContainerScr
     @Inject(method="mouseScrolled",at=@At("HEAD"),cancellable=true)
     private void companion$scroll(double x,double y,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(companion$recipes!=null&&companion$recipes.wheel(x,y,dy))ci.setReturnValue(true);}
     @Inject(method="mouseReleased",at=@At("HEAD"),cancellable=true)
-    private void companion$release(MouseButtonEvent event,CallbackInfoReturnable<Boolean> ci){if(companion$buttons!=null&&companion$buttons.contains(event.x(),event.y())||companion$recipes!=null&&(companion$recipes.modal()||companion$recipes.contains(event.x(),event.y())))ci.setReturnValue(true);}
+    private void companion$release(MouseButtonEvent event,CallbackInfoReturnable<Boolean> ci){if(companion$recipes!=null&&(companion$recipes.release(event)||companion$recipes.modal()||companion$recipes.contains(event.x(),event.y()))||companion$buttons!=null&&companion$buttons.contains(event.x(),event.y()))ci.setReturnValue(true);}
     @Inject(method="mouseDragged",at=@At("HEAD"),cancellable=true)
-    private void companion$drag(MouseButtonEvent event,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(companion$buttons!=null&&companion$buttons.contains(event.x(),event.y())||companion$recipes!=null&&(companion$recipes.modal()||companion$recipes.contains(event.x(),event.y())))ci.setReturnValue(true);}
+    private void companion$drag(MouseButtonEvent event,double dx,double dy,CallbackInfoReturnable<Boolean> ci){if(companion$buttons!=null&&companion$buttons.contains(event.x(),event.y())||companion$recipes!=null&&(companion$recipes.ownsPress(event)||companion$recipes.modal()||companion$recipes.contains(event.x(),event.y())))ci.setReturnValue(true);}
     @Inject(method="hasClickedOutside",at=@At("HEAD"),cancellable=true)
     private void companion$outside(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> ci){if(companion$buttons!=null&&companion$buttons.contains(x,y))ci.setReturnValue(false);}
     @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)

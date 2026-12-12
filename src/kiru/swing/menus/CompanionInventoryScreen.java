@@ -92,7 +92,11 @@ public final class CompanionInventoryScreen extends InventoryScreen implements I
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){if(recipes!=null&&recipes.wheel(mx,my,dy))return true;return super.mouseScrolled(mx,my,dx,dy);}
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(shortcuts.contains(event.x(),event.y())||recipes!=null&&(recipes.modal()||recipes.contains(event.x(),event.y())))return true;return super.mouseDragged(event,dx,dy);}
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){
+        if(recipes!=null&&recipes.release(event))return true;
+        return super.mouseReleased(event);
+    }
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(shortcuts.contains(event.x(),event.y())||recipes!=null&&(recipes.ownsPress(event)||recipes.modal()||recipes.contains(event.x(),event.y())))return true;return super.mouseDragged(event,dx,dy);}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         if(recipes!=null&&recipes.key(event)){
             setFocused(recipes.search.isFocused()?recipes.search:null);return true;

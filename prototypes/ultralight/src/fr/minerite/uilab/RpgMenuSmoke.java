@@ -577,16 +577,47 @@ public final class RpgMenuSmoke {
                         }
                         if(age==544+types.size()*6){
                             var screen=mc.gui.screen();
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_DOWN,0,0));
+                            var first=saleField(recipeBrowser(screen),"cursor");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_RIGHT,0,0));
+                            if(first==null||saleField(recipeBrowser(screen),"cursor")==first)throw new AssertionError("Recipe grid did not select another diamond result");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_LEFT,0,0));
                             screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
-                            if(!recipeBrowser(screen).modal())throw new AssertionError("Search result did not open a recipe");
+                            var browser=recipeBrowser(screen);
+                            if(saleField(browser,"selectedItem")!=first)throw new AssertionError("Enter opened a different recipe from the selection");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_TAB,0,0));
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                            if(saleField(browser,"selectedItem")==first||((java.util.Deque<?>)saleField(browser,"history")).size()!=1)throw new AssertionError("Could not follow the diamond ingredient");
                             mc.options.guiScale().set(2);mc.resizeGui();
                         }
                         if(age==548+types.size()*6){
                             var screen=mc.gui.screen();var browser=recipeBrowser(screen);
                             if(!browser.modal()||!browser.search.getValue().equals("diamant"))throw new AssertionError("Lost open recipe or query during resize");
+                            if(((java.util.Deque<?>)saleField(browser,"history")).size()!=1)throw new AssertionError("Lost recipe path during resize");
+                            capture(api,"inventory-ingredient-recipe");
+                            int backX=(int)saleField(browser,"modalX")+20,backY=(int)saleField(browser,"modalY")+11;
+                            var back=new net.minecraft.client.input.MouseButtonEvent(backX,backY,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                            screen.mouseClicked(back,false);screen.mouseReleased(back);
+                            if(saleField(browser,"selectedItem")!=saleField(browser,"cursor")||(int)saleField(browser,"ingredientFocus")<0)throw new AssertionError("Back did not restore the highlighted ingredient on the parent recipe");
+                        }
+                        if(age==551+types.size()*6){
+                            var screen=mc.gui.screen();var browser=recipeBrowser(screen);
                             capture(api,"inventory-recipe-detail");
+                            var root=saleField(browser,"selectedItem");
+                            int slot=(int)saleField(browser,"ingredientFocus");
+                            int ix=(int)saleField(browser,"modalX")+27+slot%3*25,iy=(int)saleField(browser,"modalY")+56+slot/3*25;
+                            var ingredient=new net.minecraft.client.input.MouseButtonEvent(ix,iy,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                            screen.mouseClicked(ingredient,false);screen.mouseReleased(ingredient);
+                            if(saleField(browser,"selectedItem")==root)throw new AssertionError("Ingredient click missed its recipe");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
+                            if(saleField(browser,"selectedItem")!=root)throw new AssertionError("Escape skipped the parent recipe");
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_TAB,0,0));
+                            screen.keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
+                            if(saleField(browser,"selectedItem")!=root||!((java.util.Deque<?>)saleField(browser,"history")).isEmpty())throw new AssertionError("Reversible diamond recipe created a navigation loop");
                             screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
                             if(browser.modal()||screen!=mc.gui.screen())throw new AssertionError("Esc closed inventory with its recipe");
+                            System.out.println("INGREDIENT_RECIPES_PASSED grid selection, clickable and keyboard ingredient navigation, cyclic conversions, resize and parent focus");
                             mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);
                             mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),false));
                         }
@@ -595,6 +626,10 @@ public final class RpgMenuSmoke {
                             recipeSearch(mc.gui.screen(),"diamant");
                             mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_RETURN,0,0));
                             if(!recipeBrowser(mc.gui.screen()).modal())throw new AssertionError("Creative recipe input routed to vanilla search");
+                            var screen=mc.gui.screen();var browser=recipeBrowser(screen);
+                            var outside=new net.minecraft.client.input.MouseButtonEvent(screen.width-1,screen.height-1,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                            screen.mouseClicked(outside,false);
+                            if(browser.modal()||!browser.ownsPress(outside)||!screen.mouseReleased(outside)||browser.ownsPress(outside))throw new AssertionError("Closing a recipe leaked the press into the creative inventory");
                             mc.gui.setScreen(new RecipeViewportPreview());
                         }
                         if(age==558+types.size()*6){
@@ -608,12 +643,18 @@ public final class RpgMenuSmoke {
                         }
                         if(age==584+types.size()*6){
                             var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
-                            checkRecipeEnd(browser);browser.search.setValue("diamant");
+                            checkRecipeEnd(browser);
+                            browser.key(new KeyEvent(InputConstants.KEY_F,0,InputConstants.MOD_CONTROL));
+                            browser.key(new KeyEvent(InputConstants.KEY_DOWN,0,0));browser.key(new KeyEvent(InputConstants.KEY_END,0,0));
+                            browser.key(new KeyEvent(InputConstants.KEY_F,0,InputConstants.MOD_CONTROL));browser.search.setValue("diamant");
                         }
-                        if(age==589+types.size()*6)((RecipeViewportPreview)mc.gui.screen()).browser.search.setValue("");
+                        if(age==589+types.size()*6)((RecipeViewportPreview)mc.gui.screen()).browser.key(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
                         if(age==594+types.size()*6){
                             var browser=((RecipeViewportPreview)mc.gui.screen()).browser;
                             checkRecipeEnd(browser);
+                            browser.key(new KeyEvent(InputConstants.KEY_DOWN,0,0));
+                            var results=(List<?>)saleField(browser,"filtered");
+                            if(saleField(browser,"cursor")!=results.getLast())throw new AssertionError("Clearing recipe search lost the final selected result");
                             System.out.println("INVENTORY_RECIPES_PASSED survival and creative search, native recipe detail, GUI resize and stable last row after wheel and filter");
                             mc.gui.setScreen(null);
                             var server=mc.getSingleplayerServer();

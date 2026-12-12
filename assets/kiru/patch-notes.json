@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.63",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Parcourir les recettes de l’inventaire",
+      "summary": "Suivez la recette d’un ingrédient directement depuis la fiche de fabrication.",
+      "sections": [
+        {
+          "title": "Recettes",
+          "items": [
+            "Depuis la recherche, appuyez sur la flèche bas pour parcourir les résultats avec les flèches. Entrée ouvre la recette sélectionnée.",
+            "Les ingrédients soulignés ouvrent leur propre fiche par clic ou avec Tab puis Entrée. Échap revient à la variante précédente."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.62",
       "github": false,
       "date": "2026-12-12",
