@@ -540,7 +540,7 @@ public final class RpgMenuSmoke {
                             var ranks=(ServerPreview)mc.gui.screen();
                             ranks.verifyEntry(10);
                             ranks.fixture.getSlot(5).set(ItemStack.EMPTY);
-                            ranks.view.search.setValue("astrallyth");
+                            ranks.view.search.setValue("astrallyth primordiale");
                         }
                         if(age==512+types.size()*6){
                             var ranks=(ServerPreview)mc.gui.screen();
@@ -554,13 +554,17 @@ public final class RpgMenuSmoke {
                         }
                         if(age==516+types.size()*6){
                             var ranks=(ServerPreview)mc.gui.screen();
+                            if(saleField(ranks.view,"prestigeSlot")!=ranks.fixture.getSlot(10))throw new AssertionError("Clearing search lost the current prestige rank");
+                            ranks.prestigeKey(InputConstants.KEY_LEFT);
+                        }
+                        if(age==520+types.size()*6){
+                            var ranks=(ServerPreview)mc.gui.screen();
                             capture(api,"prestige-sheet-compact");
                             ranks.prestigeBottom();
                         }
                         if(age==532+types.size()*6){
                             var ranks=(ServerPreview)mc.gui.screen();
-                            ranks.checkPrestigeBottom();
-                            capture(api,"prestige-effects");
+                            if(!ranks.reviewPrestigeSections(api,mc)){age--;return;}
                             ranks.verifyEntry(9);
                             System.out.println("PRESTIGE_SHEET_PASSED rank inspection, search, complete scrollable lore, compact actions and stale slot guard");
                             mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -2127,6 +2131,91 @@ public final class RpgMenuSmoke {
         private void prestigeBottom()throws Exception{
             var reader=prestigeReader();
             var wheel=reader.getClass().getDeclaredMethod("wheel",double.class);wheel.setAccessible(true);wheel.invoke(reader,-100.0);
+        }
+        private int prestigeStep;
+        private void prestigeKey(int key)throws Exception{
+            var input=ServerMenuView.class.getDeclaredMethod("prestigeKey",int.class);input.setAccessible(true);
+            if(!(boolean)input.invoke(view,key))throw new AssertionError("Prestige ignored key "+key);
+        }
+        private void checkSection(String name)throws Exception{
+            if(!name.equals(saleField(prestigeReader(),"measuredSection").toString()))throw new AssertionError("Wrong prestige section, expected "+name);
+        }
+        private String prestigeText()throws Exception{
+            var displayed=new StringBuilder();
+            for(var row:(List<?>)saleField(prestigeReader(),"rows")){
+                var line=(net.minecraft.util.FormattedCharSequence)saleField(row,"text");
+                line.accept((index,style,codePoint)->{displayed.appendCodePoint(codePoint);return true;});
+                displayed.append(' ');
+            }
+            return displayed.toString();
+        }
+        private boolean reviewPrestigeSections(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(prestigeStep++){
+                case 0 -> {checkPrestigeBottom();capture(api,"prestige-effects");prestigeKey(InputConstants.KEY_TAB);}
+                case 3 -> {
+                    checkSection("PRICE");
+                    if(!prestigeText().contains("10 000 000")||prestigeText().contains("astrallyth"))throw new AssertionError("Price view mixes other requirements into the price");
+                    prestigeKey(InputConstants.KEY_TAB);
+                }
+                case 6 -> {
+                    checkSection("REQUIREMENTS");
+                    if(!prestigeText().contains("astrallyth")||prestigeText().contains("autosell"))throw new AssertionError("Conditions view omitted a requirement or included effects");
+                    capture(api,"prestige-conditions-tab");
+                    var l=MenuRules.fit(width,height,MenuRules.Kind.PRESTIGE);
+                    int left=l.bodyX();
+                    for(String name:List.of("Tout","Prix","Conditions"))left+=mc.font.width(kiru.swing.ui.RpgSurfaces.clientComponent(Component.literal(name)))+19;
+                    clicked=-1;clickAt(left+5,l.y()+70);
+                    if(clicked!=-1)throw new AssertionError("Reading effects activated prestige");
+                }
+                case 9 -> {
+                    checkSection("EFFECTS");capture(api,"prestige-effects-tab");
+                    if(!prestigeText().contains("autosell")||prestigeText().contains("10 000 000"))throw new AssertionError("Effects view changed server details");
+                    prestigeKey(InputConstants.KEY_RIGHT);
+                }
+                case 12 -> {
+                    checkSection("ALL");
+                    if(saleField(view,"prestigeSlot")!=fixture.getSlot(10))throw new AssertionError("Rank navigation changed server slot");
+                    prestigeKey(InputConstants.KEY_TAB);
+                }
+                case 15 -> {
+                    checkSection("PRICE");
+                    if(!prestigeText().contains("20 M")||prestigeText().contains("niveaux"))throw new AssertionError("Inline server price was not isolated correctly");
+                    view.search.setValue("no rank matches");
+                }
+                case 18 -> {
+                    if(saleField(view,"prestigeSlot")!=null)throw new AssertionError("Empty search retained old rank");
+                    view.search.setFocused(true);prestigeKey(InputConstants.KEY_ESCAPE);view.search.setFocused(false);
+                }
+                case 21 -> {
+                    if(saleField(view,"prestigeSlot")!=fixture.getSlot(10))throw new AssertionError("Lost rank after empty search");
+                    prestigeKey(InputConstants.KEY_LEFT);
+                }
+                case 24 -> {
+                    checkSection("EFFECTS");prestigeKey(InputConstants.KEY_TAB);
+                }
+                case 27 -> {
+                    checkSection("ALL");checkPrestigeBottom();
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                }
+                case 30 -> {mc.options.guiScale().set(3);mc.resizeGui();}
+                case 33 -> {
+                    checkPrestigeBottom();
+                    var before=mc.player.containerMenu;
+                    try{
+                        mc.player.containerMenu=fixture;
+                        view.search.setFocused(true);clicked=-1;
+                        prestigeKey(InputConstants.KEY_RETURN);prestigeKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Leaving search activated the rank");
+                        view.releaseKey(InputConstants.KEY_RETURN);prestigeKey(InputConstants.KEY_RETURN);
+                        if(clicked!=9)throw new AssertionError("Rank action lost its original slot");
+                        clicked=-1;prestigeKey(InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Held Enter repeated the prestige action");
+                    }finally{mc.player.containerMenu=before;}
+                    System.out.println("PRESTIGE_SECTIONS_PASSED section click and keyboard, original rank after search, per-rank section and reading depth after resize, guarded server action");
+                    return true;
+                }
+            }
+            return false;
         }
         private void checkPrestigeBottom()throws Exception{
             var reader=prestigeReader();

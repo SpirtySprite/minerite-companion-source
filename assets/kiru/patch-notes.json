@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.64",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Lecture des paliers de prestige",
+      "summary": "Consultez directement le prix, les conditions ou les effets annoncés pour un palier.",
+      "sections": [
+        {
+          "title": "Prestige",
+          "items": [
+            "Chaque palier mémorise la rubrique ouverte et la position de lecture. Tout affiche le texte complet du serveur.",
+            "Les flèches gauche et droite changent de palier. Tab parcourt ses rubriques. Effacer la recherche ramène au palier précédent."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.63",
       "github": false,
       "date": "2026-12-12",

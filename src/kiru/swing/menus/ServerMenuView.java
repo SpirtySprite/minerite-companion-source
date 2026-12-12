@@ -69,6 +69,8 @@ public final class ServerMenuView {
     private final PrestigeSheet prestigeSheet=new PrestigeSheet();
     private int prestigePage=-1;
     private Slot prestigeSlot;
+    private Slot prestigeBeforeSearch;
+    private int heldPrestigeKey=-1;
     private PrestigeSheet.Status prestigeStatus;
     private List<PurchaseRules.Cell> workshopCells=List.of();
     private List<UpgradeRules.Row> workshopRows=List.of(),shownUpgrades=List.of();
@@ -161,7 +163,7 @@ public final class ServerMenuView {
     public boolean choosing(){return choosing;}
     public boolean key(int key,boolean control,boolean alt){
         if(!active() && key!=InputConstants.KEY_F8)return false;
-        if(key==heldNavigationKey)return true;
+        if(key==heldNavigationKey||key==heldPrestigeKey)return true;
         if(key==InputConstants.KEY_SPACE&&kind!=null&&kind.auction()&&!navigating&&!choosing&&!search.isFocused()&&!control&&!alt){
             if(listingSpaceHeld)return true;
             listingSpaceHeld=true;
@@ -209,15 +211,8 @@ public final class ServerMenuView {
         if(kind==MenuRules.Kind.AUTOSELL&&!choosing&&!closing&&!control&&!alt&&autosellKey(key))return true;
         if(kind==MenuRules.Kind.ORES&&!choosing&&!closing&&!control&&!alt&&oreKey(key))return true;
         if(kind==MenuRules.Kind.BALTOP&&!choosing&&!closing&&!control&&!alt&&rankKey(key))return true;
+        if(kind==MenuRules.Kind.PRESTIGE&&!choosing&&!closing&&!control&&!alt&&prestigeKey(key))return true;
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&search.isFocused()){search.setFocused(false);return true;}
-        if(kind==MenuRules.Kind.PRESTIGE&&!search.isFocused()&&!choosing&&!closing&&!control&&!alt){
-            switch(key){
-                case InputConstants.KEY_UP -> {prestigeSheet.wheel(1);return true;}
-                case InputConstants.KEY_DOWN -> {prestigeSheet.wheel(-1);return true;}
-                case InputConstants.KEY_HOME,InputConstants.KEY_END -> {prestigeSheet.edge(key==InputConstants.KEY_END);return true;}
-                case InputConstants.KEY_RETURN,InputConstants.KEY_NUMPADENTER -> {mouseButton=0;modifiers=0;usePrestige();return true;}
-            }
-        }
         if(!search.isFocused()&&(key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP||key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN)){kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());page+=key==com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP?-1:1;return true;}
         return false;
     }
@@ -372,7 +367,7 @@ public final class ServerMenuView {
             shopTabs(g,l,mx,my,all);
         }
         if(!shop || shopSearch){
-            int fieldX=shop?(rail>0?x+w-searchWidth-75:x+16):x+16,fieldY=shop?y+13:kind==MenuRules.Kind.BALTOP?y+l.top()-47:y+64;
+            int fieldX=shop?(rail>0?x+w-searchWidth-75:x+16):x+16,fieldY=shop?y+13:kind==MenuRules.Kind.BALTOP?y+l.top()-47:kind==MenuRules.Kind.PRESTIGE?y+39:y+64;
             UiTheme.rounded(g,fieldX,fieldY,searchWidth,21,search.isFocused()?UiTheme.ACCENT:UiTheme.LINE);
             UiTheme.rounded(g,fieldX+1,fieldY+1,searchWidth-2,19,ClientSkin.CANVAS);
             search.setX(fieldX+8);search.setY(fieldY+7);search.setWidth(searchWidth-16);search.setHeight(12);
@@ -383,8 +378,13 @@ public final class ServerMenuView {
         ShopPlace returning=null;
         kiru.swing.ui.ListScroll.Position restoreScroll=null;
         var oldRankPosition=kind==MenuRules.Kind.BALTOP?listScroll.position():null;
+        Slot returningPrestige=null;
         if(!lastQuery.equals(query)){
-            if(kind==MenuRules.Kind.PRESTIGE)prestigePage=-1;
+            if(kind==MenuRules.Kind.PRESTIGE){
+                if(lastQuery.isEmpty())prestigeBeforeSearch=prestigeSlot;
+                if(query.isEmpty()){returningPrestige=prestigeBeforeSearch;prestigeBeforeSearch=null;}
+                prestigePage=-1;
+            }
             if(shop){
                 if(lastQuery.isEmpty())beforeSearch=new ShopPlace(listScroll.position(),shopSlot,shopSelection);
                 if(query.isEmpty()){returning=beforeSearch;beforeSearch=null;}
@@ -448,7 +448,8 @@ public final class ServerMenuView {
             String count=groups.size()+(groups.size()==1?" annonce":" annonces");
             libraryLabel(g,count,countX,y+70,w-16-(countX-x),.94f,UiTheme.MUTED);
         }
-        if(kind==MenuRules.Kind.PRESTIGE&&page==prestigePage&&prestigeSlot!=null){
+        if(returningPrestige!=null)page=Math.max(0,entries.indexOf(returningPrestige));
+        else if(kind==MenuRules.Kind.PRESTIGE&&page==prestigePage&&prestigeSlot!=null){
             int retained=entries.indexOf(prestigeSlot);
             if(retained>=0)page=retained;
         }
@@ -459,7 +460,7 @@ public final class ServerMenuView {
             prestigeRail(g,entries,mx,my);
             prestigeSlot=entries.isEmpty()?null:entries.get(page);
             prestigePage=page;
-            prestigeSheet.select(prestigeSlot==null?-1:prestigeSlot.index);
+            prestigeSheet.select(prestigeSlot);
             if(prestigeSlot!=null)prestige(g,prestigeSlot,l,mx,my);
         }else renderGrid(g,groups,restoreScroll,viewport,mx,my);
         if(groups.isEmpty()){
@@ -653,7 +654,7 @@ public final class ServerMenuView {
     }
     private List<Slot> nativeEntries(String query){
         var result=new ArrayList<Slot>();
-        String[] oreWords=kind==MenuRules.Kind.ORES&&!query.isEmpty()?AuctionRules.searchTokens(query):null;
+        String[] words=(kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE)&&!query.isEmpty()?AuctionRules.searchTokens(query):null;
         for(int i=0;i<menu.getRowCount()*9;i++){
             Slot slot=menu.slots.get(i);ItemStack item=slot.getItem();if(item.isEmpty())continue;
             String name=item.getHoverName().getString();
@@ -666,8 +667,8 @@ public final class ServerMenuView {
             if(kind.auction()&&!listing&&!MenuRules.auctionControl(i,menu.getRowCount()))continue;
             if(query.isEmpty()){result.add(slot);continue;}
             String text=name+" "+Screen.getTooltipFromItem(mc,item).stream().map(Component::getString).collect(java.util.stream.Collectors.joining(" "));
-            String normalized=kind==MenuRules.Kind.ORES?AuctionRules.searchText(text,RarityOutlines.glyphNames()):MenuRules.normalize(text);
-            if(oreWords!=null?AuctionRules.matchesSearch(normalized,oreWords):normalized.contains(query))result.add(slot);
+            String normalized=words!=null?AuctionRules.searchText(text,RarityOutlines.glyphNames()):MenuRules.normalize(text);
+            if(words!=null?AuctionRules.matchesSearch(normalized,words):normalized.contains(query))result.add(slot);
         }
         return result;
     }
@@ -903,7 +904,7 @@ public final class ServerMenuView {
         }else if(kind==MenuRules.Kind.BALTOP){
             var source=MenuRules.sourcePage(title);
             if(rail>0)libraryLabel(g,source.isEmpty()?kind.subtitle:"Page du serveur · "+source,cx+16,y+33,titleWidth,.94f,ui.muted());
-        }else libraryLabel(g,kind==MenuRules.Kind.SHOP?kiru.swing.hud.ServerCounters.wallet():kind.subtitle,cx+16,y+33,titleWidth,.94f,ui.muted());
+        }else if(kind!=MenuRules.Kind.PRESTIGE)libraryLabel(g,kind==MenuRules.Kind.SHOP?kiru.swing.hud.ServerCounters.wallet():kind.subtitle,cx+16,y+33,titleWidth,.94f,ui.muted());
         if(kind==MenuRules.Kind.SHOP){
             int sx=rail>0?x+w-61:x+w-138;
             boolean over=inside(mx,my,sx-3,y+10,22,25);
@@ -1467,6 +1468,7 @@ public final class ServerMenuView {
         return true;
     }
     public void releaseKey(int key){
+        if(key==heldPrestigeKey)heldPrestigeKey=-1;
         if(key==heldRuleKey)heldRuleKey=-1;
         if(key==heldNavigationKey)heldNavigationKey=-1;
         if(key==InputConstants.KEY_SPACE)listingSpaceHeld=false;
@@ -1713,7 +1715,9 @@ public final class ServerMenuView {
             var slot=ranks.get(index);
             libraryTile(g,x,top,w,27,index==page,inside(mx,my,x,top,w,27));
             item(g,slot.getItem(),x+6,top+6,1);
-            styled(g,slot.getItem().getHoverName(),x+28,top+9,w-34,.94f);
+            var price=prestigeSheet.pricePreview(slot);
+            styled(g,slot.getItem().getHoverName(),x+28,top+(price==null?9:4),w-34,.94f);
+            if(price!=null)RpgSurfaces.clientLabel(g,price,x+28,top+16,w-34,.78f,UiTheme.MUTED);
             if(inside(mx,my,x,top,w,27))g.setTooltipForNextFrame(slot.getItem().getHoverName(),mx,my);
             hits.add(new Hit(x,top,w,27,()->{
                 if(index!=page)kiru.swing.ui.MenuTransitions.contentChanged(mc.gui.screen());
@@ -1721,6 +1725,27 @@ public final class ServerMenuView {
             },null));
         }
         shortcuts(g,l,y+count*31+6,mx,my);
+    }
+    private boolean prestigeKey(int key){
+        if(key==heldPrestigeKey)return true;
+        if(search.isFocused()){
+            if(key==InputConstants.KEY_ESCAPE){
+                if(search.getValue().isEmpty())search.setFocused(false);else search.setValue("");
+            }else if(key==InputConstants.KEY_DOWN||key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER){
+                search.setFocused(false);heldPrestigeKey=key;
+            }else return false;
+            return true;
+        }
+        switch(key){
+            case InputConstants.KEY_LEFT,InputConstants.KEY_RIGHT -> page=Math.clamp(page+(key==InputConstants.KEY_LEFT?-1:1),0,Math.max(0,contentPages-1));
+            case InputConstants.KEY_TAB -> {return prestigeSheet.cycle();}
+            case InputConstants.KEY_UP -> prestigeSheet.wheel(1);
+            case InputConstants.KEY_DOWN -> prestigeSheet.wheel(-1);
+            case InputConstants.KEY_HOME,InputConstants.KEY_END -> prestigeSheet.edge(key==InputConstants.KEY_END);
+            case InputConstants.KEY_RETURN,InputConstants.KEY_NUMPADENTER -> {heldPrestigeKey=key;mouseButton=0;modifiers=0;usePrestige();}
+            default -> {return false;}
+        }
+        return true;
     }
     private void usePrestige(){
         if(prestigeSlot!=null&&page==prestigePage&&lastQuery.equals(MenuRules.normalize(search.getValue()))
@@ -1755,7 +1780,8 @@ public final class ServerMenuView {
         g.fill(x+9,y+43,x+w-9,y+44,UiOptions.current.line());
         var tooltip=Screen.getTooltipFromItem(mc,stack);
         prestigeSheet.draw(g,mc.font,tooltip.subList(Math.min(1,tooltip.size()),tooltip.size()),
-            showStatus?prestigeStatus.text().getString():"",x+12,y+52,w-24,h-60);
+            showStatus?prestigeStatus.text().getString():"",x+12,y+52,w-24,h-60,l.y()+66,
+            (section,tx,ty,tw,active)->button(g,tx,ty,tw,18,section.label,()->prestigeSheet.section(section),mx,my,active));
     }
     private String menuIdentity(){
         if(kind==null)return "servermenus";
