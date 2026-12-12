@@ -193,7 +193,7 @@ public final class RpgMenuSmoke {
                     mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(mc.gui.screen()));
                 }
                 if(age==164){
-                    capture(api,"vector-settings");
+                    if(!reviewSettingsHome(api,mc)){age--;return;}
                     kiru.swing.hud.HudLayout.settings.pvpOverlay=false;
                     UiOptions.current.webHud=true;
                     UiOptions.current.hudResize=false;
@@ -1686,6 +1686,80 @@ public final class RpgMenuSmoke {
         System.out.println("HUD_CORNERS_PASSED four visible handles, vertical resizing, anchored opposite corners, Escape cancellation, undo and GUI scale changes across native and Ultralight editors");
         return true;
     }
+    private static int settingsHomeStep,homeWidth,homeHeight,homeScale;
+    private static Screen settingsParent;
+    private static boolean reviewSettingsHome(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        switch(settingsHomeStep++){
+            case 0 -> {
+                settingsParent=mc.gui.screen();
+                inspector("function homeCards(){return Array.from(document.querySelectorAll('.settings-launchers .settings-destination'))}"+
+                    "function homeColumns(){var cards=homeCards(),y=cards[0].getBoundingClientRect().top;return cards.filter(b=>Math.abs(b.getBoundingClientRect().top-y)<2).length}");
+                inspectorCheck("homeCards().length===6&&homeColumns()>=2&&homeCards().every(b=>b.querySelector('svg')&&b.getBoundingClientRect().height>40&&Math.abs(b.getBoundingClientRect().width-b.parentElement.getBoundingClientRect().width)<=2)");
+                capture(api,"vector-settings");
+                inspector("var keyOn=function(e,k){e.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}))};"+
+                    "var field=document.querySelector('#settings-search');field.focus();keyOn(field,'ArrowDown');keyOn(document.activeElement,'End')");
+                inspectorCheck("document.activeElement===homeCards()[5]");
+                inspector("keyOn(document.activeElement,'Home');keyOn(document.activeElement,'ArrowRight')");
+                inspectorCheck("document.activeElement===homeCards()[1]");
+                inspector("document.activeElement.click()");
+            }
+            case 4 -> {
+                inspectorCheck("current.section==='Lisibilité'");
+                inspector("document.querySelector('.vector-section-list button').click()");
+                homeWidth=mc.getWindow().getWidth();homeHeight=mc.getWindow().getHeight();homeScale=mc.options.guiScale().get();
+                mc.getWindow().setWindowed(854,600);mc.options.guiScale().set(3);mc.resizeGui();
+            }
+            case 10 -> {
+                inspectorCheck("homeCards().length===6&&homeCards().every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().right<=innerWidth&&Math.abs(b.getBoundingClientRect().width-b.parentElement.getBoundingClientRect().width)<=2)");
+                capture(api,"settings-home-compact");
+                inspector("var search=document.querySelector('#settings-search');search.value='pioche allure';search.dispatchEvent(new Event('input',{bubbles:true}))");
+                inspectorCheck("document.querySelectorAll('.destination-row:not([hidden])').length===1");
+                inspector("document.querySelector('[data-vector-clear]').click()");
+                inspectorCheck("document.querySelectorAll('.destination-row:not([hidden])').length===6");
+                mc.getWindow().setWindowed(homeWidth,homeHeight);mc.options.guiScale().set(homeScale);mc.resizeGui();
+            }
+            case 15 -> inspector("document.querySelectorAll('.settings-destination')[0].click()");
+            case 19 -> {
+                inspectorCheck("current.section==='Apparence'");inspector("document.querySelector('.vector-section-list button').click()");
+            }
+            case 23 -> inspector("document.querySelectorAll('.settings-destination')[2].click()");
+            case 27 -> {
+                if(!(mc.gui.screen() instanceof kiru.swing.hud.HudEditor))throw new AssertionError("HUD settings card missed the editor");
+                mc.gui.setScreen(settingsParent);
+            }
+            case 31 -> inspector("document.querySelectorAll('.settings-destination')[3].click()");
+            case 35 -> {
+                if(!(mc.gui.screen() instanceof kiru.swing.modules.KeybindScreen))throw new AssertionError("Shortcut settings card missed the key bindings");
+                mc.gui.setScreen(settingsParent);
+            }
+            case 39 -> inspector("document.querySelectorAll('.settings-destination')[4].click()");
+            case 43 -> {
+                inspectorCheck("current.module.id==='auto'");mc.gui.setScreen(settingsParent);
+            }
+            case 47 -> inspector("document.querySelectorAll('.settings-destination')[5].click()");
+            case 51 -> {
+                inspectorCheck("current.section==='Mises à jour'");
+                UiOptions.current.webUi=false;
+                mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(null));
+            }
+            case 56 -> {
+                var screen=mc.gui.screen();
+                var cards=screen.children().stream().filter(c->c.getClass().getSimpleName().equals("SettingAction"))
+                    .map(net.minecraft.client.gui.components.Button.class::cast).toList();
+                if(cards.size()!=6)throw new AssertionError("Native settings lost a destination");
+                capture(api,"settings-home-native");
+                var card=cards.get(1);
+                var press=new net.minecraft.client.input.MouseButtonEvent(card.getX()+4,card.getY()+4,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                screen.mouseClicked(press,false);screen.mouseReleased(press);
+                if(screen.children().stream().anyMatch(c->c==card))throw new AssertionError("Native settings destination did not open");
+                UiOptions.current.webUi=true;
+                System.out.println("SETTINGS_HOME_PASSED responsive destination cards, full-card action, multiword search, clear and native destination");
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void inspectHudClearance(kiru.swing.hud.HudEditor editor,boolean inspectorOnLeft)throws Exception{
         var box=sessionBounds();
         inspector("var toolRect=document.querySelector('.hud-inspector').getBoundingClientRect()");

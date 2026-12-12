@@ -133,29 +133,43 @@ document.addEventListener('keydown',function(event){
         else directoryIntent={id:current.directoryId,query:event.target.value,open:event.key==='Enter'};
         return;
     }
-    if(!event.target.matches('.tile-name')||!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-    var buttons=Array.from(document.querySelectorAll('.library-grid .tile-name'));
-    var first=buttons[0].closest('.module-card').getBoundingClientRect().top;
-    var cols=buttons.filter(function(b){return Math.abs(b.closest('.module-card').getBoundingClientRect().top-first)<1}).length;
+    if(event.target.matches('.tile-name'))vectorGridKey(event,Array.from(document.querySelectorAll('.library-grid .tile-name')),'.module-card');
+});
+function vectorGridKey(event,buttons,cell){
+    if(!buttons.length||!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    var first=buttons[0].closest(cell).getBoundingClientRect().top;
+    var cols=buttons.filter(function(b){return Math.abs(b.closest(cell).getBoundingClientRect().top-first)<1}).length;
     var i=buttons.indexOf(event.target),delta={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:-1,ArrowRight:1}[event.key];
     var step=event.key==='End'?-1:event.key==='Home'?1:Math.sign(delta);
     var next=event.key==='Home'?0:event.key==='End'?buttons.length-1:Math.max(0,Math.min(buttons.length-1,i+delta));
     while(buttons[next]&&buttons[next].disabled)next+=step;
     event.preventDefault();
     if(buttons[next]){buttons[next].focus({preventScroll:true});buttons[next].scrollIntoView({block:'nearest',inline:'nearest'});}
+}
+document.addEventListener('keydown',function(event){
+    if(event.ctrlKey||event.metaKey||event.altKey||!event.target.closest)return;
+    var preferences=event.target.closest('.vector-preferences');
+    if(!preferences)return;
+    var grid=preferences.querySelector('.settings-launchers[open]:not([hidden])');
+    if(!grid)return;
+    var buttons=Array.from(grid.querySelectorAll('.destination-row:not([hidden]) button'));
+    if(event.target.id==='settings-search'&&event.key==='ArrowDown'&&buttons.length){
+        event.preventDefault();buttons[0].focus({preventScroll:true});buttons[0].scrollIntoView({block:'nearest'});
+    }else if(event.target.matches('.settings-destination'))vectorGridKey(event,buttons,'.destination-row');
 });
 function vectorSectionNavigation(model){
     var groups=(model.navigation||[]).map(function(item){
         return '<button data-action="'+esc(item.id)+'" aria-current="'+(item.selected?'page':'false')+'"><strong>'+esc(item.label)+'</strong>'+
             (item.advanced?'<small>Avancé</small>':'')+'</button>';
     }).join('');
-    return '<aside class="vector-sections">'+vectorBrand(model)+'<nav class="vector-section-list" aria-label="Rubriques des réglages">'+groups+'</nav>'+
+    return '<aside class="vector-sections">'+libraryWordmark(model)+'<nav class="vector-section-list" aria-label="Rubriques des réglages">'+groups+'</nav>'+
         '<div class="rail-settings-links">'+button({id:'client:modules',label:'Modules'})+button({id:'client:hud',label:'Éditeur HUD'})+'</div></aside>';
 }
 function settingsBody(model){
     var sections=model.sections||[{id:'group:0',title:model.section||'Réglages',rows:model.rows||[],selected:true}];
     return '<div class="settings-with-preview"><div class="settings-sections">'+sections.map(function(section){
-        return '<details class="settings-section" data-section="'+esc(section.id)+'" data-active="'+!!section.selected+'" '+(section.selected?'open':'hidden')+'><summary><span>'+esc(section.title)+'</span><span class="section-count">'+section.rows.length+' réglages'+(section.advanced?' · avancés':'')+'</span></summary>'+
+        var launchers=section.rows.length>0&&section.rows.every(function(row){return row.role&&row.role.indexOf('destination:')===0});
+        return '<details class="settings-section'+(launchers?' settings-launchers':'')+'" data-section="'+esc(section.id)+'" data-active="'+!!section.selected+'" '+(section.selected?'open':'hidden')+'><summary><span>'+esc(section.title)+'</span><span class="section-count">'+section.rows.length+' réglages'+(section.advanced?' · avancés':'')+'</span></summary>'+
         (section.help?'<p class="vector-section-help">'+esc(section.help)+'</p>':'')+settingRows(section)+'</details>';
     }).join('')+'<div role="status" class="settings-empty" hidden>Aucun réglage ne correspond à votre recherche. Les rubriques avancées sont aussi recherchées.</div></div>'+
         (model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
@@ -165,7 +179,7 @@ function vectorSearchFeedback(){
 }
 function settingsWorkspace(model){
     var id=model.customizationModule;
-    var heading='<div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1><p>'+esc(model.subtitle||'Choisissez une rubrique.')+'</p></div>';
+    var heading='<div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1>'+(model.subtitle?'<p>'+esc(model.subtitle)+'</p>':'')+'</div>';
     if(id)heading='<div class="vector-customization-title"><span class="vector-customization-symbol" aria-hidden="true">'+moduleIcon(id)+'</span>'+heading+'</div>';
     var back=id&&model.footer&&model.footer[0]||{id:'back',label:'Retour'};
     return '<div class="shell settings-shell vector-shell vector-preferences enter">'+vectorHeader(model,'settings')+
@@ -178,6 +192,11 @@ moduleIcon=function(id){var entry=window.vectorIdentities&&(window.vectorIdentit
 function vectorRows(model){return (model.sections||[{rows:model.rows||[]}]).reduce(function(all,s){return all.concat(s.rows||[])},[]);}
 function settingRows(model){return '<div class="settings-list">'+(model.rows||[]).map(function(r){
     var off=r.disabled?' disabled':'',control='',id=esc(r.id);
+    if(r.type==='action'&&r.role&&r.role.indexOf('destination:')===0){
+        return '<div class="setting-row destination-row" data-setting-row="'+id+'" data-type="action" data-target-label="'+esc(r.value)+'"><button class="settings-destination" data-action="'+id+'"'+off+'>'+
+            '<span class="destination-symbol">'+moduleIcon(r.role.slice(12))+'</span><span class="destination-arrow" aria-hidden="true">›</span>'+
+            '<strong>'+esc(r.label)+'</strong><span class="destination-help">'+esc(r.help)+'</span></button></div>';
+    }
     if(r.type==='toggle')control='<button class="switch vector-setting-toggle '+(r.checked?'on':'')+'" role="switch" aria-checked="'+!!r.checked+'" aria-label="'+esc(r.label)+'" data-action="'+id+'"'+off+'><i aria-hidden="true"></i><span class="vector-toggle-word" aria-hidden="true"></span></button>';
     else if(r.type==='slider'){
         var fill=(r.value-r.min)/(r.max-r.min)*100;
@@ -290,7 +309,7 @@ function vectorFilterRows(fields,normalized,preferences){
         var rows=section.querySelectorAll('.setting-row');
         rows.forEach(function(row){
             var field=row.querySelector('input[type=text]');
-            var text=normalized?searchable(heading+' '+row.textContent+' '+(field?field.value:'')):'';
+            var text=normalized?searchable(heading+' '+row.textContent+' '+(row.dataset.targetLabel||'')+' '+(field?field.value:'')):'';
             var match=!normalized||words.every(function(word){return text.indexOf(word)!==-1;});
             row.hidden=!match;
             if(match)count++;

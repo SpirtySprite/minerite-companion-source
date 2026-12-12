@@ -563,6 +563,37 @@ body .vector-section-picker .vector-picker-grid small{margin-left:auto;color:var
 @media(max-height:520px){#root .vector-sections>.vector-brand{margin-bottom:5px;}#root .vector-preferences .rail-settings-links{flex-direction:row;flex-wrap:wrap;gap:2px;}}
 
 #root .vector-preferences .setting-row:focus-within,#root .inspector-window .setting-row:focus-within{background:var(--raised);}
+#root .vector-preferences .vector-settings-title h1{font-family:inherit;font-weight:650;}
+#root .vector-preferences .vector-sections>.library-wordmark{display:none;}
+@media(min-width:741px){
+ #root .vector-preferences{border-radius:24px;}
+ #root .vector-preferences .vector-sections>.library-wordmark{display:flex;justify-content:flex-start;padding:4px 5px 20px;gap:8px;}
+ #root .vector-preferences .library-wordmark .vector-mark{width:32px;height:34px;}
+ #root .vector-preferences .library-wordmark strong{display:block;font-size:16px;}
+ #root .vector-preferences .library-wordmark small{font-size:12px;}
+}
+#root .vector-preferences .settings-launchers{background:transparent;border:0;box-shadow:none;padding:0;}
+#root .settings-launchers>summary{background:transparent;border:0;padding:4px 1px 12px;}
+#root .settings-launchers>summary .section-count{display:none;}
+#root .settings-launchers .settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:0;}
+#root .settings-launchers .destination-row{display:block;min-width:0;padding:0;border:0;border-radius:12px;background:transparent;}
+#root .settings-launchers .destination-row[hidden]{display:none;}
+#root .settings-launchers .settings-destination{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:8px 12px;width:100%;max-width:none;height:100%;min-height:132px;padding:16px;text-align:left;white-space:normal;overflow-wrap:normal;color:var(--text);border:1px solid var(--line);border-radius:12px;background:linear-gradient(130deg,#8177d313,transparent 65%),var(--panel);}
+#root .settings-launchers .settings-destination:hover,#root .settings-launchers .settings-destination:focus-visible{background:var(--raised);border-color:var(--accent);}
+#root .settings-destination .destination-symbol{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--raised);}
+#root .settings-destination svg{width:21px;height:21px;}
+#root .destination-arrow{color:var(--muted);font-size:20px;line-height:1;}
+#root .settings-destination strong,#root .destination-help{grid-column:1/-1;}
+#root .settings-destination strong{font-size:15px;line-height:1.25;color:var(--text);}
+#root .destination-help{font-size:12px;line-height:1.45;color:var(--muted);}
+@media(max-width:900px),(max-height:610px){
+ #root .settings-launchers .settings-list{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px;}
+ #root .settings-launchers .settings-destination{min-height:92px;padding:10px;grid-template-columns:27px 1fr auto;gap:5px 8px;}
+ #root .settings-destination .destination-symbol{width:27px;height:27px;}
+ #root .settings-destination strong{grid-column:2;grid-row:1;font-size:13px;}
+ #root .settings-destination .destination-arrow{grid-column:3;grid-row:1;}
+}
+@media(max-width:420px){#root .settings-launchers .settings-list{grid-template-columns:minmax(0,1fr);}}
 #root .vector-preferences .setting-row button:focus-visible,#root .inspector-window .setting-row button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 
 #root .vector-customization-title{display:flex;align-items:center;gap:14px;flex:none;margin-bottom:15px;}

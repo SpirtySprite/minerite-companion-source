@@ -55,9 +55,11 @@ public abstract class SettingsScreen extends Screen {
     private final java.util.Map<Integer,BrowsePosition> categoryPositions=new java.util.HashMap<>();
     private BrowsePosition pendingPosition;
     private int scrollStride=1;
+    private int rowColumns=1;
+    private int rowBands(){return Math.ceilDiv(visibleRows.size(),rowColumns);}
     private int categoryKey(){return showEssentials()?-1:group;}
     private BrowsePosition browsePosition(){
-        return new BrowsePosition(scroll.target()/scrollStride,scroll.max()>0&&scroll.target()>=scroll.max());
+        return new BrowsePosition(scroll.target()/scrollStride*rowColumns,scroll.max()>0&&scroll.target()>=scroll.max());
     }
     private void rememberBrowsePosition(){
         if(query.isBlank())categoryPositions.put(categoryKey(),browsePosition());
@@ -133,7 +135,7 @@ public abstract class SettingsScreen extends Screen {
         var previousMenu=menu;
         menu=MenuGeometry.fit(width,height,hasNativePreview());if(inWorkbench())menu=menu.withToolbar(); groups.clear();choices.clear();rowRoles.clear(); sliderDefaults.clear();describe();if(groups.size()==1&&!useSideNavigation())menu=menu.withoutTabs(); group=Math.min(group,groups.size()-1);
         if(previousMenu!=null&&pendingPosition==null&&lastScrollGroup==group&&
-            (previousMenu.contentHeight()!=menu.contentHeight()||scrollStride!=menu.rowY(1)-menu.rowY(0)))
+            (previousMenu.contentHeight()!=menu.contentHeight()||previousMenu.contentWidth()!=menu.contentWidth()||scrollStride!=menu.rowY(1)-menu.rowY(0)))
             pendingPosition=browsePosition();
         var m=menu;
         var selected=groups.get(group);
@@ -193,21 +195,23 @@ public abstract class SettingsScreen extends Screen {
         rowWidgets.clear();pageButtons.clear();
         var m=menu;
         visibleRows=query.isBlank()?(showEssentials()?essentialRows():groups.get(group).rows()):groups.stream()
-            .flatMap(section->section.rows().stream().filter(row->kiru.swing.modules.ModuleCatalog.matches(query,section.title(),row.label(),row.help())))
+            .flatMap(section->section.rows().stream().filter(row->kiru.swing.modules.ModuleCatalog.matches(query,section.title(),row.label(),row.help(),rowRoles.getOrDefault(row,"").startsWith("destination:")?row.text().get():"")))
             .toList();
-        page=Math.min(page,Math.max(0,(visibleRows.size()-1)/m.rows()));
+        boolean destinations=query.isBlank()&&!visibleRows.isEmpty()&&visibleRows.stream().allMatch(row->rowRoles.getOrDefault(row,"").startsWith("destination:"));
+        rowColumns=destinations&&m.contentWidth()>=390?2:1;
+        page=Math.min(page,Math.max(0,(rowBands()-1)/m.rows()));
         int step=m.rowY(1)-m.rowY(0);
-        scroll.range(Math.max(0,(visibleRows.size()-1)*step+35),m.contentHeight());
+        scroll.range(Math.max(0,(rowBands()-1)*step+35),m.contentHeight());
         scrollStride=step;
         if(pendingPosition!=null){
-            scroll.snap(pendingPosition.bottom()?scroll.max():pendingPosition.row()*step);
+            scroll.snap(pendingPosition.bottom()?scroll.max():pendingPosition.row()/rowColumns*step);
             pendingPosition=null;
             page=scrollPage();
         }else if(lastScrollGroup!=group)scroll.snap(page*m.rows()*step);
         else if(lastScrollPage!=page)scroll.target(page*m.rows()*step,System.nanoTime());
         lastScrollGroup=group;lastScrollPage=page;rowWidgets.clear();int rowStart=children().size();
         for(int i=0;i<visibleRows.size();i++){
-            Row row=visibleRows.get(i); int y=m.rowY(i),x=m.contentX(),w=m.contentWidth();
+            Row row=visibleRows.get(i); int y=m.rowY(i/rowColumns),w=(m.contentWidth()-6*(rowColumns-1))/rowColumns,x=m.contentX()+i%rowColumns*(w+6);
             if(row.state()!=null){addRenderableWidget(new SettingToggle(x,y,w,row.label(),row.help(),row.state(),()->{row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}));}
             else if(row.number()!=null){
                 boolean editable=row.precise()||inWorkbench();
@@ -224,11 +228,11 @@ public abstract class SettingsScreen extends Screen {
             else if(row.edit()!=null){
                 int label=Math.max(70,w/3); var edit=addRenderableWidget(new EditBox(font,x+label,y+5,w-label,24,kiru.swing.i18n.FrenchUI.component(row.label())));
                 edit.addFormatter((value,index)->kiru.swing.front.FrontTheme.type(value,false).getVisualOrderText());edit.setTextShadow(false);edit.setMaxLength(256); edit.setValue(row.text().get());edit.setResponder(row.edit());edit.setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(row.help())));
-            } else {addRenderableWidget(new SettingAction(x,y,w,row,()->{if(row.action()!=null){row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}}));}
+            } else {addRenderableWidget(new SettingAction(x,y,w,row,rowRoles.getOrDefault(row,""),()->{if(row.action()!=null){row.action().run();if(minecraft.gui.screen()==this)rebuildWidgets();}}));}
         }
         for(int i=rowStart;i<children().size();i++)if(children().get(i) instanceof net.minecraft.client.gui.components.AbstractWidget widget)rowWidgets.put(widget,widget.getY());
-        if(visibleRows.size()>m.rows()){
-            int last=(visibleRows.size()-1)/m.rows();
+        if(rowBands()>m.rows()){
+            int last=(rowBands()-1)/m.rows();
             var previous=addRenderableWidget(new StatsScreen.FlatButton(m.x()+m.width()-70,m.y()+m.height()-31,24,"‹",()->{lastScrollPage=-1;page--;refreshRows();}));
             var next=addRenderableWidget(new StatsScreen.FlatButton(m.x()+m.width()-40,m.y()+m.height()-31,24,"›",()->{lastScrollPage=-1;page++;refreshRows();}));
             previous.active=page>0;next.active=page<last;pageButtons.add(previous);pageButtons.add(next);
@@ -309,14 +313,14 @@ public abstract class SettingsScreen extends Screen {
         g.disableScissor();
         kiru.swing.ui.ScrollChrome.draw(g,scroll,m.contentX()+m.contentWidth()-2,m.contentY(),m.contentHeight());
         UiTheme.rule(g,m.x()+16,m.y()+m.height()-42,m.width()-32);
-        if(pageButtons.size()==2){pageButtons.get(0).active=page>0;pageButtons.get(1).active=page<(visibleRows.size()-1)/m.rows();}
+        if(pageButtons.size()==2){pageButtons.get(0).active=page>0;pageButtons.get(1).active=page<(rowBands()-1)/m.rows();}
         String status=message.isEmpty()?(inWorkbench()?"":defaultStatus()):message;
-        UiTheme.menuTitle(g,font,kiru.swing.i18n.FrenchUI.trim(font,status,(int)((m.width()-(visibleRows.size()>m.rows()?206:132))/.8)),m.x()+116,m.y()+m.height()-25,.8f,UiTheme.MUTED);
-        if(visibleRows.size()>m.rows())UiTheme.label(g,(page+1)+" / "+((visibleRows.size()+m.rows()-1)/m.rows()),m.x()+m.width()-112,m.y()+m.height()-25,36,.75f,UiTheme.MUTED,false);
+        UiTheme.menuTitle(g,font,kiru.swing.i18n.FrenchUI.trim(font,status,(int)((m.width()-(rowBands()>m.rows()?206:132))/.8)),m.x()+116,m.y()+m.height()-25,.8f,UiTheme.MUTED);
+        if(rowBands()>m.rows())UiTheme.label(g,(page+1)+" / "+Math.ceilDiv(rowBands(),m.rows()),m.x()+m.width()-112,m.y()+m.height()-25,36,.75f,UiTheme.MUTED,false);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable){boolean clipped=child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&rowWidgets.containsKey(widget);if(clipped)g.enableScissor(m.contentX(),m.contentY(),m.contentX()+m.contentWidth(),m.contentY()+m.contentHeight());renderable.extractRenderState(g,mx,clipped&&(my<m.contentY()||my>=m.contentY()+m.contentHeight())?-10000:my,dt);if(clipped)g.disableScissor();}
     }
     private int scrollPage(){
-        if(scroll.max()>0&&scroll.target()>=scroll.max())return Math.max(0,(visibleRows.size()-1)/menu.rows());
+        if(scroll.max()>0&&scroll.target()>=scroll.max())return Math.max(0,(rowBands()-1)/menu.rows());
         return (int)(scroll.target()/(menu.rows()*scrollStride));
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
@@ -370,11 +374,19 @@ public abstract class SettingsScreen extends Screen {
     }
     private static final class SettingAction extends Button {
         private final Row row;
-        SettingAction(int x,int y,int w,Row row,Runnable action){super(x,y,w,35,kiru.swing.i18n.FrenchUI.component(row.label()),b->action.run(),DEFAULT_NARRATION);this.row=row;active=row.action()!=null;setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(row.help())));}
+        private final String icon;
+        SettingAction(int x,int y,int w,Row row,String role,Runnable action){super(x,y,w,35,kiru.swing.i18n.FrenchUI.component(row.label()),b->action.run(),DEFAULT_NARRATION);this.row=row;icon=role.startsWith("destination:")?role.substring(12):null;active=row.action()!=null;setTooltip(net.minecraft.client.gui.components.Tooltip.create(kiru.swing.i18n.FrenchUI.component(row.help())));}
         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
             int x=getX(),y=getY(),w=getWidth();boolean information=row.action()==null;
             float hover=kiru.swing.ui.UiMotion.value(this,"hover",!information&&isHoveredOrFocused()?1:0);
             rowSurface(g,x,y,w,hover>.4f);
+            if(icon!=null){
+                kiru.swing.ui.ModuleIdentity.draw(g,icon,x+8,y+9,17);
+                UiTheme.label(g,row.label(),x+32,y+6,w-54,.98f,UiTheme.TEXT,true);
+                UiTheme.label(g,row.help(),x+32,y+21,w-41,.75f,UiTheme.MUTED,false);
+                UiTheme.label(g,"›",x+w-15,y+7,11,.95f,UiTheme.ACCENT,true);
+                return;
+            }
             String value=kiru.swing.i18n.FrenchUI.text(row.text().get());
             int valueWidth=SettingGeometry.valueWidth(w,kiru.swing.front.FrontTheme.width(value,false));
             int reserve=valueWidth+(information?20:34);

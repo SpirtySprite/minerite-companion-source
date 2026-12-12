@@ -6,17 +6,21 @@ import net.minecraft.client.gui.screens.Screen;
 
 public final class CompanionSettingsScreen extends SettingsScreen {
     private final Screen parent;
-    public CompanionSettingsScreen(Screen parent){super("Réglages","Commencez par l’essentiel. Chaque rubrique explique ce qu’elle change.");this.parent=parent;}
+    public CompanionSettingsScreen(Screen parent){super("Réglages","");this.parent=parent;}
     @Override protected String backLabel(){return "Retour";}
     private UiOptions s(){return UiOptions.current;}
+    private void destination(String icon,String name,String help,String target,Runnable open){
+        action(name,help,()->target,open);
+        identifyRow("destination:"+icon);
+    }
     @Override protected void describe(){
-        group("Pour commencer","Les réglages courants, sans parcourir toutes les options. Les réglages avancés restent dans leurs rubriques et dans la recherche.");
-        action("Couleurs et thème","Donner votre style à l’interface",()->"Apparence",()->showGroup("Apparence"));
-        action("Menus trop petits ou trop grands ?","Ajuster leur taille sans modifier celle de Minecraft",()->"Lisibilité",()->showGroup("Lisibilité"));
-        action("Organiser les informations en jeu","Déplacer les panneaux, les masquer ou ajuster leur taille",()->"Éditeur HUD",()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this)));
-        action("Configurer une touche","Voir les raccourcis et résoudre les conflits",()->"Raccourcis",()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this)));
-        action("Minage sans réglages compliqués","Détection de la pioche, visée et allure automatiques ; les contrôles manuels restent disponibles",()->"Minage automatique",()->kiru.swing.modules.ModuleWorkbench.open("auto",this));
-        action("Chercher une mise à jour","Versions compatibles, téléchargement avec votre accord",()->"Mises à jour",()->showGroup("Mises à jour"));
+        group("Pour commencer");
+        destination("textures","Couleurs et thème","Choisir une palette et une couleur d’accent.","Apparence",()->showGroup("Apparence"));
+        destination("zoom","Taille des menus","Ajuster l’échelle et la lisibilité des menus du client.","Lisibilité",()->showGroup("Lisibilité"));
+        destination("overlay","Disposition du HUD","Déplacer, redimensionner ou masquer les panneaux en jeu.","Éditeur HUD",()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this)));
+        destination("hotbar","Raccourcis clavier","Attribuer une touche et repérer les conflits.","Raccourcis",()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this)));
+        destination("auto","Minage automatique","Régler la détection de la pioche, la visée et l’allure.","Minage automatique",()->kiru.swing.modules.ModuleWorkbench.open("auto",this));
+        destination("extensions","Mises à jour","Vérifier la version disponible pour Minecraft 26.2.","Mises à jour",()->showGroup("Mises à jour"));
         group("Apparence","Choisissez un thème et un accent. Les modules et leur configuration ne changent pas.");
         if(s().previousTheme!=null)action("Retrouver mon ancien style","Rétablir la palette et l’accent conservés avant la refonte",()->"Rétablir",()->{s().theme=s().previousTheme;s().accent=UiOptions.hex(s().previousAccent,ClientSkin.hex(ClientSkin.ACCENT));InterfaceTheme.save();});
         action("Thème de l’interface","Comparer dix palettes et les appliquer immédiatement",()->s().themeName(),()->minecraft.gui.setScreen(new ThemeGalleryScreen(this)));

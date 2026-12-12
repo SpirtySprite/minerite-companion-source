@@ -2,6 +2,22 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.66",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Accueil des réglages",
+      "summary": "Ouvrez les six destinations courantes depuis une grille adaptée à la taille de l’écran.",
+      "sections": [
+        {
+          "title": "Réglages",
+          "items": [
+            "Chaque carte ouvre sa destination sur toute sa surface. La recherche retrouve aussi les cartes par leur destination, par exemple Lisibilité ou Éditeur HUD."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.65",
       "github": false,
       "date": "2026-12-12",
