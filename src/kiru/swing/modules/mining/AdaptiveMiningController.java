@@ -26,6 +26,7 @@ public final class AdaptiveMiningController {
     }
     public Heading heading(){return heading;}
     public boolean shifting(){return shifting;}
+    public double connectorCenter(){return goal+.5;}
     public long rowNumber(){return rowNumber;}
 
     /** A zero probe distance asks for normal movement clearance. */

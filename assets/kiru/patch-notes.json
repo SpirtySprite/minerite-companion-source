@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.72",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Galeries en vol rapide",
+      "summary": "Le minage en galeries utilise la vitesse de vol autorisée en ligne droite et ajuste le déplacement pour centrer chaque demi-tour.",
+      "sections": [{ "title": "Vol", "items": [
+        "Le trajet tient compte de l’inertie en vol et reprend le minage après l’alignement sur la galerie suivante."
+      ] }]
+    },
+    {
       "version": "1.46.1-major-beta.71",
       "github": false,
       "date": "2026-12-12",

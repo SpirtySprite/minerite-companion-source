@@ -1370,6 +1370,13 @@ public final class RpgMenuSmoke {
     private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
+    private static final boolean flightDrill=Boolean.getBoolean("companion.uilab.flightSmoke");
+    private static final int oreEnd=flightDrill?32:5;
+    private static final int roomEnd=flightDrill?78:6;
+    private static double peakFlightStep,lastFlightZ;
+    private static volatile int instantCuts;
+    private static int flyingStartTick;
+    private static boolean toggledInFlight;
     private static int endsReached,overviewTicks,dropTicks;
     private static boolean dropStarted;
     private static final int[] expectedLanes={16,9,2,9,16};
@@ -1381,6 +1388,12 @@ public final class RpgMenuSmoke {
             mc.options.pauseOnLostFocus=false;
             mc.gui.setScreen(null);mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
             mc.player.getInventory().setSelectedSlot(0);
+            if(flightDrill){
+                mc.options.keyDrop.setKey(InputConstants.UNKNOWN);
+                mc.options.keySwapOffhand.setKey(InputConstants.UNKNOWN);
+                for(var slotKey:mc.options.keyHotbarSlots)slotKey.setKey(InputConstants.UNKNOWN);
+                net.minecraft.client.KeyMapping.resetMapping();
+            }
             ModuleSettings.data.autoMining=new ModuleSettings.AutoMiningSettings();ModuleSettings.data.autoMiningEnabled=true;
             server.execute(()->{
                 var commands=server.getCommands();var source=server.createCommandSourceStack();
@@ -1388,29 +1401,46 @@ public final class RpgMenuSmoke {
                 for(int slot=0;slot<9;slot++)player.getInventory().setItem(slot,ItemStack.EMPTY);
                 // Only the server knows this pickaxe cuts five wide and three high.
                 net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world,miner,cell,state,entity)->{
-                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>5||cell.getY()<145||cell.getY()>147
+                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>oreEnd||cell.getY()<145||cell.getY()>147
                         ||cell.getX()<0||cell.getX()>18||!state.is(net.minecraft.world.level.block.Blocks.STONE))return;
+                    if(flightDrill&&state.getDestroyProgress(miner,world,cell)>=1)instantCuts++;
                     for(int dx=-2;dx<=2;dx++)for(int dy=-1;dy<=1;dy++){
                         var neighbor=cell.offset(dx,dy,0);
                         if(world.getBlockState(neighbor).is(net.minecraft.world.level.block.Blocks.STONE))world.removeBlock(neighbor,false);
                     }
                 });
-                for(var cmd:List.of("gamemode survival @a","fill -1 144 -3 19 148 7 bedrock",
-                    "fill 0 145 -2 18 148 6 air","fill 0 145 1 18 147 5 stone",
+                for(var cmd:List.of("gamemode survival @a","fill -1 "+(flightDrill?141:144)+" -3 19 148 "+(roomEnd+1)+" bedrock",
+                    "fill 0 "+(flightDrill?142:145)+" -2 18 148 "+roomEnd+" air","fill 0 145 1 18 147 "+oreEnd+" stone",
                     "tp @a 17.15 145 -1.5 14 0","item replace entity @a hotbar.0 with diamond_pickaxe"))
                     commands.performPrefixedCommand(source,cmd);
+                if(flightDrill){
+                    commands.performPrefixedCommand(source,"attribute @a[limit=1] minecraft:block_break_speed base set 1024");
+                    var abilities=player.getAbilities();
+                    abilities.mayfly=true;abilities.flying=true;abilities.setFlyingSpeed(1f);
+                    player.onUpdateAbilities();
+                }
             });
         }
         var inv=mc.player.getInventory();
         var pos=mc.player.position();
-        if(drillTick>900)throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
-        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-17.15)<.1&&inv.getSelectedItem().is(Items.DIAMOND_PICKAXE)){
+        if(drillTick>(flightDrill?1500:900))throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
+        if(!drillStarted&&drillTick>=(flightDrill?30:6)&&Math.abs(pos.x-17.15)<.1&&(!flightDrill||mc.player.getAbilities().flying)&&inv.getSelectedItem().is(Items.DIAMOND_PICKAXE)){
+            // The inventory and teleport packets can arrive before the first block batch.
+            mc.player.setYRot(14);mc.player.setXRot(0);
+            var target=mc.player.pick(mc.player.blockInteractionRange(),1,false);
+            if(!(target instanceof net.minecraft.world.phys.BlockHitResult block)
+                ||target.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK||block.getBlockPos().getX()!=16||block.getBlockPos().getZ()!=1)return;
             var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));drillStarted=true;
         }else if(drillStarted&&endsReached<expectedLanes.length){
-            if(AutoMining.status().startsWith("Rangée")&&Math.abs(mc.player.getXRot())>.01)throw new AssertionError("Camera pitch changed during a five-wide, three-high cut");
+            if(AutoMining.status().endsWith("Minage en ligne droite")&&Math.abs(mc.player.getXRot())>.01)throw new AssertionError("Camera pitch changed at "+pos+" pitch="+mc.player.getXRot()+" tool="+AutoMining.dimensions()+" tick="+drillTick);
+            if(flightDrill){
+                if(!mc.player.getAbilities().flying||Math.abs(pos.y-145)>.15)throw new AssertionError("Lost flight altitude at "+pos+" flying="+mc.player.getAbilities().flying+" state="+AutoMining.status()+" tick="+drillTick);
+                if(lastFlightZ!=0)peakFlightStep=Math.max(peakFlightStep,Math.abs(pos.z-lastFlightZ));
+                lastFlightZ=pos.z;
+            }
             int lane=expectedLanes[endsReached];
-            if((endsReached%2==0?pos.z>5.85:pos.z<-.85)&&Math.abs(pos.x-(lane+.5))<.15){
+            if((endsReached%2==0?pos.z>roomEnd-.15:pos.z<-.85)&&Math.abs(pos.x-(lane+.5))<.15){
                 endsReached++;
                 if(endsReached==1&&!AutoMining.dimensions().contains("5 × 3 × 1"))
                     throw new AssertionError("Undeclared five-wide server cut was not learned: "+AutoMining.dimensions());
@@ -1418,7 +1448,7 @@ public final class RpgMenuSmoke {
             }
         }else if(endsReached==expectedLanes.length&&blockMined==null){
             blockMined=server.submit(()->{
-                for(int x=0;x<=18;x++)for(int y=145;y<=147;y++)for(int z=1;z<=5;z++){
+                for(int x=0;x<=18;x++)for(int y=145;y<=147;y++)for(int z=1;z<=oreEnd;z++){
                     boolean wall=x==5||x==6||x==12||x==13;
                     var actual=server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,z));
                     if(wall?!actual.is(net.minecraft.world.level.block.Blocks.STONE):!actual.isAir())return false;
@@ -1432,7 +1462,28 @@ public final class RpgMenuSmoke {
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
             blockMined=null;endsReached++;
         }else if(endsReached>expectedLanes.length){
-            if(overviewTicks==0&&AutoMining.active())return;
+            if(overviewTicks==0&&flyingStartTick==0&&AutoMining.active())return;
+            if(flightDrill){
+                if(peakFlightStep<8||instantCuts!=3*oreEnd)throw new AssertionError("Incomplete high-speed test: peak="+peakFlightStep+" instantCuts="+instantCuts);
+                if(++flyingStartTick==1){
+                    server.execute(()->server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"tp @a 9.5 145 0.5 0 0"));
+                    return;
+                }
+                if(!toggledInFlight){
+                    if(Math.abs(pos.x-9.5)>.15)return;
+                    mc.options.keyUp.setDown(true);mc.options.keySprint.setDown(true);
+                    if(mc.player.getDeltaMovement().z<8)return;
+                    net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+                    toggledInFlight=true;return;
+                }
+                if(!AutoMining.active())throw new AssertionError("Held forward cancelled a flying start: "+AutoMining.status());
+                if(!AutoMining.status().startsWith("Rangée 2 ·")||pos.z>55)return;
+                mc.options.keyUp.setDown(false);mc.options.keySprint.setDown(false);
+                if(Math.abs(pos.x-2.5)>.15)throw new AssertionError("Flying restart lost the measured pickaxe width at "+pos);
+                AutoMining.stop();
+                System.out.println("AUTOMINE_FLIGHT_PASSED peak="+peakFlightStep+" blocks/tick, "+instantCuts+" instant server cuts; three five-wide lanes, two-block walls and a running start above eight blocks/tick verified");
+                done=true;mc.stop();return;
+            }
             if(overviewTicks++==0){
                 server.execute(()->{
                     var commands=server.getCommands();var source=server.createCommandSourceStack();
@@ -1453,7 +1504,7 @@ public final class RpgMenuSmoke {
                 server.execute(()->{
                     var commands=server.getCommands();var source=server.createCommandSourceStack();
                     for(var command:List.of("fill 30 142 0 34 150 10 air","fill 30 142 0 34 142 10 bedrock","fill 30 144 0 34 144 2 bedrock","fill 32 143 8 32 144 8 stone",
-                        "gamemode survival @a","tp @a 32.5 145 0.5 0 0"))commands.performPrefixedCommand(source,command);
+                        "gamemode survival @a","tp @a 32.5 145 0.5 0 0","item replace entity @a weapon.mainhand with iron_pickaxe"))commands.performPrefixedCommand(source,command);
                 });
                 return;
             }

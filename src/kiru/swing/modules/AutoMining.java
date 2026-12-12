@@ -7,6 +7,7 @@ import net.minecraft.tags.ItemTags;
 
 public final class AutoMining {
     private static KeyMapping toggle;
+    private static boolean startingForward;
     private static Object sessionLevel,sessionPlayer;
     private static final kiru.swing.modules.mining.MiningAim aim=new kiru.swing.modules.mining.MiningAim();
     private static String lastStatus="À l’arrêt";
@@ -68,6 +69,7 @@ public final class AutoMining {
         if(!issue.isEmpty()){lastStatus=issue;return;}
         if(!ModuleSettings.data.autoMiningEnabled){ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.save();}
         SmartMining.stop("Minage automatique activé");
+        startingForward=mc.player.getAbilities().flying&&mc.options.keyUp.isDown();
         sessionLevel=mc.level;sessionPlayer=mc.player;
         kiru.swing.modules.mining.MiningFeedback.reset();
         aim.reset();pilot.start(mc);
@@ -108,6 +110,10 @@ public final class AutoMining {
         if (!active()) { return physical; }
         var mc = Minecraft.getInstance();
         if(pilot.paused(mc))return physical;
+        if(key==mc.options.keyUp&&startingForward){
+            if(physical)return pilot.forward();
+            startingForward=false;
+        }
         if(physical&&(key==mc.options.keyUp||key==mc.options.keyDown||key==mc.options.keyLeft||key==mc.options.keyRight||key==mc.options.keyJump)){
             stop();return true;
         }
@@ -115,8 +121,11 @@ public final class AutoMining {
         if(key==mc.options.keyUp)return pilot.forward();
         if(key==mc.options.keyLeft)return pilot.strafe()<0;
         if(key==mc.options.keyRight)return pilot.strafe()>0;
-        if(key==mc.options.keySprint)return false;
+        if(key==mc.options.keySprint)return mc.player.getAbilities().flying&&pilot.cruising();
         return physical;
+    }
+    public static net.minecraft.world.phys.Vec2 flightCorrection(){
+        return optimising()&&Minecraft.getInstance().player.getAbilities().flying?pilot.flightCorrection():null;
     }
     private static void notify(Minecraft mc, String text) { mc.gui.hud.setOverlayMessage(kiru.swing.i18n.FrenchUI.component(text), false); }
 }

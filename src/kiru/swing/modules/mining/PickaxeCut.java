@@ -47,6 +47,10 @@ public final class PickaxeCut {
     public int below(){return below;}
     public int height(){return below+above+1;}
     public int depth(){return back+front+1;}
+    public boolean awaitingArea(BlockPos hit,long tick){
+        for(var swing:swings)if(tick-swing.tick<=WINDOW_TICKS&&swing.target.equals(hit))return true;
+        return false;
+    }
     public void attempt(BlockPos target,long tick){
         if(heading==null)return;
         expire(tick);

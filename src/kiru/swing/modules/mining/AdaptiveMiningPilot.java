@@ -14,8 +14,18 @@ public final class AdaptiveMiningPilot {
     private final PickaxeCut cut=new PickaxeCut();
     private record Tool(int slot,Object item,Object lore,Object name,Object enchantments,Object customData) {}
     private Tool tool;
+    private java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel> toolLevel=new java.lang.ref.WeakReference<>(null);
+    private static Tool currentTool(net.minecraft.client.player.LocalPlayer player){
+        var held=player.getMainHandItem();
+        return new Tool(player.getInventory().getSelectedSlot(),held.getItem(),
+            held.get(net.minecraft.core.component.DataComponents.LORE),held.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME),
+            held.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS),held.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+    }
     public PickaxeCut cut(){return cut;}
-    private Vec3 last;
+    private Vec3 last,previousMotion;
+    private net.minecraft.world.phys.Vec2 flightCorrection;
+    public net.minecraft.world.phys.Vec2 flightCorrection(){return flightCorrection;}
+    public boolean cruising(){return forward&&!centering&&!route.shifting();}
     private double entryCenter;
     private boolean centering;
     private int strafe,blockedCenterTicks;
@@ -41,9 +51,13 @@ public final class AdaptiveMiningPilot {
         route.start(yaw);
         entryCenter=(route.heading().x==0?laneBlock.getX():laneBlock.getZ())+.5;
         centering=true;strafe=blockedCenterTicks=0;
-        tool=null;
-        cut.reset(new MiningFootprint(1,1,1));
-        last=mc.player.position();
+        if(toolLevel.get()!=mc.level||!currentTool(player).equals(tool)){
+            tool=null;
+            cut.reset(new MiningFootprint(1,1,1));
+            toolLevel=new java.lang.ref.WeakReference<>(mc.level);
+        }
+        cut.direction(route.heading());
+        last=mc.player.position();previousMotion=player.getDeltaMovement();flightCorrection=null;
         player.setSprinting(false);
         resetProgress(mc);
         forward=mine=wasPaused=false;
@@ -65,7 +79,17 @@ public final class AdaptiveMiningPilot {
     public boolean tick(Minecraft mc,MiningAim aim){
         var player=mc.player;
         var pos=player.position();
-        if(pos.distanceTo(last)>8)return stopped("Téléportation détectée");
+        boolean flying=player.getAbilities().flying;
+        var step=pos.subtract(last);
+        double acceleration=player.getAbilities().getFlyingSpeed()*(player.isSprinting()?2:1);
+        if(step.lengthSqr()>64){
+            // A wall can shorten a valid flight step anywhere along its expected path.
+            double fraction=Math.clamp(step.dot(previousMotion)/Math.max(.001,previousMotion.lengthSqr()),0,1);
+            if(!flying||step.subtract(previousMotion.scale(fraction)).length()>2+acceleration)
+                return stopped("Téléportation détectée");
+        }
+        previousMotion=player.getDeltaMovement();
+        flightCorrection=null;
         double glideX=pos.x-last.x,glideZ=pos.z-last.z;
         last=pos;strafe=0;
         if(!player.getMainHandItem().is(ItemTags.PICKAXES))return stopped("Tenez une pioche pour miner");
@@ -77,10 +101,7 @@ public final class AdaptiveMiningPilot {
         if(wasPaused){aim.reset();resetProgress(mc);wasPaused=false;}
         var heading=route.heading();
         var size=aim.footprint(mc,null);
-        var held=player.getMainHandItem();
-        var key=new Tool(player.getInventory().getSelectedSlot(),held.getItem(),
-            held.get(net.minecraft.core.component.DataComponents.LORE),held.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME),
-            held.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS),held.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+        var key=currentTool(player);
         if(!key.equals(tool)){
             tool=key;
             cut.reset(size);
@@ -88,11 +109,18 @@ public final class AdaptiveMiningPilot {
         }
         if(centering){
             forward=mine=false;
-            if(!orient(player,heading,0))return true;
+            boolean aligned=orient(player,heading,0);
+            if(!aligned&&!flying)return true;
             double across=heading.x==0?pos.x:pos.z;
             double velocity=heading.x==0?glideX:glideZ;
             double error=entryCenter-across;
-            if(Math.abs(error)>.08||Math.abs(velocity)>.035){
+            // Air drag leaves several ticks of lateral drift after input is released.
+            if(!aligned||Math.abs(error)>(flying?.035:.08)||Math.abs(velocity)>(flying?.005:.035)){
+                if(flying){
+                    correctFlight(mc,heading.x==0?error:0,heading.x==0?0:error);
+                    status="Centrage sur le bloc visé";
+                    return true;
+                }
                 double remaining=error-velocity*1.2;
                 if(Math.abs(remaining)>.06)strafe=(remaining*(heading.x-heading.z)>0)?1:-1;
                 if(player.horizontalCollision&&strafe!=0&&Math.abs(velocity)<.005)blockedCenterTicks++;
@@ -119,13 +147,20 @@ public final class AdaptiveMiningPilot {
         double speed=Math.hypot(player.getDeltaMovement().x,player.getDeltaMovement().z);
         // Releasing forward on ordinary ground still carries the player about one tick's
         // travel. Brake before the lane centre so the body clears both adjacent columns.
-        double coast=route.shifting()?1.2:0;
-        double lookAhead=Math.clamp(.55+speed*2,.65,8);
+        boolean wasShifting=route.shifting();
+        double coast=wasShifting&&!flying?1.2:0;
+        double lookAhead=flying?.65:Math.clamp(.55+speed*2,.65,8);
         boolean ready=route.advance(pos.x+coast*glideX,pos.z+coast*glideZ,cut.left(),cut.right(),
             (dir,distance)->dir==heading&&stalled&&player.horizontalCollision?Passage.EDGE:passage(mc,dir,distance==0?lookAhead:distance));
         if(!ready||heading!=route.heading()){
             if(mine||heading!=route.heading())mc.gameMode.stopDestroyBlock();
             forward=mine=false;player.setSprinting(false);
+            if(flying){
+                correctFlight(mc,0,0);
+                if(wasShifting&&!route.shifting()){
+                    centering=true;entryCenter=route.connectorCenter();
+                }
+            }
             if(heading!=route.heading()){
                 aim.reset();resetProgress(mc);
                 cut.direction(route.shifting()?null:route.heading());
@@ -138,13 +173,31 @@ public final class AdaptiveMiningPilot {
         float pitch=0;
         var feet=player.blockPosition();
         var front=BlockPos.containing(pos.x+.85*heading.x,pos.y,pos.z+.85*heading.z);
-        if(cut.below()==0&&!front.equals(feet)&&mineable(mc,front)&&mc.level.getBlockState(front.above()).isAir())pitch=52;
+        if(cut.below()==0&&!front.equals(feet)&&mineable(mc,front)&&mc.level.getBlockState(front.above()).isAir()
+            &&!cut.awaitingArea(front.above(),mc.level.getGameTime()))pitch=52;
         forward=orient(player,heading,pitch);
+        if(flying&&route.shifting()){
+            double error=route.connectorCenter()-(heading.x==0?pos.z:pos.x);
+            correctFlight(mc,forward&&heading.x!=0?error:0,forward&&heading.z!=0?error:0);
+        }
         var hit=player.pick(player.blockInteractionRange(),1,false);
         mine=forward&&hit instanceof net.minecraft.world.phys.BlockHitResult block&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
             &&block.getBlockPos().getY()>=feet.getY()&&mineable(mc,block.getBlockPos());
         status=route.shifting()?"Passage à la rangée suivante":"Rangée "+route.rowNumber()+" · Minage en ligne droite";
         return true;
+    }
+    /** Converts a target displacement into ordinary directional input during flight turns. */
+    private void correctFlight(Minecraft mc,double errorX,double errorZ){
+        var player=mc.player;
+        var velocity=player.getDeltaMovement();
+        double acceleration=Math.max(.001,player.getAbilities().getFlyingSpeed()*(player.isSprinting()?2:1));
+        double maxStep=Math.min(1.5,Math.sqrt(acceleration*2*Math.hypot(errorX,errorZ)));
+        double x=(Math.clamp(.4*errorX,-maxStep,maxStep)-velocity.x)/acceleration;
+        double z=(Math.clamp(.4*errorZ,-maxStep,maxStep)-velocity.z)/acceleration;
+        double yaw=Math.toRadians(player.getYRot());
+        double norm=Math.max(1,Math.hypot(x,z));
+        flightCorrection=new net.minecraft.world.phys.Vec2((float)((x*Math.cos(yaw)+z*Math.sin(yaw))/norm),
+            (float)((z*Math.cos(yaw)-x*Math.sin(yaw))/norm));
     }
     private static boolean mineable(Minecraft mc,BlockPos block){
         var state=mc.level.getBlockState(block);
