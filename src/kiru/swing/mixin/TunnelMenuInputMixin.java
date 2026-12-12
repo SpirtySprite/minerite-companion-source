@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class TunnelMenuInputMixin {
     @Redirect(method="tick",at=@At(value="INVOKE",target="Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean companion$sampleMovement(KeyMapping key){
-        return AutoMining.menuMovement(key);
+        return !kiru.swing.modules.AutoTnt.active() && AutoMining.menuMovement(key);
     }
 }

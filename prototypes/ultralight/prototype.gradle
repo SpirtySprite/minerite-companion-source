@@ -38,6 +38,7 @@ if (providers.gradleProperty('ultralightPrototype').isPresent()) {
         if(providers.gradleProperty('hudSmoke').isPresent())jvmArgs '-Dcompanion.web.hudSmoke=true'
         if(providers.gradleProperty('cosmeticsSmoke').isPresent())jvmArgs '-Dcompanion.web.cosmeticsSmoke=true', '-Xmx1536m'
         if(providers.gradleProperty('bpsSmoke').isPresent())jvmArgs '-Dcompanion.web.bpsSmoke=true', '-Xmx1536m'
+        if(providers.gradleProperty('tntSmoke').isPresent())jvmArgs '-Dcompanion.uilab.tntSmoke=true', '-Xmx1280m'
         if(providers.gradleProperty('knifeSmoke').isPresent())jvmArgs '-Dcompanion.web.knifeSmoke=true', '-Xmx1536m'
         if(providers.gradleProperty('rpgSmoke').isPresent()||providers.gradleProperty('rowSmoke').isPresent())jvmArgs '-Dcompanion.web.rpgSmoke=true', '-Xmx1280m'
         if(providers.gradleProperty('flightSmoke').isPresent())jvmArgs '-Dcompanion.uilab.flightSmoke=true'

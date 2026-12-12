@@ -56,6 +56,7 @@ public final class SmartMining {
                 }
             }else planned=new SweepRoute(BORDER,margin,mc.player.getX(),mc.player.getZ(),mc.player.getYRot());
         }catch(IllegalArgumentException invalid){status=galleries?"Prévoyez 1 000 blocs devant vous et 5 blocs à droite avant la bordure":"Éloignez-vous de la bordure avant de démarrer";return;}
+        if(AutoTnt.active())AutoTnt.stop("Minage intelligent activé");
         AutoMining.stop();MiningFeedback.reset();aim.reset();route=planned;footprint=size;running=true;advance=false;mine=false;canSprint=false;
         sweep.reset(mc.player.getYRot(),System.nanoTime());sweeping=!route.galleries()&&settings().dolphinSweep;steering=0;
         world=mc.level;player=mc.player;last=mc.player.position();recoveries=0;recoveryOrigin=last;progress.reset(last.x,last.z,0);

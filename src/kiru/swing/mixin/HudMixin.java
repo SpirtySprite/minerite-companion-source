@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HudMixin {
     @Inject(method = "setOverlayMessage", at = @At("HEAD"))
     private void kiru$payout(Component message, boolean animate, CallbackInfo callback) {
+        kiru.swing.modules.AutoTnt.actionBar(message.getString());
         MiningStats.payout(message.getString());
         kiru.swing.addons.AddonManager.message("actionbar", message.getString());
     }

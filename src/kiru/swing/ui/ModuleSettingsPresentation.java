@@ -8,6 +8,7 @@ public final class ModuleSettingsPresentation {
     public record Setting(String label, boolean information, boolean advanced) {}
     public static List<String> preferred(String id){return switch(id){
         case "auto"->List.of("Démarrer le minage","Pioche détectée","État actuel","Arrêter le minage","Mode adaptatif","Raccourci de démarrage");
+        case "autotnt"->List.of("Pose automatique","État","Réapprovisionnement","Raccourci");
         case "smartauto"->List.of("Démarrer le parcours","Arrêter immédiatement","Technique automatique","État du parcours","Débit observé");
         case "zoom"->List.of("Grossissement initial","Raccourci","Ajuster avec la molette","Adapter la sensibilité","Mémoriser le grossissement");
         case "crosshair"->List.of("Forme","Couleur","Longueur","Épaisseur","Écart","Point central");

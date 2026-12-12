@@ -279,7 +279,7 @@ function moduleColour(){return 'var(--accent)'}
 function moduleIcon(id){var paths={
 clicker:'<path d="M4 8l8-5 8 5v9l-8 4-8-4zM4 8l8 5 8-5M12 13v8"/>',
 cameralock:'<path d="M4 8V5h3m10 0h3v3M4 16v3h3m10 0h3v-3"/><rect x="8" y="10" width="8" height="7" rx="1.5"/><path d="M10 10V8a2 2 0 014 0v2"/>',
-smartauto:'<path d="M4 5h13a3 3 0 010 6H7a3 3 0 000 6h13M17 14l3 3-3 3"/><circle cx="4" cy="5" r="1.5"/>',
+autotnt:'<rect x="3" y="7" width="17" height="14" rx="2"/><path d="M3 11h17M3 17h17M11 7V5c0-2 2-3 4-2"/>',smartauto:'<path d="M4 5h13a3 3 0 010 6H7a3 3 0 000 6h13M17 14l3 3-3 3"/><circle cx="4" cy="5" r="1.5"/>',
 session:'<circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".09"/><path d="M12 6.5v5.7l3.6 2.2M8.5 2.8h7"/><path d="M19.4 5.7l1.4-1.4"/>',
 objectives:'<path d="M5 21V4.5c4-4 9 3.5 14-.5v10c-5 4-10-3.5-14 .5"/><path d="M9 8.5l2 2 4-4"/>',
 crafting:'<path d="M3.5 7.2L12 3l8.5 4.2v10L12 22l-8.5-4.8z" fill="currentColor" fill-opacity=".09"/><path d="M3.5 7.2L12 12l8.5-4.8M12 12v10M8 5l8.5 4.7M7.5 10v4"/>',

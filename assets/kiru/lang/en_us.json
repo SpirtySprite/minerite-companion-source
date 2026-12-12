@@ -9,6 +9,7 @@
   "key.kiru.command_wheel": "Maintenir la roue de commandes",
   "key.category.kiru.modules": "{client}",
   "key.kiru.look_angles": "Retrouver les angles de vue enregistrés",
+  "key.kiru.auto_tnt": "Start or stop automatic TNT placement",
   "key.kiru.auto_mining": "Démarrer ou arrêter le minage en galeries",
   "key.kiru.inventory_preview": "Maintenir l’aperçu de l’inventaire",
   "key.kiru.auto_sprint_mode": "Alterner entre marche et sprint automatiques",

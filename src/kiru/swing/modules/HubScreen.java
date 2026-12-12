@@ -149,6 +149,8 @@ public final class HubScreen extends Screen {
                 () -> { ModuleSettings.data.chatStyle.enabled = !ModuleSettings.data.chatStyle.enabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.ChatStyleScreen())),
             new Module("cameralock","Verrouillage de la caméra","Fixer la direction et l’inclinaison de la vue","Controls",Items.ENDER_EYE,
                 "Verrouillage actif",()->CameraLock.settings().enabled,()->CameraLock.enabled(!CameraLock.settings().enabled),()->minecraft.gui.setScreen(new CameraLockScreen())),
+            new Module("autotnt","Pose automatique de TNT","Vol en ligne droite avec le poseur primordial et réapprovisionnement en boutique","Mining",Items.TNT,
+                "Pose en cours",AutoTnt::active,AutoTnt::toggle,()->minecraft.gui.setScreen(new AutoTntScreen())),
             new Module("smartauto","Minage intelligent","Balayage dolphin, déplacements coordonnés et contournement des obstacles","Mining",Items.DIAMOND_PICKAXE,
                 "Activer le parcours",()->SmartMining.settings().enabled,()->SmartMining.enabled(!SmartMining.settings().enabled),()->minecraft.gui.setScreen(new SmartMiningScreen())),
             new Module("clicker","Mine de poche","Un clicker de minage complet : équipe, ateliers, expéditions et prestige","Jeux",Items.EMERALD,

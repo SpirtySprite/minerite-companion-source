@@ -14,7 +14,7 @@ public final class ModuleControls {
         case "rarity"->ModuleSettings.data.rarityOutlines;case "overlay"->BlockOverlay.settings().enabled;case "chat"->ModuleSettings.data.chatStyle.enabled;
         case "nameplates"->PlayUiSettings.get().nameplates.enabled;case "playerstatus"->PlayUiSettings.get().status.enabled;case "inventoryStyle"->PlayUiSettings.get().inventory;case "zoom"->SmoothZoom.settings().enabled;case "crosshair"->PlayUiSettings.get().crosshair.enabled;case "hotbar"->PlayUiSettings.get().hotbar;case "tab"->PlayUiSettings.get().tab;
         case "servermenus"->kiru.swing.menus.ServerMenus.settings().enabled;case "frontmenus"->kiru.swing.front.FrontSettings.get().enabled;
-        case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "smartauto"->SmartMining.settings().enabled;case "auto"->AutoMining.active();case "cameralock"->CameraLock.settings().enabled;default->false;
+        case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "autotnt"->AutoTnt.active();case "smartauto"->SmartMining.settings().enabled;case "auto"->AutoMining.active();case "cameralock"->CameraLock.settings().enabled;default->false;
     };}
     public static void toggle(String id){
         if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);if(module!=null)module.enabled(!module.enabled());return;}
@@ -52,6 +52,7 @@ public final class ModuleControls {
             case "wheel"->{ModuleSettings.data.commandWheel=next;ModuleSettings.save();}
             case "angles"->{ModuleSettings.data.viewAnglesEnabled=next;ModuleSettings.save();}
             case "cameralock"->CameraLock.enabled(next);
+            case "autotnt"->AutoTnt.toggle();
             case "smartauto"->SmartMining.enabled(next);
             case "auto"->AutoMining.toggleSession();
             default->{}
@@ -80,7 +81,7 @@ public final class ModuleControls {
             case "bps"->new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.BPS);case "fps"->new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.FPS);case "coordinates"->new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.COORDINATES);case "inventory"->new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.INVENTORY);
             case "studio"->new AppearanceScreen(parent);case "textures"->new kiru.swing.appearance.OreAppearanceScreen(parent);case "cosmetics"->new CosmeticsScreen();case "rarity"->new RarityScreen();case "overlay"->new BlockOverlayScreen();case "chat"->new kiru.swing.hud.ChatStyleScreen();
             case "nameplates"->new kiru.swing.hud.NameplateScreen();case "playerstatus"->new kiru.swing.hud.PlayerStatusScreen();case "inventoryStyle"->new kiru.swing.hud.InventoryStyleScreen();case "zoom"->new ZoomScreen();case "crosshair"->new kiru.swing.hud.CrosshairScreen();case "hotbar"->new kiru.swing.hud.PlayUiScreen(false);case "tab"->new kiru.swing.hud.PlayUiScreen(true);
-            case "servermenus"->new kiru.swing.menus.ServerMenuSettingsScreen();case "frontmenus"->new kiru.swing.front.FrontSettingsScreen();case "wheel"->new WheelSettingsScreen();case "angles"->new LookAnglesScreen();case "smartauto"->new SmartMiningScreen();case "auto"->new AutoMiningScreen();case "cameralock"->new CameraLockScreen();default->null;
+            case "servermenus"->new kiru.swing.menus.ServerMenuSettingsScreen();case "frontmenus"->new kiru.swing.front.FrontSettingsScreen();case "wheel"->new WheelSettingsScreen();case "angles"->new LookAnglesScreen();case "autotnt"->new AutoTntScreen();case "smartauto"->new SmartMiningScreen();case "auto"->new AutoMiningScreen();case "cameralock"->new CameraLockScreen();default->null;
         };
     }
     private ModuleControls(){}

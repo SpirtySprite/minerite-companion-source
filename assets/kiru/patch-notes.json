@@ -2,6 +2,11 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.74", "github": false, "date": "2026-12-12", "channel": "beta",
+      "title": "Pose automatique de TNT", "summary": "Volez en marche arrière pour prolonger une ligne avec le poseur primordial.",
+      "sections": [{ "title": "Boutique", "items": ["Le module achète des shulkers de TNT et remplace le poseur épuisé via /shop."] }]
+    },
+    {
       "version": "1.46.1-major-beta.73",
       "github": false,
       "date": "2026-12-12",

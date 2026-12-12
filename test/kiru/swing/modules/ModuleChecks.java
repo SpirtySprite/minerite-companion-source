@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 
 public final class ModuleChecks {
     public static void main(String[] args) {
-        require(ModuleCatalog.ORDER.size()==32 && ModuleCatalog.ORDER.stream().distinct().count()==32,"Module navigation lost or duplicated an entry");
+        require(ModuleCatalog.ORDER.size()==33 && ModuleCatalog.ORDER.stream().distinct().count()==33,"Module navigation lost or duplicated an entry");
         require(ModuleCatalog.matches("eclat pioche","Atelier de pioches","Éclat, taille et animation"),"French search must ignore accents and match multiple terms");
         require(!ModuleCatalog.matches("pioche solde","Atelier de pioches","Modèles et animations"),"Search accepted an unrelated module");
         for(String id:ModuleCatalog.ORDER)require(java.util.Arrays.asList(ModuleCatalog.CATEGORIES).contains(ModuleCatalog.category(id)),"Module has no public category: "+id);

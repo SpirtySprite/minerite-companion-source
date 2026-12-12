@@ -18,7 +18,7 @@ public final class ModuleHub {
         LookAngles.initialize(category);
         kiru.swing.weapons.ButterflyKnife.initialize(category);
         SmoothZoom.initialize(category);
-        AutoMining.initialize(category);SmartMining.initialize(category);CameraLock.initialize(category);
+        AutoTnt.initialize(category);AutoMining.initialize(category);SmartMining.initialize(category);CameraLock.initialize(category);
         BlockOverlay.initialize(category);
         kiru.swing.hud.UtilityHud.initialize(category);
 

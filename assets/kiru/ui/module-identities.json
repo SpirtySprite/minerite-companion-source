@@ -27,6 +27,7 @@
   "wheel":{"color":"F3AE7B","path":"<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='2'/><path d='M12 3v7m0 4v7M3 12h7m4 0h7M6 6l5 5m2 2 5 5M6 18l5-5m2-2 5-5'/>"},
   "angles":{"color":"FFB891","path":"<path d='M3 20h19M3 20 17 4M3 20V3m1 9a9 9 0 0 1 9 8M12 7l2 2m2-6 4 4'/><circle cx='3' cy='20' r='1'/>"},
   "auto":{"color":"FFAA7D","path":"<path d='M2 5c6-2 11 0 14 4l-3 2C9 7 6 7 2 8V5zm7 3L3 20m11-6h8m-4-4 4 4-4 4'/>"},
+  "autotnt":{"color":"FF917C","path":"<path d='M4 8 L20 8 L20 21 L4 21 Z M4 12 L20 12 M4 17 L20 17 M9 8 L9 12 M15 8 L15 12 M9 17 L9 21 M15 17 L15 21 M12 8 L12 6 Q12 2 16 3 L18 2'/>"},
   "smartauto":{"color":"F2C46E","path":"<path d='M3 4h13a4 4 0 0 1 0 8H8a4 4 0 0 0 0 8h13m-4-4 4 4-4 3'/><circle cx='3' cy='4' r='1'/><path d='m9 2 2 4'/>"},
   "cameralock":{"color":"FFA28E","path":"<path d='M3 7h11v13H3zM7 7l2-3h5l2 3m-2 4 5-3v10l-5-3'/><path d='M19 3V2a2 2 0 0 1 4 0v3h-6V3h6'/>"},
   "clicker":{"color":"8BD7A3","path":"<path d='M7 2h10a3 3 0 0 1 3 3v7a8 8 0 0 1-16 0V5a3 3 0 0 1 3-3zm5 0v8M4 10h16'/><path d='m10 14 2 5 2-5h-4z'/>"},

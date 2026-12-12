@@ -68,6 +68,7 @@ public final class AutoMining {
         var issue=startIssue();
         if(!issue.isEmpty()){lastStatus=issue;return;}
         if(!ModuleSettings.data.autoMiningEnabled){ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.save();}
+        if(AutoTnt.active())AutoTnt.stop("Minage automatique activé");
         SmartMining.stop("Minage automatique activé");
         startingForward=mc.player.getAbilities().flying&&mc.options.keyUp.isDown();
         sessionLevel=mc.level;sessionPlayer=mc.player;

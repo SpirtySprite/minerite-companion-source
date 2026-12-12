@@ -152,7 +152,7 @@ public final class FirstLaunchScreen extends Screen {
     }
     private void apply(){
         if(FirstLaunch.pending()||hudChanged)SetupPresets.hud(HudLayout.settings,hud);
-        for(String id:ModuleCatalog.ORDER)if(!id.equals("auto")&&RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
+        for(String id:ModuleCatalog.ORDER)if(!id.equals("auto")&&!id.equals("autotnt")&&RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
         ModuleSettings.data.autoMiningEnabled=!FirstLaunch.pending()&&selected.contains("auto")&&RemoteModules.allowed("auto");
         if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();
         ModuleSettings.save();

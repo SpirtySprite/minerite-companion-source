@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class TunnelFlightInputMixin {
     @Inject(method="modifyInput",at=@At("RETURN"),cancellable=true)
     private void companion$tunnelFlightInput(Vec2 input,CallbackInfoReturnable<Vec2> result){
-        var correction=AutoMining.flightCorrection();
+        var correction=kiru.swing.modules.AutoTnt.active()?kiru.swing.modules.AutoTnt.flightInput():AutoMining.flightCorrection();
         if(correction!=null)result.setReturnValue(correction);
     }
 }

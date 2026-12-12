@@ -6,7 +6,7 @@ public final class MiningAutomation {
     public static boolean active(){return AutoMining.active()||SmartMining.active();}
     public static boolean mining(){return SmartMining.active()?SmartMining.mining():AutoMining.mining();}
     public static boolean optimising(){return SmartMining.active()||AutoMining.optimising();}
-    public static boolean controllingView(){return SmartMining.active()||AutoMining.optimising();}
+    public static boolean controllingView(){return AutoTnt.active()||SmartMining.active()||AutoMining.optimising();}
     public static boolean input(KeyMapping key,boolean physical){return SmartMining.active()?SmartMining.input(key,physical):AutoMining.input(key,physical);}
     private MiningAutomation(){}
 }
