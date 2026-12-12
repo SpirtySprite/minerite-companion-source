@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.65",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Redimensionnement du HUD",
+      "summary": "Ajustez un panneau depuis chacun de ses quatre coins.",
+      "sections": [
+        {
+          "title": "Éditeur du HUD",
+          "items": [
+            "Tirez une poignée horizontalement ou verticalement. Le panneau garde ses proportions et son coin opposé reste en place.",
+            "Échap annule le geste en cours. Après avoir relâché la souris, Ctrl+Z annule le déplacement ou le redimensionnement."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.64",
       "github": false,
       "date": "2026-12-12",

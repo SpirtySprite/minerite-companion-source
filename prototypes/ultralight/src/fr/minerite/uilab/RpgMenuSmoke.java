@@ -375,8 +375,11 @@ public final class RpgMenuSmoke {
                     kiru.swing.web.WebUi.mouse(editor,2,box.x()+box.width()-2,box.y()+box.height()-2,0);
                     if(editor.canvasOnly())throw new AssertionError("HUD tools did not return after resize");
                     kiru.swing.hud.HudEditHistory.restore(beforePlacement);
-                    mc.gui.setScreen(null);
                     System.out.println("HUD_PLACEMENT_PASSED compact drag, resize and release");
+                }
+                if(age==372){
+                    if(!reviewHudCorners(api,mc)){age--;return;}
+                    kiru.swing.hud.HudEditHistory.restore(beforePlacement);mc.gui.setScreen(null);
                 }
                 if(age>=375){
                     var types=List.of(MenuType.ANVIL,MenuType.BREWING_STAND,MenuType.ENCHANTMENT,MenuType.GRINDSTONE,MenuType.LOOM,MenuType.MERCHANT,MenuType.SMITHING,MenuType.STONECUTTER);
@@ -1616,6 +1619,73 @@ public final class RpgMenuSmoke {
         return false;
     }
 
+    private static int cornerStep,cornerScale;
+    private static kiru.swing.hud.PanelLayout.Bounds cornerStart;
+    private static kiru.swing.hud.HudEditHistory.Snapshot beforeCorner,afterCorner,firstCorner;
+    private static void cornerMouse(kiru.swing.hud.HudEditor editor,int type,int x,int y){
+        if(UiOptions.current.webUi){kiru.swing.web.WebUi.mouse(editor,type,x,y,type==0?-1:0);return;}
+        var event=new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(0,0));
+        if(type==1)editor.mouseClicked(event,false);else if(type==2)editor.mouseReleased(event);else editor.mouseDragged(event,0,0);
+    }
+    private static boolean reviewHudCorners(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        var editor=(kiru.swing.hud.HudEditor)mc.gui.screen();
+        int step=cornerStep++;
+        if(step==0){
+            var panel=kiru.swing.hud.HudLayout.settings.session;
+            panel.positioned=true;panel.x=.5;panel.y=.5;panel.scale=.88;
+            cornerScale=mc.options.guiScale().get();
+        }
+        if(step>=4&&step<36){
+            int corner=(step-4)/8,phase=(step-4)%8;
+            boolean left=(corner%2)==0,top=corner<2;
+            if(phase==0){
+                beforeCorner=kiru.swing.hud.HudEditHistory.capture();cornerStart=sessionBounds();
+                int x=left?cornerStart.x()-2:cornerStart.x()+cornerStart.width()+2;
+                int y=top?cornerStart.y()-2:cornerStart.y()+cornerStart.height()+2;
+                cornerMouse(editor,1,x,y);cornerMouse(editor,0,x,y+(top?-8:8));
+            }else if(phase==3){
+                var b=sessionBounds();
+                if(b.height()<=cornerStart.height()||Math.abs((left?b.x()+b.width():b.x())-(left?cornerStart.x()+cornerStart.width():cornerStart.x()))>2
+                    ||Math.abs((top?b.y()+b.height():b.y())-(top?cornerStart.y()+cornerStart.height():cornerStart.y()))>2)
+                    throw new AssertionError("Wrong HUD anchor after vertical corner drag "+corner+": "+cornerStart+" -> "+b);
+                if(corner==0)capture(api,"hud-corner-resize");
+                if(corner==1){
+                    var esc=new KeyEvent(InputConstants.KEY_ESCAPE,0,0);
+                    kiru.swing.web.WebUi.key(editor,esc,true);kiru.swing.web.WebUi.key(editor,esc,true);
+                    kiru.swing.web.WebUi.key(editor,esc,false);
+                    if(editor.canvasOnly()||mc.gui.screen()!=editor||!beforeCorner.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("Escape did not cancel just this gesture");
+                }
+                afterCorner=kiru.swing.hud.HudEditHistory.capture();
+                if(corner==3){
+                    mc.options.guiScale().set(2);mc.resizeGui();
+                    if(editor.canvasOnly())throw new AssertionError("Window resize left the pointer captured");
+                }
+                cornerMouse(editor,2,b.x(),b.y());
+                if(corner==0)firstCorner=afterCorner;
+                if(corner!=1&&afterCorner.equals(beforeCorner))throw new AssertionError("Released corner resize was lost");
+            }else if(phase==6&&corner!=1){
+                if(!afterCorner.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("GUI scale changed saved HUD layout");
+                var undo=new KeyEvent(InputConstants.KEY_Z,0,InputConstants.MOD_CONTROL);
+                if(UiOptions.current.webUi)kiru.swing.web.WebUi.key(editor,undo,true);else editor.keyPressed(undo);
+                if(!beforeCorner.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("A corner resize did not undo as one edit");
+            }
+            if(corner==1&&phase==7){
+                hudKey(editor,InputConstants.KEY_Y,InputConstants.MOD_CONTROL,true);
+                if(!firstCorner.equals(kiru.swing.hud.HudEditHistory.capture()))throw new AssertionError("Cancelling a drag cleared the earlier redo");
+                hudKey(editor,InputConstants.KEY_Z,InputConstants.MOD_CONTROL,true);
+                UiOptions.current.webUi=false;
+                mc.gui.setScreen(new kiru.swing.hud.HudEditor(kiru.swing.hud.HudLayout.Widget.SESSION));
+                var hide=mc.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast).filter(button->button.getMessage().getString().equals("Masquer")).findFirst().orElseThrow();
+                var press=new net.minecraft.client.input.MouseButtonEvent(hide.getX()+3,hide.getY()+3,new net.minecraft.client.input.MouseButtonInfo(0,0));
+                mc.gui.screen().mouseClicked(press,false);mc.gui.screen().mouseReleased(press);
+            }
+        }
+        if(step!=37)return false;
+        UiOptions.current.webUi=true;mc.options.guiScale().set(cornerScale);mc.resizeGui();
+        System.out.println("HUD_CORNERS_PASSED four visible handles, vertical resizing, anchored opposite corners, Escape cancellation, undo and GUI scale changes across native and Ultralight editors");
+        return true;
+    }
     private static void inspectHudClearance(kiru.swing.hud.HudEditor editor,boolean inspectorOnLeft)throws Exception{
         var box=sessionBounds();
         inspector("var toolRect=document.querySelector('.hud-inspector').getBoundingClientRect()");

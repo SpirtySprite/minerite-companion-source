@@ -53,6 +53,20 @@ public final class HudChecks {
             if(badge.visible())require(badge.x()>=20+heading+12&&badge.x()+badge.width()<=frame-4,"Translated chat badge overlaps heading or frame");
         }
         require(!ChatVisualRules.header(140,24,110).visible(),"Narrow chat displays a clipped status badge");
+        var widePanel=new PanelLayout.Bounds(54,63,149,28,1);
+        for(var corner:HudEditorGeometry.Corner.values()){
+            require(HudEditorGeometry.Corner.at(widePanel,corner.x(widePanel),corner.y(widePanel))==corner,"Visible corner cannot be grabbed");
+            double sx=corner.left?-1:1,sy=corner.top?-1:1;
+            var a=corner.resize(widePanel,15*sx,14.99*sy,1,2.5,320,240);
+            var b=corner.resize(widePanel,15*sx,15.01*sy,1,2.5,320,240);
+            require(Math.abs(a.scale()-b.scale())<.002,"Resize jumps when crossing the diagonal");
+            for(int distance:new int[]{-1000,-24,0,20,1000}){
+                var resized=corner.resize(widePanel,distance*sx,distance*sy,1,2.5,320,240);
+                require(resized.x()>=0&&resized.y()>=0&&resized.x()+resized.width()<=320&&resized.y()+resized.height()<=240,"Handle moved panel outside viewport");
+                require((corner.left?resized.x()+resized.width():resized.x())==(corner.left?203:54)
+                    &&(corner.top?resized.y()+resized.height():resized.y())==(corner.top?91:63),"Opposite edge moved during resize");
+            }
+        }
         for(int sw:new int[]{320,426,640,960,1920})for(int sh:new int[]{240,360,540,1080})for(boolean top:new boolean[]{false,true})for(int trayHeight:new int[]{31,119,140,154}){
             var inspector=HudEditorGeometry.fit(sw,sh,top,trayHeight);
             require(inspector.x()>=0&&inspector.y()>=0&&inspector.x()+inspector.width()<=sw&&inspector.y()+inspector.height()<=sh,"HUD inspector escaped screen");
