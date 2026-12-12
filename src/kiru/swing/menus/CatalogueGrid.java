@@ -7,19 +7,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Browsing state for this container. A null state selects all sale rules. */
-final class AutosellGrid {
+/** Selection and viewport bookmarks for the filters of one open container. */
+final class CatalogueGrid<F> {
     private record Place(ListScroll.Position scroll, Slot first, Slot focused) {}
-    private final Map<AutosellRules.State,Place> unfiltered = new HashMap<>();
-    private final Map<AutosellRules.State,Place> searchResults = new HashMap<>();
+    private final Map<F,Place> unfiltered = new HashMap<>();
+    private final Map<F,Place> searchResults = new HashMap<>();
     private List<Slot> slots = List.of();
-    private AutosellRules.State filter;
+    private F filter;
     private String query = "";
     private Slot focused;
 
-    ListScroll.Position update(List<Slot> next, AutosellRules.State nextFilter, String nextQuery, ListScroll.Position position) {
+    ListScroll.Position update(List<Slot> next, F nextFilter, String nextQuery, ListScroll.Position position) {
         boolean queryChanged = !query.equals(nextQuery);
-        boolean switching = queryChanged || filter != nextFilter;
+        boolean switching = queryChanged || !java.util.Objects.equals(filter,nextFilter);
         if (!switching && slots.equals(next)) return null;
 
         Slot first = slots.isEmpty() ? null : slots.get(Math.min(position.firstItem(), slots.size()-1));

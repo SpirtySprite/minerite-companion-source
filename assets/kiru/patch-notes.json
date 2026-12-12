@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.62",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Lecture du guide des minerais",
+      "summary": "Consultez la fiche d’un minerai et retrouvez votre place dans le guide.",
+      "sections": [
+        {
+          "title": "Guide des minerais",
+          "items": [
+            "La grille affiche trois minerais par rangée sur petit écran et cinq à une largeur d’interface de 480 pixels.",
+            "Recherchez plusieurs mots dans n’importe quel ordre. Effacer la recherche restaure la sélection et la position de la grille.",
+            "Les flèches parcourent les minerais. Espace ou un clic sur l’icône ouvre la fiche avec le monde, la rareté et le texte du serveur. Échap revient à la grille."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.61",
       "github": false,
       "date": "2026-12-12",

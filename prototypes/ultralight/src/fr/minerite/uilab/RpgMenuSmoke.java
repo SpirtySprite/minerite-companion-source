@@ -20,7 +20,7 @@ import net.minecraft.world.item.component.ItemLore;
 
 public final class RpgMenuSmoke {
     private static boolean started,done;
-    private static int ticks,age,initialLapisBlocks;
+    private static int age,lastObservedAge=-1,ticksWithoutProgress,initialLapisBlocks;
     private static ItemStack pickaxe;
     private static kiru.swing.hud.PanelLayout.Bounds compactBounds;
     private static String fullPageHeight;
@@ -55,7 +55,10 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1960)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                TestWorld.tick(api);
+                if(age!=lastObservedAge){lastObservedAge=age;ticksWithoutProgress=0;}
+                if(++ticksWithoutProgress>600)throw new AssertionError("RPG smoke stalled at step "+age);
+                if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
@@ -501,10 +504,13 @@ public final class RpgMenuSmoke {
                         }
                         if(age==489+types.size()*6){
                             var index=(ServerPreview)mc.gui.screen();
-                            index.fixture.getSlot(44).set(item(Items.QUARTZ,"Quartz",0xcac8ff,"Monde : Overworld","Rareté : Rare"));
+                            index.fixture.getSlot(44).set(item(Items.QUARTZ,"Quartz boréal",0xbedfff,"Monde : Overworld","Rareté : Rare",
+                                "Origine : Galeries boréales","Couche : 18 à 32","Récolte : Pioche de diamant",
+                                "Usage : Cristal raffiné","Échangeable","Collection : Minéraux des profondeurs","Dernière note du guide"));
                         }
                         if(age==495+types.size()*6){
                             var index=(ServerPreview)mc.gui.screen();
+                            if(!index.reviewOreSheet(api,mc)){age--;return;}
                             index.verifyEntry(44);
                             capture(api,"ore-index-last-row");
                             index.fixture.getSlot(3).set(ItemStack.EMPTY);
@@ -2099,6 +2105,70 @@ public final class RpgMenuSmoke {
                 fixture.getSlot(i).set(stack);
             }
         }
+        private int oreStep,oreWidth,oreHeight,oreScale;
+        private void oreInput(String handler,int key)throws Exception{
+            var input=ServerMenuView.class.getDeclaredMethod(handler,int.class);input.setAccessible(true);
+            if(!(boolean)input.invoke(view,key))throw new AssertionError("Ore guide ignored key "+key);
+        }
+        private void requireOreEnd()throws Exception{
+            checkSelectedSlot(44);
+            var motion=catalogueScroll().motion;
+            if(motion.max()<=0||motion.position()!=motion.max()||motion.target()!=motion.max())throw new AssertionError("Ore guide lost the final row");
+        }
+        private boolean reviewOreSheet(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            switch(oreStep++){
+                case 0 -> {
+                    oreWidth=mc.getWindow().getWidth();oreHeight=mc.getWindow().getHeight();oreScale=mc.options.guiScale().get();
+                    view.search.setFocused(false);oreInput("oreKey",InputConstants.KEY_END);
+                }
+                case 5 -> {requireOreEnd();view.search.setValue("rare amethyste");}
+                case 10 -> {checkSelectedSlot(11);view.search.setValue("rien ici");}
+                case 15 -> {
+                    checkSelectedSlot(-1);
+                    mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+                    view.search.setFocused(true);oreInput("oreKey",InputConstants.KEY_ESCAPE);view.search.setFocused(false);
+                }
+                case 20 -> {
+                    requireOreEnd();capture(api,"ore-index-bookmark");
+                    int old=clicked;
+                    oreInput("oreKey",InputConstants.KEY_SPACE);oreInput("productKey",InputConstants.KEY_SPACE);
+                    view.releaseKey(InputConstants.KEY_SPACE);
+                    if(saleField(view,"inspectedOre")!=fixture.getSlot(44)||clicked!=old)throw new AssertionError("Reading an ore dispatched an action or repeated Space");
+                }
+                case 25 -> {
+                    capture(api,"ore-sheet-compact");oreInput("productKey",InputConstants.KEY_END);
+                }
+                case 30 -> {
+                    if((int)saleField(view,"detailScroll")<=0)throw new AssertionError("Could not read the final server description line");
+                    var slot=fixture.getSlot(44);var snapshot=slot.getItem();var previous=mc.player.containerMenu;
+                    try{
+                        mc.player.containerMenu=fixture;clicked=-1;slot.set(new ItemStack(Items.STONE));
+                        oreInput("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Replaced ore forwarded the old action");
+                        slot.set(snapshot);oreInput("productKey",InputConstants.KEY_RETURN);
+                        if(clicked!=44)throw new AssertionError("Wrong original slot from ore sheet");
+                        clicked=-1;oreInput("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Held Enter sent the action twice");
+                    }finally{mc.player.containerMenu=previous;slot.set(snapshot);}
+                    oreInput("productKey",InputConstants.KEY_ESCAPE);
+                }
+                case 35 -> {
+                    requireOreEnd();
+                    var l=MenuRules.fit(width,height,MenuRules.Kind.ORES,true);
+                    int index=35%l.columns(),col=l.bodyX()+index*(l.cardWidth()+8),row=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7);
+                    clickAt(col+12,row+l.cardHeight()/2);
+                    if(saleField(view,"inspectedOre")!=fixture.getSlot(44))throw new AssertionError("Ore icon missed its read-only sheet");
+                    mc.getWindow().setWindowed(oreWidth,oreHeight);mc.options.guiScale().set(oreScale);mc.resizeGui();
+                    oreInput("productKey",InputConstants.KEY_ESCAPE);fixture.getSlot(16).set(ItemStack.EMPTY);
+                }
+                case 40 -> {
+                    requireOreEnd();
+                    System.out.println("ORE_SHEET_PASSED multiword rarity search, restored selection and last row after resize, keyboard and icon inspection, complete server text, stale action and original slot");
+                    return true;
+                }
+            }
+            return false;
+        }
         private void checkSelectedSlot(int expected)throws Exception{
             var selected=ServerMenuView.class.getDeclaredField("selected");selected.setAccessible(true);
             if(selected.getInt(view)!=expected)throw new AssertionError("Inspector retained the wrong server slot");
@@ -2211,7 +2281,7 @@ public final class RpgMenuSmoke {
         }
         private void clickAt(double x,double y)throws Exception{
             var hits=ServerMenuView.class.getDeclaredField("hits");hits.setAccessible(true);
-            for(var hit:(List<?>)hits.get(view)){
+            for(var hit:((List<?>)hits.get(view)).reversed()){
                 var contains=hit.getClass().getDeclaredMethod("contains",double.class,double.class);contains.setAccessible(true);
                 if(!(boolean)contains.invoke(hit,x,y))continue;
                 var action=hit.getClass().getDeclaredMethod("action");action.setAccessible(true);

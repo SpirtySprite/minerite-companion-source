@@ -210,7 +210,7 @@ public final class MenuChecks {
             var l=MenuRules.fit(width,height,Kind.ORES,true);
             require(l.bodyY()==l.y()+(l.rail()>0?91:123)&&l.cardHeight()>=36,"Category tabs overlap ore grid");
             require(l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight()<=l.y()+l.height()-33,"Tabbed ore grid overlaps footer");
-            require(l.cardWidth()>=95 && l.bodyWidth()-(l.cardWidth()+8)*l.columns()+8>=6,"Ore grid clips cards or scrollbar");
+            require(l.cardWidth()-(l.cardWidth()<100?34:38)>=44 && l.bodyWidth()-(l.cardWidth()+8)*l.columns()+8>=6,"Ore grid clips names or scrollbar");
         }
         var shop=MenuRules.fit(640,400,Kind.SHOP);
         require(shop.rail()>0 && shop.bodyX()>shop.x()+shop.rail(),"Shop category rail overlaps the products");
@@ -228,7 +228,12 @@ public final class MenuChecks {
                 "A short personal auction page should fit its rows and stay centered");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
         require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
-        require(MenuRules.fit(480,300,Kind.ORES,true).capacity()>=12,"Compact ore browser leaves room for another row");
+        for(int sw:new int[]{320,342,480}){
+            var oreLayout=MenuRules.fit(sw,300,Kind.ORES,true);
+            require(oreLayout.columns()>=(sw==480?5:3)&&oreLayout.cardWidth()>=78,"Ore names and icons must fit the denser grid at "+sw);
+            require(oreLayout.columns()*(oreLayout.cardWidth()+8)-8<=oreLayout.bodyWidth()-6,"Ore grid covers the scroll thumb");
+        }
+        require(MenuRules.fit(342,256,Kind.ORES,true).capacity()>=6,"Compact ore browser leaves room for a second row");
         var wideAutosell=MenuRules.fit(720,450,Kind.AUTOSELL);
         require(wideAutosell.columns()>=3&&wideAutosell.capacity()>=18,"Wide autosell grid lost its compact density");
         var compactAutosell=MenuRules.fit(320,240,Kind.AUTOSELL);

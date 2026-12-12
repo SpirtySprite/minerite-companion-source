@@ -172,7 +172,7 @@ public final class MenuRules {
             case MY_AUCTIONS -> Math.max(1,(body+2)/108);
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
-            case ORES -> Math.max(1,(body+2)/103);
+            case ORES -> Math.max(1,(body+2)/86);
             case AUTOSELL -> Math.max(1,(body+2)/124);
             case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
@@ -194,7 +194,7 @@ public final class MenuRules {
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT)target-=6;
         int top=kind==Kind.BALTOP&&rail==0?88:kind==Kind.AUCTIONS||kind==Kind.BALTOP?111:kind==Kind.AUTOSELL&&rail==0?117:91;
-        int footer=kind==Kind.BALTOP?36:kind==Kind.ORES?39:43;
+        int footer=kind==Kind.BALTOP||kind==Kind.ORES?36:43;
         if(kind==Kind.MY_AUCTIONS&&entryCount>=0)
             h=Math.min(h,top+footer+Math.max(1,Math.ceilDiv(entryCount,columns))*target);
         int available=h-top-footer-categoryHeight;
