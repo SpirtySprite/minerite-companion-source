@@ -2,6 +2,11 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.75", "github": false, "date": "2026-12-12", "channel": "beta",
+      "title": "Petits hologrammes de Noël", "summary": "Le calendrier reconnaît les lignes miniatures et les textes décalés sur un même point.",
+      "sections": [{ "title": "Exploration", "items": ["Les repères grandissent avec la distance. Les libellés en petites capitales et les codes explicites sur une seule ligne sont reconnus."] }]
+    },
+    {
       "version": "1.46.1-major-beta.74", "github": false, "date": "2026-12-12", "channel": "beta",
       "title": "Pose automatique de TNT", "summary": "Volez en marche arrière pour prolonger une ligne avec le poseur primordial.",
       "sections": [{ "title": "Boutique", "items": ["Le module achète des shulkers de TNT et remplace le poseur épuisé via /shop."] }]

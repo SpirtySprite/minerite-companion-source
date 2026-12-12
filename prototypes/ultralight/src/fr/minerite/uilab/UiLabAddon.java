@@ -26,6 +26,7 @@ public final class UiLabAddon implements CompanionAddon {
     private Path root;
     private Menu menu;
     @Override public void initialize(CompanionApi api) {
+        if(Boolean.getBoolean("companion.uilab.noelSmoke")){NoelSmoke.initialize(api);return;}
         if(Boolean.getBoolean("companion.uilab.tntSmoke")){TntSmoke.initialize(api);return;}
         if(Boolean.getBoolean("companion.web.vectorSmoke")){VectorSmoke.initialize(api);return;}
         if(System.getProperty("companion.uilab.review")!=null){DesignReviewSmoke.initialize(api);return;}

@@ -77,14 +77,26 @@ public final class NoelCalendar {
         var lines=new ArrayList<NoelHolograms.Line>();
         // Loaded entities include holograms behind opaque blocks; no visibility raycast is used.
         for(var entity:mc.level.entitiesForRendering()){
-            String text;
-            if(entity instanceof Display.TextDisplay display)text=display.getText().getString();
-            else if(entity.getCustomName()!=null)text=entity.getCustomName().getString();
-            else continue;
-            if(!text.isBlank())lines.add(new NoelHolograms.Line(text,entity.getX(),entity.getY(),entity.getZ()));
+            if(entity instanceof Display.TextDisplay display && !display.getText().getString().isBlank()){
+                var state=display.renderState();
+                if(state==null)continue; // Wait for the first synchronized transform.
+                var offset=state.transformation().get(1f).translation();
+                var camera=mc.gameRenderer.mainCamera();
+                var billboard=state.billboardConstraints();
+                boolean facesCamera=billboard==Display.BillboardConstraints.CENTER;
+                float yaw=facesCamera||billboard==Display.BillboardConstraints.VERTICAL?camera.yRot()-180:display.getYRot();
+                float pitch=facesCamera||billboard==Display.BillboardConstraints.HORIZONTAL?-camera.xRot():display.getXRot();
+                var translated=new org.joml.Vector3f(offset)
+                    .rotateX((float)Math.toRadians(pitch)).rotateY((float)Math.toRadians(-yaw));
+                lines.add(new NoelHolograms.Line(display.getText().getString(),entity.getX()+translated.x,
+                    entity.getY()+translated.y,entity.getZ()+translated.z));
+            }else if(entity.hasCustomName()){
+                lines.add(new NoelHolograms.Line(entity.getCustomName().getString(),entity.getX(),entity.getY(),entity.getZ()));
+            }
         }
-        var detected=NoelHolograms.detect(lines);
-        sightings.update(NoelHolograms.headers(lines),detected);
+        var scan=NoelHolograms.scan(lines);
+        var detected=scan.codes();
+        sightings.update(scan.headers(),detected);
         if(!detected.isEmpty()){
             var stored=settings().calendars.computeIfAbsent(calendarKey(),key->new LinkedHashMap<>());
             if(discoveries.record(stored,detected))ModuleSettings.save();
@@ -102,6 +114,8 @@ public final class NoelCalendar {
             pose.pushPose();
             try{
                 pose.translate(position.x-camera.pos.x,position.y-camera.pos.y,position.z-camera.pos.z);
+                float scale=Math.clamp(distance/18f,1f,5f);
+                pose.scale(scale,scale,scale);
                 collector.submitNameTag(pose,Vec3.ZERO,0,
                     Component.literal("Jour "+found.day()+" : "+code+" · "+distance+" m"+(marker.remembered()?" · mémorisé":"")),true,0xF000F0,camera);
             }finally{pose.popPose();}
