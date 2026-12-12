@@ -2,6 +2,24 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.56",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Mes annonces",
+      "summary": "Vos annonces occupent toute la largeur du menu Mes objets.",
+      "sections": [
+        {
+          "title": "Hôtel des ventes",
+          "items": [
+            "La fenêtre s’ajuste au nombre d’annonces. Une horloge indique le temps restant sur chaque objet.",
+            "Cliquez sur l’icône pour consulter la quantité, le prix, l’expiration et le texte du serveur. Le nom de l’objet conserve son action serveur.",
+            "Les flèches parcourent la grille. Espace ouvre la fiche et Échap vous ramène à la même annonce."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.55",
       "github": false,
       "date": "2026-12-12",

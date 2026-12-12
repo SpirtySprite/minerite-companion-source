@@ -213,7 +213,15 @@ public final class MenuChecks {
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
         require(workshop.columns()==1 && workshop.rows()==3 && workshop.capacity()==3,"Workshop should compare three upgrades in aligned rows");
         require(MenuRules.fit(640,400,Kind.UPGRADES,false,6).height()>workshop.height(),"Workshop does not grow for more upgrades");
-        require(MenuRules.fit(854,480,Kind.MY_AUCTIONS).columns()==4,"Wide personal listings should fit four item tiles");
+        for(int sw:new int[]{320,427,480,640,720,854}){
+            var listings=MenuRules.fit(sw,300,Kind.MY_AUCTIONS);
+            int minimumColumns=sw>=854?6:sw>=720?5:sw>=480?4:sw>=427?3:2;
+            require(listings.columns()>=minimumColumns&&listings.cardWidth()>=99,"Personal auction density or title width at "+sw);
+            require(listings.columns()*(listings.cardWidth()+8)-8<=listings.bodyWidth()-6,"Personal auction cards cover scroll thumb");
+        }
+        var shortListings=MenuRules.fit(720,450,Kind.MY_AUCTIONS,false,6);
+        require(shortListings.rows()==2&&shortListings.height()<250&&Math.abs(shortListings.y()*2+shortListings.height()-450)<=1,
+                "A short personal auction page should fit its rows and stay centered");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
         require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
         require(MenuRules.fit(480,300,Kind.ORES,true).capacity()>=12,"Compact ore browser leaves room for another row");

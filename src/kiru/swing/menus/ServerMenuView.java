@@ -84,6 +84,7 @@ public final class ServerMenuView {
     private ShopPlace beforeSearch;
     private AuctionBrowser.Place listingsBeforeSearch;
     private AuctionInspection inspectedListing;
+    private boolean listingSpaceHeld;
     private boolean holdAuctionFocus;
     private final BalanceTable rankings=new BalanceTable();
     private int heldRankKey=-1;
@@ -144,6 +145,10 @@ public final class ServerMenuView {
     public boolean choosing(){return choosing;}
     public boolean key(int key,boolean control,boolean alt){
         if(!active() && key!=InputConstants.KEY_F8)return false;
+        if(key==InputConstants.KEY_SPACE&&kind!=null&&kind.auction()&&!navigating&&!choosing&&!search.isFocused()&&!control&&!alt){
+            if(listingSpaceHeld)return true;
+            listingSpaceHeld=true;
+        }
         if(kind!=null&&kind.transaction()&&!choosing&&checkout.key(key))return true;
         if(readingProduct){
             if(key==InputConstants.KEY_F6||key==InputConstants.KEY_F7||key==InputConstants.KEY_F8)showProduct(false);
@@ -196,7 +201,7 @@ public final class ServerMenuView {
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_F6){AuctionBrowser.close();original=true;search.setFocused(false);return true;}
         if(key==InputConstants.KEY_ESCAPE&&kind==MenuRules.Kind.SHOP&&shopSearch){setShopSearch(false);return true;}
         if(kind==MenuRules.Kind.SHOP&&!choosing&&!closing&&!control&&!alt&&shopKey(key))return true;
-        if(kind==MenuRules.Kind.AUCTIONS&&!choosing&&!closing&&!control&&!alt&&auctionKey(key))return true;
+        if(kind!=null&&kind.auction()&&!choosing&&!closing&&!control&&!alt&&auctionKey(key))return true;
         if(kind==MenuRules.Kind.UPGRADES&&!choosing&&!closing&&!control&&!alt&&workshopKey(key))return true;
         if(kind==MenuRules.Kind.BALTOP&&!choosing&&!closing&&!control&&!alt&&rankKey(key))return true;
         if(key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&search.isFocused()){search.setFocused(false);return true;}
@@ -266,9 +271,15 @@ public final class ServerMenuView {
         if(kind==null&&!choosing){g.fill(0,0,width,height,0x99000000);return;}
         var categories=oreCategories();
         boolean workshopMenu=kind==MenuRules.Kind.UPGRADES&&!choosing;
+        boolean personal=kind==MenuRules.Kind.MY_AUCTIONS&&!choosing;
         if(workshopMenu&&!navigating)refreshWorkshop();
-        int upgradeCount=workshopMenu?workshopRows.size():-1;
-        layout=MenuRules.fit(width,height,kind==null?MenuRules.Kind.SERVERS:kind,!choosing&&!categories.isEmpty(),upgradeCount);hits.clear();
+        int entryCount=workshopMenu?workshopRows.size():-1;
+        List<Slot> all=null;
+        if(personal&&!navigating&&inspectedListing==null){
+            all=nativeEntries("");
+            entryCount=auctionBrowser==null?(int)all.stream().filter(slot->!navigation(slot)).count():auctionBrowser.settledListingCount();
+        }
+        layout=MenuRules.fit(width,height,kind==null?MenuRules.Kind.SERVERS:kind,!choosing&&!categories.isEmpty(),entryCount);hits.clear();
         var l=layout;int rail=choosing?0:l.rail();
         if(pointerX!=mx||pointerY!=my){holdAuctionFocus=false;pointerX=mx;pointerY=my;}
         if(inspectedListing!=null){listingSheet(g,width,height,mx,my);return;}
@@ -281,7 +292,9 @@ public final class ServerMenuView {
             search.setHint(menuSearchHint());
             searchHintKind=kind;
         }
-        if(!choosing && market()){
+        if(personal){
+            personalHeader(g,l,mx,my);
+        }else if(!choosing && market()){
             marketHeader(g,l,mx,my);
         }
         else{
@@ -317,6 +330,7 @@ public final class ServerMenuView {
             small(g,"Only assign layouts to server menus. F8 closes this chooser.",x+16,y+h-22,w-32);return;
         }
         int searchWidth=shop?(rail>0?Math.min(150,w/3):w-157):Math.min(l.bodyWidth(),250);
+        if(personal)searchWidth=Math.min(300,l.bodyWidth()-104);
         if(kind==MenuRules.Kind.AUTOSELL)searchWidth=l.bodyWidth();
         if(kind==MenuRules.Kind.BALTOP){
             searchWidth=l.bodyWidth()-79;
@@ -326,7 +340,7 @@ public final class ServerMenuView {
                 search.setFocused(!filtering);
             },mx,my);
         }
-        var all=nativeEntries("");
+        if(all==null)all=nativeEntries("");
         if(shop){
             shopTabs(g,l,mx,my,all);
         }
@@ -393,6 +407,11 @@ public final class ServerMenuView {
         var groups=auctionBrowser!=null?auctionBrowser.groups(query):workshopMenu
             ?workshopGroups
             :MenuRules.groups(entries,kind,s->s.index);
+        if(personal&&(auctionBrowser==null||!query.isEmpty())){
+            int countX=x+16+searchWidth+8;
+            String count=groups.size()+(groups.size()==1?" annonce":" annonces");
+            libraryLabel(g,count,countX,y+70,w-16-(countX-x),.94f,UiTheme.MUTED);
+        }
         if(kind==MenuRules.Kind.PRESTIGE&&page==prestigePage&&prestigeSlot!=null){
             int retained=entries.indexOf(prestigeSlot);
             if(retained>=0)page=retained;
@@ -408,8 +427,8 @@ public final class ServerMenuView {
             if(prestigeSlot!=null)prestige(g,prestigeSlot,l,mx,my);
         }else renderGrid(g,groups,restoreScroll,viewport,mx,my);
         if(groups.isEmpty()){
-            if((kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE||kind==MenuRules.Kind.BALTOP||workshopMenu)&&!query.isEmpty()){
-                libraryLabel(g,kind==MenuRules.Kind.BALTOP?"Aucun joueur sur cette page":workshopMenu?"Aucune amélioration trouvée":kind==MenuRules.Kind.PRESTIGE?"Aucun palier trouvé":"Aucun minerai trouvé",l.bodyX()+6,l.bodyY()+2,l.bodyWidth()-12,1f,UiTheme.MUTED);
+            if((personal||kind==MenuRules.Kind.ORES||kind==MenuRules.Kind.PRESTIGE||kind==MenuRules.Kind.BALTOP||workshopMenu)&&!query.isEmpty()){
+                libraryLabel(g,personal?"Aucune annonce trouvée":kind==MenuRules.Kind.BALTOP?"Aucun joueur sur cette page":workshopMenu?"Aucune amélioration trouvée":kind==MenuRules.Kind.PRESTIGE?"Aucun palier trouvé":"Aucun minerai trouvé",l.bodyX()+6,l.bodyY()+2,l.bodyWidth()-12,1f,UiTheme.MUTED);
                 button(g,l.bodyX()+6,l.bodyY()+15,Math.min(l.bodyWidth()-12,128),20,"Effacer la recherche",()->{
                     search.setValue("");search.setFocused(kind!=MenuRules.Kind.BALTOP);
                 },mx,my);
@@ -471,17 +490,17 @@ public final class ServerMenuView {
                 hint=search.isFocused()?"  ·  ↓ Parcourir les résultats":"  ·  Flèches pour choisir · Entrée pour valider";
             }
             int space=shop&&pages==1?w-32:w-150;
-            small(g,groups.size()+unit+hint,x+16,y+h-20,space);
+            small(g,personal?"Flèches · Choisir     Espace · Lire l’annonce":groups.size()+unit+hint,x+16,y+h-20,space);
         }
         else if(!footerActions.isEmpty()){
             int left=x+16+(utilityWidth>0?utilityWidth+6:0);
             int right=x+w-((market()&&pages==1)||(kind.auction()&&rail>=100)?16:124);
             int available=right-left;
-            var personal=kind==MenuRules.Kind.AUCTIONS?footerActions.stream()
+            var personalRoute=kind==MenuRules.Kind.AUCTIONS?footerActions.stream()
                 .filter(slot->MenuRules.title(slot.getItem().getHoverName().getString())==MenuRules.Kind.MY_AUCTIONS)
                 .findFirst().orElse(null):null;
-            if(personal!=null&&footerActions.size()>1&&available>=148){
-                var route=slotRoute(personal);
+            if(personalRoute!=null&&footerActions.size()>1&&available>=148){
+                var route=slotRoute(personalRoute);
                 int directWidth=Math.min(105,available/2);
                 button(g,left,y+h-28,directWidth,21,route.label(),()->follow(route),mx,my,true);
                 button(g,left+directWidth+6,y+h-28,Math.min(110,available-directWidth-6),21,"Actions du serveur",this::openNavigation,mx,my);
@@ -706,6 +725,7 @@ public final class ServerMenuView {
         if(kind==MenuRules.Kind.UPGRADES)hint=Component.literal("Rechercher une amélioration…");
         if(kind==MenuRules.Kind.PRESTIGE)hint=Component.literal("Rechercher un palier ou une condition…");
         if(kind==MenuRules.Kind.BALTOP)hint=Component.literal("Rechercher sur cette page…");
+        if(kind==MenuRules.Kind.MY_AUCTIONS)hint=Component.literal("Rechercher dans mes annonces…");
         return market()?RpgSurfaces.clientComponent(hint.withColor(UiOptions.current.muted()&0xffffff)):hint;
     }
     public void closeNavigation(){
@@ -807,6 +827,27 @@ public final class ServerMenuView {
         UiTheme.roundedRaw(g,x,y,w,h,UiTheme.alpha(ui.line(),(float)ui.opacity),radius);
         UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,UiTheme.alpha(ui.tint(ClientSkin.CANVAS),(float)ui.opacity),radius-1);
     }
+    private void personalHeader(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
+        int x=l.x(),y=l.y(),w=l.width();
+        marketFrame(g,x,y,w,l.height());
+        libraryTile(g,x+16,y+11,26,26,true,false);
+        kiru.swing.ui.ModuleIdentity.draw(g,"objectives",x+21,y+16,16);
+        boolean wide=w>=420;
+        int actions=x+w-(wide?201:111);
+        libraryLabel(g,kind.title,x+49,y+16,actions-x-54,1.48f,UiTheme.TEXT);
+        if(wide)button(g,actions,y+13,84,21,"Vue originale",()->{AuctionBrowser.close();original=true;search.setFocused(false);},mx,my);
+        button(g,x+w-111,y+13,65,21,"Navigation",this::openNavigation,mx,my);
+        button(g,x+w-36,y+13,22,21,"×",close,mx,my);
+        if(auctionBrowser==null){
+            small(g,"Cliquez sur l’icône d’un objet pour lire son annonce.",x+16,y+44,w-32);
+        }else{
+            var message=RpgSurfaces.clientComponent(Component.literal(auctionBrowser.status()));
+            var lines=mc.font.split(message,w-32);
+            for(int i=0;i<Math.min(lines.size(),2);i++)
+                g.text(mc.font,lines.get(i),x+16,y+40+i*(mc.font.lineHeight+1),UiTheme.MUTED,false);
+        }
+    }
+
     private void marketHeader(GuiGraphicsExtractor g,MenuRules.Layout l,int mx,int my){
         int x=l.x(),y=l.y(),w=l.width(),h=l.height(),rail=l.rail(),cx=x+rail;
         var ui=UiOptions.current;
@@ -1132,17 +1173,30 @@ public final class ServerMenuView {
     private void personalListing(GuiGraphicsExtractor g,Slot slot,int x,int y,int w,int h,int mx,int my){
         ItemStack stack=slot.getItem();boolean over=inside(mx,my,x,y,w,h);
         var terms=auctionTerms(stack);
-        libraryTile(g,x,y,w,h,false,over);
+        libraryTile(g,x,y,w,h,selected==slot.index,over);
         String price=terms.price().isEmpty()?"Prix —":terms.price();
         int mid=y+h/2;
         boolean showTime=h>=34&&!terms.remaining().isEmpty();
         item(g,stack,x+6,mid-10,1f);
         libraryLabel(g,"×"+stack.getCount(),x+4,mid+7,27,.76f,UiTheme.MUTED);
         int textX=x+32,textWidth=w-38;
+        // The icon also opens the read-only sheet. Keep the text column free for long item names.
+        boolean inspect=inside(mx,my,x,y,30,h);
+        if(inspect){
+            libraryTile(g,x+3,mid-13,24,22,true,true);
+            kiru.swing.ui.ModuleIdentity.draw(g,"zoom",x+8,mid-10,15);
+        }
         styled(g,stack.getHoverName(),textX,mid-(showTime?16:10),textWidth,.94f);
         libraryLabel(g,price,textX,mid+(showTime?-3:3),textWidth,.93f,UiTheme.TEXT);
-        if(showTime)small(g,"Expire · "+terms.remaining(),textX,mid+7,textWidth);
-        hits.add(new Hit(x,y,w,h,()->activate(slot),slot));hover(g,slot,over,mx,my);
+        if(showTime){
+            kiru.swing.ui.ModuleIdentity.draw(g,"session",textX,mid+7,9);
+            small(g,terms.remaining(),textX+12,mid+7,textWidth-12);
+        }
+        var expected=stack.copy();
+        hits.add(new Hit(x+30,y,w-30,h,()->{if(AuctionListingIdentity.matches(expected,slot.getItem()))activate(slot);},slot));
+        hover(g,slot,over&&!inspect,mx,my);
+        hits.add(new Hit(x,y,30,h,()->inspectListing(slot),slot));
+        if(inspect)g.setTooltipForNextFrame(Component.literal("Lire l’annonce · Espace"),mx,my);
     }
     private static int auctionPriceWidth(int w){return Math.max(70,w/4);}
     private static int auctionQuantityX(int w){return w-auctionPriceWidth(w)-44;}
@@ -1186,9 +1240,12 @@ public final class ServerMenuView {
             if(index<entries.size())inspectListing(entries.get(index));
             return true;
         }
+        int stride=kind==MenuRules.Kind.MY_AUCTIONS&&layout!=null?layout.columns():1;
         int next=switch(key){
-            case InputConstants.KEY_UP -> index-1;
-            case InputConstants.KEY_DOWN -> search.isFocused()?0:index+1;
+            case InputConstants.KEY_LEFT -> kind==MenuRules.Kind.MY_AUCTIONS?index-1:Integer.MIN_VALUE;
+            case InputConstants.KEY_RIGHT -> kind==MenuRules.Kind.MY_AUCTIONS?index+1:Integer.MIN_VALUE;
+            case InputConstants.KEY_UP -> index-stride;
+            case InputConstants.KEY_DOWN -> search.isFocused()?0:index+stride;
             case InputConstants.KEY_HOME -> 0;
             case InputConstants.KEY_END -> entries.size()-1;
             default -> Integer.MIN_VALUE;
@@ -1216,13 +1273,15 @@ public final class ServerMenuView {
         marketFrame(g,x,y,w,h);
         var stack=inspectedListing.stack;var terms=inspectedListing.terms;var ui=UiOptions.current;
         int left=x+14,inner=w-28;
-        kiru.swing.ui.ModuleIdentity.draw(g,"session",left,y+15,14);
-        libraryLabel(g,"Hôtel des ventes",left+20,y+18,inner-119,1.04f,ui.text());
-        button(g,x+w-100,y+11,86,23,"‹ Annonces",this::leaveListing,mx,my);
+        boolean personal=kind==MenuRules.Kind.MY_AUCTIONS;
+        kiru.swing.ui.ModuleIdentity.draw(g,personal?"objectives":"session",left,y+15,14);
+        libraryLabel(g,personal?"Mon annonce":"Hôtel des ventes",left+20,y+18,inner-119,1.04f,ui.text());
+        button(g,x+w-100,y+11,86,23,personal?"‹ Mes objets":"‹ Annonces",this::leaveListing,mx,my);
         libraryTile(g,left,y+43,inner,45,false,false);
         item(g,stack,left+9,y+51,1.65f);
         styled(g,stack.getHoverName(),left+42,y+52,inner-52,1.25f);
-        libraryLabel(g,terms.seller().isEmpty()?"Vendeur inconnu":"Vendeur · "+terms.seller(),left+42,y+69,inner-52,.92f,ui.muted());
+        String seller=terms.seller().isEmpty()?(personal?"Votre annonce":"Vendeur inconnu"):"Vendeur · "+terms.seller();
+        libraryLabel(g,seller,left+42,y+69,inner-52,.92f,ui.muted());
         int priceWidth=inner*42/100,quantityWidth=inner*20/100;
         listingFact(g,"Prix annoncé",terms.price(),left,y+99,priceWidth);
         listingFact(g,"Quantité",Integer.toString(stack.getCount()),left+priceWidth,y+99,quantityWidth);
@@ -1297,6 +1356,7 @@ public final class ServerMenuView {
         return true;
     }
     public void releaseKey(int key){
+        if(key==InputConstants.KEY_SPACE)listingSpaceHeld=false;
         if(key==heldRankKey)heldRankKey=-1;
         checkout.release(key);
         if(key==heldUpgradeKey)heldUpgradeKey=-1;

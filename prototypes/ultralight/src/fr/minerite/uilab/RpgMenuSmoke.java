@@ -674,7 +674,7 @@ public final class RpgMenuSmoke {
                         if(age==733+types.size()*6){
                             var auction=(ServerPreview)mc.gui.screen();
                             var layout=MenuRules.fit(auction.width,auction.height,MenuRules.Kind.MY_AUCTIONS);
-                            if(layout.columns()<4)throw new AssertionError("Personal auction grid too narrow "+layout);
+                            if(layout.columns()<5)throw new AssertionError("Personal auction grid too narrow "+layout);
                             auction.scrollCatalogueToEnd();
                         }
                         if(age==740+types.size()*6)((ServerPreview)mc.gui.screen()).view.search.setValue("diamant");
@@ -696,7 +696,28 @@ public final class RpgMenuSmoke {
                             var scroll=auction.catalogueScroll().motion;
                             if(scroll.max()<=0||Math.abs(scroll.position()-scroll.max())>1)throw new AssertionError("Personal auctions lost the last row on resize");
                             capture(api,"my-auctions-grid-compact");
-                            System.out.println("PERSONAL_AUCTION_GRID_PASSED density, last row after search and resize, live slot action");
+                            var l=MenuRules.fit(auction.width,auction.height,MenuRules.Kind.MY_AUCTIONS);
+                            if(l.columns()!=4)throw new AssertionError("Expected four columns at GUI scale 3: "+l);
+                            auction.clicked=-1;
+                            auction.listingKey(InputConstants.KEY_END);
+                            auction.listingKey(InputConstants.KEY_UP);auction.checkSelectedSlot(40);
+                            auction.listingKey(InputConstants.KEY_LEFT);auction.checkSelectedSlot(39);
+                            auction.listingKey(InputConstants.KEY_RIGHT);auction.listingKey(InputConstants.KEY_DOWN);
+                            auction.checkSelectedSlot(44);
+                            auction.clickAt(l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+12,l.bodyY()+l.rows()*(l.cardHeight()+7)-8-l.cardHeight()/2);
+                        }
+                        if(age==761+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            if(auction.clicked!=-1||((ItemStack)auction.sheetValue("stack")).getCount()!=44)throw new AssertionError("Personal listing inspection activated or lost its slot");
+                            capture(api,"my-auction-sheet");
+                            auction.clickAt((auction.width+Math.min(428,auction.width-16))/2-55,(auction.height-Math.min((boolean)auction.sheetValue("expanded")?264:177,auction.height-16))/2+22);
+                        }
+                        if(age==766+types.size()*6){
+                            var auction=(ServerPreview)mc.gui.screen();
+                            auction.checkSelectedSlot(44);
+                            var scroll=auction.catalogueScroll().motion;
+                            if(scroll.position()!=scroll.max())throw new AssertionError("Closing personal listing lost its row");
+                            System.out.println("PERSONAL_AUCTION_GRID_PASSED wide and compact density, keyboard grid, icon inspection, original slot action and last row after search, inspection and resize");
                             mc.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(new kiru.swing.modules.HubScreen()));
                         }
                         if(age==773+types.size()*6){

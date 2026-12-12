@@ -61,6 +61,7 @@ public final class AuctionBrowser {
     public void view(String query,int localPage,boolean focused){this.query=query;this.localPage=localPage;this.focused=focused;}
     public Slot slot(int id){var listing=listings.get(id);return listing==null?null:listing.snapshot;}
     public boolean owns(Slot slot){return slot.index>=1000;}
+    int settledListingCount(){return pages.loaded()>0&&pages.loaded()>=pages.total()?allSlots.size():-1;}
     public String status(){
         if(!notice.isEmpty())return notice;
         if(pages.loaded()==0)return "Chargement des annonces…";

@@ -131,7 +131,7 @@ public final class MenuRules {
     public static Layout fit(int sw,int sh,Kind kind,boolean categories){
         return fit(sw,sh,kind,categories,-1);
     }
-    public static Layout fit(int sw,int sh,Kind kind,boolean categories,int upgradeCount){
+    public static Layout fit(int sw,int sh,Kind kind,boolean categories,int entryCount){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
         boolean market=kind.library();
         if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
@@ -160,7 +160,7 @@ public final class MenuRules {
             case AUCTIONS -> 194;
             default -> 212;
         }:0;
-        int rail=worldRail?Math.clamp((w-480)/2,101,124):market&&kind!=Kind.ORES&&w>=470&&h>=270?w/4:0;
+        int rail=worldRail?Math.clamp((w-480)/2,101,124):market&&kind!=Kind.ORES&&kind!=Kind.MY_AUCTIONS&&w>=470&&h>=270?w/4:0;
         if(kind==Kind.AUCTIONS&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
         int body=w-32-rail-(detail>0?detail+14:0);
         if(kind==Kind.AUCTIONS&&detail>0&&body<270){
@@ -169,7 +169,7 @@ public final class MenuRules {
         int columns=switch(kind){
             case UPGRADES -> 1;
             case BALTOP, PRESTIGE, AUCTIONS -> 1;
-            case MY_AUCTIONS -> Math.max(1,(body+2)/116);
+            case MY_AUCTIONS -> Math.max(1,(body+2)/108);
             case SHOP -> Math.max(1,body/132);
             case SERVERS -> Math.max(1,body/198);
             case ORES -> Math.max(1,(body+2)/103);
@@ -177,8 +177,8 @@ public final class MenuRules {
             case SELL -> Math.max(1,body/174);
             default -> Math.max(1,body/145);
         };
-        if(kind==Kind.UPGRADES && upgradeCount>=0){
-            int bands=Math.max(1,(upgradeCount+columns-1)/columns);
+        if(kind==Kind.UPGRADES && entryCount>=0){
+            int bands=Math.max(1,(entryCount+columns-1)/columns);
             h=Math.min(h,134+bands*56);
         }
         int target=switch(kind){
@@ -195,6 +195,8 @@ public final class MenuRules {
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT)target-=6;
         int top=kind==Kind.BALTOP&&rail==0?88:kind==Kind.AUCTIONS||kind==Kind.BALTOP?111:kind==Kind.AUTOSELL&&rail==0?117:91;
         int footer=kind==Kind.BALTOP?36:kind==Kind.ORES?39:43;
+        if(kind==Kind.MY_AUCTIONS&&entryCount>=0)
+            h=Math.min(h,top+footer+Math.max(1,Math.ceilDiv(entryCount,columns))*target);
         int available=h-top-footer-categoryHeight;
         int rowBudget=available+(kind==Kind.ORES||kind==Kind.BALTOP?7:0);
         int minimum=kind==Kind.BALTOP?28:kind.auction()?34:kind==Kind.AUTOSELL?38:kind==Kind.ORES?36:kind==Kind.UPGRADES?46:categories?48:60;
