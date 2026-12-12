@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.61",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Recherche dans le stockage",
+      "summary": "Retrouvez une pile dans le coffre de l’Ender ou une boîte de Shulker ouverte.",
+      "sections": [
+        {
+          "title": "Stockage",
+          "items": [
+            "Ctrl+F recherche par nom, identifiant ou description. Les cases correspondantes sont repérées dans le coffre et le total des objets apparaît au-dessus de l’aperçu.",
+            "Les flèches du panneau parcourent les piles. Dans la recherche, utilisez aussi ↑ et ↓. Échap efface le filtre et retrouve la case précédente."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.60",
       "github": false,
       "date": "2026-12-12",

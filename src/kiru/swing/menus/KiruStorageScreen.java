@@ -13,7 +13,8 @@ public final class KiruStorageScreen extends RpgStorageScreen<ChestMenu> {
     private final SaleWorkspace sale;
     private StatsScreen.FlatButton pin;
     public KiruStorageScreen(ChestMenu menu,Inventory inventory,Component title,MenuRules.Kind kind){
-        super(menu,inventory,title,menu.getRowCount(),kind==MenuRules.Kind.ENDER_CHEST?RpgSurfaces.ENDER:RpgSurfaces.GOLD,kind.title);
+        super(menu,inventory,title,menu.getRowCount(),kind==MenuRules.Kind.ENDER_CHEST?RpgSurfaces.ENDER:RpgSurfaces.GOLD,
+            kind==MenuRules.Kind.ENDER_CHEST?title.getString():kind.title,kind!=MenuRules.Kind.SELL);
         sale=kind==MenuRules.Kind.SELL?new SaleWorkspace(menu):null;
     }
     @Override protected void init(){

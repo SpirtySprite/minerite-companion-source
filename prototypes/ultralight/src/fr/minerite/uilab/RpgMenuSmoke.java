@@ -104,6 +104,7 @@ public final class RpgMenuSmoke {
                     if(menu.slots.size()!=90||menu.slots.get(54).y!=139)throw new AssertionError("Native chest layout changed");
                 }
                 if(age==65)capture(api,"enderchest");
+                if(age==66&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewStorageFinder(api,mc)){age--;return;}
                 if(age==68&&Boolean.getBoolean("companion.uilab.disposable")&&!reviewSale(api,mc)){age--;return;}
                 if(age==70){mc.options.guiScale().set(2);mc.resizeGui();mc.gui.setScreen(new ServerPreview(MenuRules.Kind.SHOP));}
                 if(age==80){
@@ -928,6 +929,102 @@ public final class RpgMenuSmoke {
         var field=kiru.swing.hud.SettingsScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
     }
     private static int saleStep,saleOpenWait,saleWidth,saleHeight,saleScale,saleInitialCount;
+    private static int storageStep,storageWait,storageWidth,storageHeight,storageScale;
+    private static net.minecraft.world.SimpleContainer storageInventory;
+    private static java.util.concurrent.CompletableFuture<Boolean> storageTransfer;
+    private static Object storageField(RpgStorageScreen<?> screen,String name)throws Exception{
+        var field=RpgStorageScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);
+    }
+    private static void storageType(Screen screen,String text){
+        screen.keyPressed(new KeyEvent(InputConstants.KEY_F,0,InputConstants.MOD_CONTROL));
+        for(int cp:text.codePoints().toArray())if(!screen.charTyped(new net.minecraft.client.input.CharacterEvent(cp)))
+            throw new AssertionError("Storage did not accept typing");
+    }
+    private static void checkStorage(RpgStorageScreen<?> screen,int slot,long total)throws Exception{
+        var finder=storageField(screen,"finder");
+        if((int)saleField(finder,"selected")!=slot||(long)saleField(finder,"quantity")!=total)
+            throw new AssertionError("Incorrect storage selection/count: "+saleField(finder,"selected")+" / "+saleField(finder,"quantity"));
+    }
+    private static boolean reviewStorageFinder(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+        int step=storageStep++;
+        if(step==0){
+            var chest=(KiruStorageScreen)mc.gui.screen();
+            storageWidth=mc.getWindow().getWidth();storageHeight=mc.getWindow().getHeight();storageScale=mc.options.guiScale().get();
+            chest.getMenu().getSlot(42).set(chest.getMenu().getSlot(0).getItem().copy());
+            chest.getMenu().getSlot(2).set(new ItemStack(Items.RAW_IRON,32));
+            chest.getMenu().getSlot(3).set(new ItemStack(Items.GOLD_INGOT,18));
+            chest.getMenu().getSlot(12).set(new ItemStack(Items.AMETHYST_SHARD,64));
+            chest.getMenu().getSlot(13).set(new ItemStack(Items.QUARTZ,48));
+            chest.getMenu().getSlot(29).set(new ItemStack(Items.LAPIS_LAZULI,27));
+            storageType(chest,"fortune ultime");
+        }
+        if(step==4){
+            var chest=(KiruStorageScreen)mc.gui.screen();
+            checkStorage(chest,0,2);chest.keyPressed(new KeyEvent(InputConstants.KEY_DOWN,0,0));checkStorage(chest,42,2);
+        }
+        if(step==8){
+            capture(api,"enderchest-finder");mc.gui.setScreen(null);
+            storageInventory=new net.minecraft.world.SimpleContainer(27);
+            var amethyst=item(Items.AMETHYST_SHARD,"Cristal d’améthyste",0xcdbbff,"Origine : Galerie boréale");
+            storageInventory.setItem(2,amethyst.copyWithCount(16));storageInventory.setItem(25,amethyst.copyWithCount(32));
+            storageInventory.setItem(9,item(Items.EMERALD,"Émeraude",0xa8e9be,"Origine : Rivière").copyWithCount(8));
+            storageInventory.setItem(19,pickaxe.copy());
+            var server=mc.getSingleplayerServer();
+            server.execute(()->server.getPlayerList().getPlayers().getFirst().openMenu(
+                new net.minecraft.world.SimpleMenuProvider((id,inventory,p)->new ShulkerBoxMenu(id,inventory,storageInventory),Component.literal("Réserve de cristaux"))));
+        }
+        if(step<13)return false;
+        if(!(mc.gui.screen() instanceof RpgStorageScreen<?> screen)||!(screen.getMenu() instanceof ShulkerBoxMenu)||screen.getMenu().getSlot(25).getItem().isEmpty()){
+            if(step!=13||++storageWait>80)throw new AssertionError("Shulker finder did not open through the factory");
+            storageStep--;return false;
+        }
+        var field=(net.minecraft.client.gui.components.EditBox)storageField(screen,"search");
+        var menu=screen.getMenu();
+        switch(step){
+            case 13 -> storageType(screen,"boreale cristal");
+            case 17 -> {
+                checkStorage(screen,2,48);
+                field.setCursorPosition(7);field.setHighlightPos(1);
+                var enter=new KeyEvent(InputConstants.KEY_RETURN,0,0);
+                screen.keyPressed(enter);screen.keyPressed(enter);screen.keyReleased(enter);checkStorage(screen,25,48);
+                mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+            }
+            case 22 -> {
+                if(!field.isFocused()||!field.getValue().equals("boreale cristal")||field.getCursorPosition()!=7||!field.getHighlighted().equals("oreale"))
+                    throw new AssertionError("Storage lost search focus, caret or selection on resize");
+                field.moveCursorToEnd(false);
+                checkStorage(screen,25,48);
+                mc.getSingleplayerServer().execute(()->storageInventory.setItem(25,storageInventory.getItem(25).copyWithCount(28)));
+            }
+            case 28 -> {
+                checkStorage(screen,25,44);capture(api,"shulker-finder-compact");
+                field.setValue("amethyste galerie");
+            }
+            case 30 -> {checkStorage(screen,25,44);field.setValue("introuvable");}
+            case 32 -> {
+                checkStorage(screen,-1,0);screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE,0,0));
+            }
+            case 36 -> {
+                checkStorage(screen,2,53);
+                int sx=(int)storageField(screen,"x")+5,sy=(int)storageField(screen,"y")+((int)storageField(screen,"h")-168)/2;
+                var from=menu.getSlot(25);var to=menu.getSlot(4);
+                saleClick(screen,sx+from.x+8,sy+from.y+8,0,0);
+                if(menu.getCarried().getCount()!=28)throw new AssertionError("Storage click missed the original slot");
+                saleClick(screen,(int)storageField(screen,"x")+205,(int)storageField(screen,"y")+86,0,0);
+                if(menu.getCarried().getCount()!=28)throw new AssertionError("Clicking the item preview dropped the carried stack");
+                saleClick(screen,sx+to.x+8,sy+to.y+8,1,0);
+                saleClick(screen,sx+from.x+8,sy+from.y+8,0,0);
+            }
+            case 41 -> storageTransfer=mc.getSingleplayerServer().submit(()->storageInventory.getItem(25).getCount()==27&&storageInventory.getItem(4).getCount()==1);
+            case 45 -> {
+                if(!storageTransfer.join()||!menu.getCarried().isEmpty())throw new AssertionError("Storage transfer was not confirmed");
+                screen.onClose();mc.getWindow().setWindowed(storageWidth,storageHeight);mc.options.guiScale().set(storageScale);mc.resizeGui();
+                System.out.println("STORAGE_FINDER_PASSED ender chest and real shulker factory, item name and lore search, held Enter, resize focus, live counts, empty search return and server-confirmed native transfer");
+                return true;
+            }
+        }
+        return false;
+    }
     private static net.minecraft.world.SimpleContainer saleInventory;
     private static java.util.concurrent.CompletableFuture<Boolean> saleTransfer;
     private static Object saleField(Object target,String field)throws Exception{
