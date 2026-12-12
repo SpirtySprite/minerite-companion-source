@@ -581,3 +581,27 @@ body .vector-section-picker .vector-picker-grid small{margin-left:auto;color:var
 #root .studio-model-grid .model-tile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 #root .studio-library-heading h1{font-family:Georgia,serif;}
 #root .studio-search [data-studio-clear]{width:auto;padding:0 10px;font-size:12px;}
+#root .mining-console{display:flex;flex-direction:column;gap:12px;padding:2px 6px 12px 0;}
+#root .mining-launch{padding:16px 18px;background:var(--raised);border:1px solid var(--line);border-radius:12px;}
+#root .mining-heading{display:flex;align-items:center;gap:10px;}
+#root .mining-heading svg{width:24px;height:24px;flex:none;}
+#root .mining-heading h2{margin:0;font-size:19px;font-weight:600;}
+#root .mining-status{display:flex;align-items:baseline;gap:7px;margin:9px 0 0;color:var(--text);font-size:13px;font-weight:600;}
+#root .mining-status:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);}
+#root .mining-status[data-state=blocked]:before{background:#e5a464;}
+#root .mining-instruction{margin:5px 0 11px;color:var(--muted);font-size:12px;line-height:1.45;}
+#root .mining-controls{display:flex;flex-wrap:wrap;gap:8px;}
+#root .mining-controls button,#root .mining-manual{padding:7px 14px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);}
+#root .mining-controls button:enabled{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;}
+#root .mining-controls button:disabled{color:var(--muted);opacity:.7;}
+#root .mining-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;}
+#root .mining-fact{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 155px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;}
+#root .mining-fact svg{width:19px;height:19px;flex:none;}
+#root .mining-fact div{min-width:0;}
+#root .mining-fact dt{font-size:11px;color:var(--muted);}
+#root .mining-fact dd{margin:3px 0 0;font-size:13px;overflow-wrap:anywhere;color:var(--text);}
+#root .mining-console .vector-setting-row{padding:8px 4px;min-height:0;}
+#root .mining-console .settings-list{margin:0;width:100%;max-width:none;}
+#root .mining-status+.mining-controls{margin-top:12px;}
+#root .mining-manual{align-self:flex-start;}
+#root .mining-manual span{color:var(--accent);margin-left:7px;}

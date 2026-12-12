@@ -2,6 +2,23 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.57",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Session de minage",
+      "summary": "Préparez votre session depuis la vue Essentiel du minage automatique.",
+      "sections": [
+        {
+          "title": "Minage automatique",
+          "items": [
+            "La pioche choisie, sa zone de minage et votre portée sont visibles avant le démarrage.",
+            "La vue indique ce qui empêche le départ et donne accès aux commandes manuelles. Les actions Démarrer et Arrêter suivent l’état de la session."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.56",
       "github": false,
       "date": "2026-12-12",

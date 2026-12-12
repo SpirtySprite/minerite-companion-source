@@ -28,6 +28,7 @@ public abstract class SettingsScreen extends Screen {
     private boolean essentialsMode=true;
     private record ChoiceSpec(List<String> labels,java.util.function.IntSupplier selected,java.util.function.IntConsumer change) {}
     private final java.util.Map<Row,ChoiceSpec> choices=new java.util.IdentityHashMap<>();
+    private final java.util.Map<Row,String> rowRoles=new java.util.IdentityHashMap<>();
     public final void attachWorkbench(kiru.swing.modules.ModuleWorkbench scope,String view){workbench=scope;moduleView=view;}
     protected final boolean inWorkbench(){return workbench!=null;}
     protected final String scopedModule(){return inWorkbench()?workbench.id():"";}
@@ -96,6 +97,7 @@ public abstract class SettingsScreen extends Screen {
         origin=client==null?null:client.gui.screen(); }
     protected abstract void describe();
     protected com.google.gson.JsonObject webPreview(){return null;}
+    protected void addWebState(com.google.gson.JsonObject model){}
     protected String customizationModule(){return null;}
     protected void initialGroup(int index) { group = index; }
     protected int currentGroup() { return group; }
@@ -114,6 +116,7 @@ public abstract class SettingsScreen extends Screen {
     protected void advancedGroup(String title,String help) { group(title,help,true); }
     private void group(String title,String help,boolean advanced) { groups.add(new Group(title,help,advanced,new ArrayList<>())); }
     private void row(Row row) { groups.getLast().rows().add(row); }
+    protected final void identifyRow(String role){rowRoles.put(groups.getLast().rows().getLast(),role);}
     protected void toggle(String name,String help,BooleanSupplier state,Runnable action) { row(new Row(name,help,state,action,null,null,null,null,0,0,"",false)); }
     protected void info(String name,String help,Supplier<String> value) { row(new Row(name,help,null,null,value,null,null,null,0,0,"",false)); }
     protected void action(String name,String help,Supplier<String> value,Runnable action) { row(new Row(name,help,null,action,value,null,null,null,0,0,"",false)); }
@@ -128,7 +131,7 @@ public abstract class SettingsScreen extends Screen {
     protected void preciseSlider(String name,String help,DoubleSupplier value,double min,double max,String suffix,DoubleConsumer change) { row(new Row(name,help,null,null,null,null,value,change,min,max,suffix,true)); }
     @Override protected void init() {
         var previousMenu=menu;
-        menu=MenuGeometry.fit(width,height,hasNativePreview());if(inWorkbench())menu=menu.withToolbar(); groups.clear();choices.clear(); sliderDefaults.clear();describe();if(groups.size()==1&&!useSideNavigation())menu=menu.withoutTabs(); group=Math.min(group,groups.size()-1);
+        menu=MenuGeometry.fit(width,height,hasNativePreview());if(inWorkbench())menu=menu.withToolbar(); groups.clear();choices.clear();rowRoles.clear(); sliderDefaults.clear();describe();if(groups.size()==1&&!useSideNavigation())menu=menu.withoutTabs(); group=Math.min(group,groups.size()-1);
         if(previousMenu!=null&&pendingPosition==null&&lastScrollGroup==group&&
             (previousMenu.contentHeight()!=menu.contentHeight()||scrollStride!=menu.rowY(1)-menu.rowY(0)))
             pendingPosition=browsePosition();
@@ -245,6 +248,7 @@ public abstract class SettingsScreen extends Screen {
         var choice=choices.get(row);
         String type=choice!=null?"choice":row.state()!=null?"toggle":row.number()!=null?"slider":row.edit()!=null?"field":row.action()!=null?"action":"info";
         var item=kiru.swing.web.WebUi.object("id","row:"+category+":"+index,"label",row.label(),"help",row.help(),"type",type,"disabled",inWorkbench()&&!workbench.allowed());
+        if(rowRoles.containsKey(row))item.addProperty("role",rowRoles.get(row));
         if(choice!=null){item.add("choices",new com.google.gson.Gson().toJsonTree(choice.labels()));item.addProperty("selected",choice.selected().getAsInt());}
         if(row.state()!=null)item.addProperty("checked",row.state().getAsBoolean());
         if(row.text()!=null)item.addProperty("value",row.edit()!=null?row.text().get():kiru.swing.i18n.FrenchUI.text(row.text().get()));
@@ -261,6 +265,7 @@ public abstract class SettingsScreen extends Screen {
             var basic=new com.google.gson.JsonArray();
             for(var item:essentialRows())for(int i=0;i<groups.size();i++)for(int j=0;j<groups.get(i).rows().size();j++)if(groups.get(i).rows().get(j)==item)basic.add(webRow(item,i,j));
             model.add("essentials",basic);
+            addWebState(model);
         }
         if(inWorkbench())model.add("module",workbench.model(moduleView));model.add("navigation",navigation);model.add("sections",sections);var preview=webPreview();if(preview!=null)model.add("preview",preview);model.addProperty("section",groups.get(group).title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",kiru.swing.i18n.FrenchUI.text(inWorkbench()?"Retour":backLabel())))));return model;
     }

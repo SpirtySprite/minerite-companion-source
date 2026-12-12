@@ -75,13 +75,11 @@ public final class AutoMining {
     /** A deliberate Start from settings is equivalent to the module shortcut. */
     public static void start(){
         var mc=Minecraft.getInstance();if(active())return;
-        if(!RemoteModules.allowed("auto")){lastStatus="Désactivé par l’administrateur";return;}
-        if(mc.player==null||mc.level==null||!mc.player.isAlive()||mc.player.isSpectator()){lastStatus="Rejoignez une mine avant de démarrer";return;}
+        var issue=startIssue();
+        if(!issue.isEmpty()){lastStatus=issue;return;}
         var settings=ModuleSettings.data.autoMining;
-        if(!settings.forward&&!settings.mine){lastStatus="Activez le déplacement ou le minage dans les commandes manuelles";return;}
         if(settings.adaptive&&settings.mine){
             int slot=toolSlot(mc);
-            if(slot<0){lastStatus="Placez une pioche en bon état dans la barre rapide";return;}
             mc.player.getInventory().setSelectedSlot(slot);
         }
         if(!ModuleSettings.data.autoMiningEnabled){ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.save();}
@@ -94,6 +92,15 @@ public final class AutoMining {
             mc.player.yHeadRot=yaw;mc.player.yHeadRotO=yaw;
         }
         kiru.swing.modules.mining.MiningFeedback.reset();aim.reset();miningYaw=mc.player.getYRot();pilot.start(mc);
+    }
+    static String startIssue(){
+        var mc=Minecraft.getInstance();
+        if(!RemoteModules.allowed("auto"))return "Désactivé par l’administrateur";
+        if(mc.player==null||mc.level==null||!mc.player.isAlive()||mc.player.isSpectator())return "Rejoignez une mine avant de démarrer";
+        var settings=ModuleSettings.data.autoMining;
+        if(!settings.forward&&!settings.mine)return "Activez le déplacement ou le minage dans les commandes manuelles";
+        if(settings.adaptive&&settings.mine&&toolSlot(mc)<0)return "Placez une pioche en bon état dans la barre rapide";
+        return "";
     }
     public static void tick() {
         var mc = Minecraft.getInstance();

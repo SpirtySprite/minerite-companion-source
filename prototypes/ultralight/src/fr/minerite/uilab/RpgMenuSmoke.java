@@ -55,7 +55,7 @@ public final class RpgMenuSmoke {
             if(done||mc.gui.overlay()!=null)return;
             try{
                 if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
-                ticks++;TestWorld.tick(api);if(ticks>1840)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
+                ticks++;TestWorld.tick(api);if(ticks>1900)throw new AssertionError("RPG smoke timeout");if(mc.level==null||mc.player==null)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
@@ -1150,7 +1150,7 @@ public final class RpgMenuSmoke {
         }finally{mc.player.containerMenu=previous;}
         return false;
     }
-    private static int autoReview,originalSlot;
+    private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
     private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
@@ -1210,13 +1210,42 @@ public final class RpgMenuSmoke {
                 inspector("document.querySelector('[data-action=\"open:auto\"]').click()");
             }
             case 8 -> {
-                inspectorCheck("current.module.id==='auto'&&document.body.textContent.includes('Pioche des galeries')");
+                inspector("function launchButtons(){return document.querySelectorAll('.mining-controls button')} function launchState(){return document.querySelector('.mining-status').dataset.state}");
+                inspectorCheck("current.module.id==='auto'&&launchState()==='ready'&&!launchButtons()[0].disabled&&launchButtons()[1].disabled&&document.querySelector('.mining-facts').textContent.includes('3 × 3 × 2')&&document.querySelector('.mining-facts').textContent.includes('Pioche des galeries')");
                 capture(api,"automine-start");
-                inspector("document.querySelector('.vector-essentials [data-action=\"row:0:0\"]').click()");
+                inspector("launchButtons()[0].click()");
             }
             case 17 -> {
                 if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.mining()||!AutoMining.status().contains("pause"))
                     throw new AssertionError("Start control failed to equip the predicted tool and pause during settings");
+                inspectorCheck("launchState()==='active'&&launchButtons()[0].disabled&&!launchButtons()[1].disabled");
+                inspector("launchButtons()[1].click()");
+            }
+            case 25 -> {
+                if(AutoMining.active())throw new AssertionError("Stop button did not release the session");
+                inv.setItem(2,ItemStack.EMPTY);inv.setItem(5,ItemStack.EMPTY);
+                autoWindowWidth=mc.getWindow().getWidth();autoWindowHeight=mc.getWindow().getHeight();autoGuiScale=mc.options.guiScale().get();
+                mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
+            }
+            case 34 -> {
+                inspectorCheck("launchState()==='blocked'&&launchButtons()[0].disabled&&document.querySelector('.mining-status').textContent.includes('barre rapide')");
+                inspectorCheck("launchButtons()[0].getBoundingClientRect().right<=document.querySelector('#vector-module-fields').getBoundingClientRect().right+1");
+                capture(api,"automine-tool-needed");
+                ModuleSettings.data.autoMining.mine=false;
+            }
+            case 41 -> {
+                inspectorCheck("launchState()==='ready'&&document.querySelector('.mining-heading h2').textContent==='Marche automatique'&&!document.querySelector('.mining-facts')");
+                ModuleSettings.data.autoMining.mine=true;
+                inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
+            }
+            case 48 -> {
+                inspectorCheck("launchState()==='ready'&&!launchButtons()[0].disabled");
+                inspector("document.querySelector('[data-mining-group]').click()");
+            }
+            case 55 -> {
+                inspectorCheck("vectorSettingsView.mode==='all'&&Array.from(document.querySelectorAll('details[open]')).some(g=>g.textContent.includes('Optimiser les BPS'))");
+                mc.getWindow().setWindowed(autoWindowWidth,autoWindowHeight);mc.options.guiScale().set(autoGuiScale);mc.resizeGui();
+                AutoMining.start();
                 inv.setSelectedSlot(0);AutoMining.tick();
                 if(AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual tool switch was overridden");
                 inv.setSelectedSlot(2);AutoMining.start();
@@ -1235,6 +1264,7 @@ public final class RpgMenuSmoke {
                 inv.setSelectedSlot(originalSlot);
                 ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
                 mc.gui.screen().onClose();
+                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, paused, stop, missing tool, recovery after hotbar change, compact layout and manual controls");
                 System.out.println("AUTOMINE_START_PASSED settings action, tool preview, footprint, healthy held preference, worn tool, manual handover, walking and manual mode");
                 return true;
             }

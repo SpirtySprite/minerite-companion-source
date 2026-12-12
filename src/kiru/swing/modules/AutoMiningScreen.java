@@ -14,19 +14,26 @@ public final class AutoMiningScreen extends SettingsScreen {
         var s=ModuleSettings.data.autoMining;
         group("Pour commencer","Choisissez votre direction en jeu. Le minage commence à la fermeture du menu.");
         action("Démarrer le minage","Le mode adaptatif garde votre pioche si elle est en bon état, ou en équipe une depuis la barre rapide.",()->AutoMining.active()?"En cours":"Démarrer",AutoMining::start);
+        identifyRow("start");
         action("Arrêter le minage","Rend immédiatement le contrôle du déplacement et de la visée",()->AutoMining.active()?"Arrêter":"À l’arrêt",AutoMining::stop);
+        identifyRow("stop");
         info("État actuel","Le module explique ses pauses et son activité",AutoMining::status);
-        toggle("Mode adaptatif","Visée, allure, détection de la pioche et contournement. Désactivez-le pour retrouver les commandes manuelles.",()->s.adaptive,()->{AutoMining.stop();s.adaptive=!s.adaptive;ModuleSettings.save();});
+        toggle("Mode adaptatif","Le module choisit la pioche, ajuste la visée et adapte l’allure. Changer de mode arrête la session en cours.",()->s.adaptive,()->{if(AutoMining.active())AutoMining.stop();s.adaptive=!s.adaptive;ModuleSettings.save();});
+        identifyRow("adaptive");
         info("Pioche détectée","Outil utilisé au démarrage. Entre plusieurs pioches disponibles, la vitesse de base sur la pierre départage les outils.",AutoMining::detectedTool);
+        identifyRow("tool");
         info("Zone de minage","Dimensions indiquées sur la pioche et portée du joueur. Sans dimensions connues, le module vise un seul bloc.",AutoMining::dimensions);
+        identifyRow("area");
         info("Pendant une interface","Le mode adaptatif suspend ses entrées. Le déplacement manuel, les dégâts et une pioche presque cassée l’arrêtent.",()->"Contrôle immédiat");
         group("Touches et rendement","Le mode adaptatif compare automatiquement la marche et le sprint à partir des blocs effectivement confirmés.");
         action("Raccourci de démarrage","Appuyez à nouveau sur cette touche pour arrêter",AutoMining::binding,()->minecraft.gui.setScreen(new KeybindScreen(this,"key.kiru.auto_mining")));
+        identifyRow("shortcut");
         toggle("Enable shortcut","Autoriser le raccourci de ce module. Le bouton Démarrer l’active également.",()->ModuleSettings.data.autoMiningEnabled,()->{ModuleSettings.data.autoMiningEnabled=!ModuleSettings.data.autoMiningEnabled;if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();ModuleSettings.save();});
         info("Débit observé","Estimation locale des deux dernières secondes ; ce n’est pas un compteur personnel du serveur",AutoMining::rate);
         action("Galeries automatiques","Minage intelligent reste indépendant pour les parcours en galeries",()->"Ouvrir",()->minecraft.gui.setScreen(new SmartMiningScreen()));
         advancedGroup("Commandes manuelles","Toutes les commandes d’origine restent ici. Le maintien en arrière-plan et le choix manuel marche/sprint restent disponibles en désactivant le mode adaptatif.");
         toggle("Walk forward",AutoMining.modeBinding()+" alterne marche et sprint en mode manuel",()->s.forward,()->{s.forward=!s.forward;ModuleSettings.save();});
+        identifyRow("forward");
         toggle("Hold mining input","Autoriser le minage pendant une session ; le mode adaptatif n’attaque que les blocs accessibles",()->s.mine,()->{s.mine=!s.mine;if(!s.mine&&minecraft.gameMode!=null)minecraft.gameMode.stopDestroyBlock();ModuleSettings.save();});
         toggle("Optimiser les BPS","En mode manuel : adapter la visée et comparer marche/sprint. Le mode adaptatif le fait automatiquement.",()->s.optimiseBps,()->{s.optimiseBps=!s.optimiseBps;ModuleSettings.save();});
         advancedGroup("Direction enregistrée","Optionnel : utilisez votre direction actuelle, ou retrouvez ici tous les contrôles d’angles d’origine.");
@@ -43,5 +50,11 @@ public final class AutoMiningScreen extends SettingsScreen {
         }catch(NumberFormatException invalid){message="Saisissez des nombres valides pour les deux angles";}
     }
     @Override protected String defaultStatus(){return AutoMining.status();}
+    @Override protected void addWebState(com.google.gson.JsonObject model){
+        boolean active=AutoMining.active();
+        var settings=ModuleSettings.data.autoMining;
+        model.add("miningSession",kiru.swing.web.WebUi.object("active",active,"activity",AutoMining.status(),"issue",active?"":AutoMining.startIssue(),
+                "mine",settings.mine,"forward",settings.forward));
+    }
     private static String fmt(double value){return String.format(Locale.ROOT,"%.3f",value);}
 }

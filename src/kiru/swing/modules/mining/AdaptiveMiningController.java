@@ -26,8 +26,10 @@ public final class AdaptiveMiningController {
             yaw=MiningAim.wrap(o.alternative());recoveries++;turning=true;
             return new Decision(false,false,false,true,"Contournement : changement de direction");
         }
+        String activity=o.mine()?(o.targetReady()?"Minage adaptatif : visée et allure automatiques":"Recherche d’un bloc accessible")
+                :"Marche automatique";
         return new Decision(o.forward()&&o.aligned()&&o.pathReady(),o.mine()&&o.aligned()&&o.targetReady(),
-            false,false,o.targetReady()?"Minage adaptatif : visée et allure automatiques":"Recherche d’un bloc accessible");
+            false,false,activity);
     }
     private static Decision stopped(String reason) { return new Decision(false,false,true,false,reason); }
 }

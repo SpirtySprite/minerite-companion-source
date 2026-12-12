@@ -224,9 +224,40 @@ function vectorRestore(fields,mark){
         }
     }
 }
+function miningConsole(model){
+    var session=model.miningSession,rows={},manual;
+    model.sections.forEach(function(section){
+        section.rows.forEach(function(row){
+            if(row.role)rows[row.role]=row;
+            if(row.role==='forward')manual=section;
+        });
+    });
+    function fact(row,icon){
+        return '<div class="mining-fact" data-setting-row="'+esc(row.id)+'">'+moduleIcon(icon)+'<div><dt>'+esc(row.label)+'</dt><dd class="value">'+esc(row.value)+'</dd></div></div>';
+    }
+    function command(row,label,disabled){
+        return '<button data-action="'+esc(row.id)+'"'+(row.disabled||disabled?' disabled':'')+'>'+label+'</button>';
+    }
+    var status=session.active?session.activity:session.issue||'Prêt à démarrer';
+    var title=session.mine||!session.forward?'Session de minage':'Marche automatique';
+    var hint='La session utilise vos commandes manuelles et votre direction de départ.';
+    if(!session.mine)hint='Le déplacement utilise l’objet que vous tenez en main.';
+    else if(!session.forward)hint='Vous minez depuis votre position actuelle.';
+    else if(rows.adaptive.checked)hint='Orientez-vous vers la galerie. La visée et l’allure s’adaptent en jeu.';
+    if(session.active&&rows.adaptive.checked)hint='Fermez les menus pour reprendre en jeu.';
+    return '<section class="vector-essentials mining-console"><div class="mining-launch">'+
+        '<div class="mining-heading">'+moduleIcon('session')+'<h2>'+title+'</h2></div>'+
+        '<p class="mining-status" data-state="'+(session.issue?'blocked':session.active?'active':'ready')+'" role="status">'+esc(status)+'</p>'+
+        (session.issue?'':'<p class="mining-instruction">'+hint+'</p>')+
+        '<div class="mining-controls">'+command(rows.start,'Démarrer',session.active||!!session.issue)+command(rows.stop,'Arrêter',!session.active)+'</div></div>'+
+        (session.mine?'<dl class="mining-facts">'+fact(rows.tool,'auto')+fact(rows.area,'coordinates')+'</dl>':'')+
+        settingRows({rows:[rows.adaptive,rows.shortcut]})+
+        '<button class="mining-manual" data-mining-group="'+esc(manual.id)+'">'+esc(manual.title)+' <span aria-hidden="true">›</span></button></section>';
+}
 function vectorModuleFields(model,searching){
     var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
     if(view==='options'&&vectorSettingsView.mode==='essential'&&!searching){
+        if(model.miningSession)return miningConsole(model);
         var basic=model.essentials||((sections.find(function(s){return !s.advanced})||sections[0]).rows||[]).slice(0,6);
         return '<section class="vector-essentials"><div class="vector-essentials-heading"><h2>Les réglages essentiels</h2><span>'+basic.length+' réglages rapides</span></div>'+settingRows({rows:basic})+'</section>'+(model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'');
     }
@@ -374,6 +405,7 @@ document.addEventListener('click',function(event){
     }
     if(target.hasAttribute('data-vector-clear')){vectorClearSearch();return;}
     if(target.hasAttribute('data-vector-sections')){vectorOpenDialog('section');return;}
+    if(target.hasAttribute('data-mining-group')){vectorJumpSection(target.dataset.miningGroup);return;}
     if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
     if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();if(kind==='section'){vectorJumpSection(id);return;}send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
     if(target.hasAttribute('data-vector-mode')){vectorChangeMode(target.dataset.vectorMode);document.querySelector('[data-vector-mode="'+target.dataset.vectorMode+'"]').focus({preventScroll:true});revealSection(current);return;}
@@ -411,7 +443,13 @@ document.addEventListener('keydown',function(event){
 var vectorLegacyEscape=window.escapePage;
 window.escapePage=function(){if(document.getElementById('vector-picker-dialog')){vectorCloseDialog();return true;}return vectorLegacyEscape();};
 var vectorLegacyPatchSettings=patchSettings;
-patchSettings=function(old,model){var patched=vectorLegacyPatchSettings(old,model);if(patched)vectorRows(model).forEach(function(r){if(r.type!=='choice')return;document.querySelectorAll('[data-vector-choice]').forEach(function(n){if(n.dataset.vectorChoice===r.id)n.setAttribute('aria-pressed',String(Number(n.dataset.option)===r.selected));});document.querySelectorAll('[data-vector-choice-open]').forEach(function(n){if(n.dataset.vectorChoiceOpen===r.id)n.querySelector('span').textContent=(r.choices||[])[r.selected]||r.value;});});return patched;};
+patchSettings=function(old,model){
+    // The launcher derives its commands and guidance from several rows. Morph them together.
+    if(model.miningSession&&document.querySelector('.mining-console'))return false;
+    var patched=vectorLegacyPatchSettings(old,model);
+    if(patched)vectorRows(model).forEach(function(r){if(r.type!=='choice')return;document.querySelectorAll('[data-vector-choice]').forEach(function(n){if(n.dataset.vectorChoice===r.id)n.setAttribute('aria-pressed',String(Number(n.dataset.option)===r.selected));});document.querySelectorAll('[data-vector-choice-open]').forEach(function(n){if(n.dataset.vectorChoiceOpen===r.id)n.querySelector('span').textContent=(r.choices||[])[r.selected]||r.value;});});
+    return patched;
+};
 var vectorOriginalHudEditor=hudEditor;
 function positionHudInspector(model){
     var inspector=document.querySelector('.hud-inspector');

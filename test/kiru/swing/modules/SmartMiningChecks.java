@@ -87,6 +87,8 @@ public final class SmartMiningChecks {
         var c=new AdaptiveMiningController();c.start(0);
         var normal=new AdaptiveMiningController.Observation(false,true,false,false,false,true,false,true,true,true,true,null,0);
         var ready=c.tick(normal);check(ready.forward()&&ready.mine()&&!ready.stop(),"Adaptive mining did not start without configuration");
+        var walking=c.tick(new AdaptiveMiningController.Observation(false,false,false,false,false,true,false,true,false,true,false,null,0));
+        check(walking.forward()&&!walking.mine()&&walking.reason().equals("Marche automatique"),"Walking-only mode reported a mining target");
         var paused=c.tick(new AdaptiveMiningController.Observation(true,true,false,false,false,false,true,true,true,true,true,90f,0));
         check(!paused.forward()&&!paused.mine()&&!paused.stop()&&!paused.turned(),"Interface pause generated movement or changed route");
         var turn=c.tick(new AdaptiveMiningController.Observation(false,true,false,false,false,false,true,true,true,true,true,90f,0));
