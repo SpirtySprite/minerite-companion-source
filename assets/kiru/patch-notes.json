@@ -2,6 +2,22 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.55",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Disposition du HUD compact",
+      "summary": "Les indicateurs de santé, de faim, d’armure et d’expérience s’adaptent à l’espace au-dessus de la barre rapide.",
+      "sections": [
+        {
+          "title": "Placement automatique",
+          "items": [
+            "Quand un panneau occupe leur place, les indicateurs cherchent un espace libre le long de la barre rapide. Leur taille préférée revient quand la place se libère."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.46.1-major-beta.54",
       "github": false,
       "date": "2026-12-12",

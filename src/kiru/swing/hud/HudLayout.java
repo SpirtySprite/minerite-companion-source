@@ -87,7 +87,12 @@ public final class HudLayout {
         if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
         if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
         var result = panel.bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY,multiplier);
-        if(nativePass && !panel.positioned && widget!=Widget.STATUS){
+        if(nativePass && !panel.positioned && widget==Widget.STATUS){
+            int y = Math.clamp(PlayerStatusHud.bottom(graphics) - result.height(), 0, graphics.guiHeight() - result.height());
+            var anchor = new PanelLayout.Bounds(result.x(), y, result.width(), result.height(), result.scale());
+            result = HudPacking.placeStatus(anchor, new java.util.ArrayList<>(bounds.values()), graphics.guiWidth(),
+                    graphics.guiHeight(), (float)(PanelLayout.MIN_SCALE * multiplier));
+        }else if(nativePass && !panel.positioned){
             var occupied=HudPacking.playArea(graphics.guiWidth(),graphics.guiHeight());
             occupied.addAll(bounds.values());
             result=HudPacking.avoid(result,occupied,graphics.guiWidth(),graphics.guiHeight());

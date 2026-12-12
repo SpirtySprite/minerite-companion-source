@@ -1312,6 +1312,10 @@ public final class RpgMenuSmoke {
             }
             case 65 -> {
                 inspectHudClearance(editor,false);
+                var meters=kiru.swing.hud.HudLayout.bounds.get(kiru.swing.hud.HudLayout.Widget.STATUS);
+                if(meters==null||kiru.swing.hud.HudPacking.overlaps(sessionBounds(),meters,0))
+                    throw new AssertionError("Compact session and status collide: "+sessionBounds()+" / "+meters);
+                System.out.println("HUD_COMPACT_STATUS_PASSED "+meters);
                 capture(api,"hud-inspector-compact");
                 inspector("var dockRect=document.querySelector('[data-action=dock]').getBoundingClientRect()");
                 double x=editor.width*Double.parseDouble(inspector("(dockRect.x+dockRect.width/2)/innerWidth"));

@@ -21,6 +21,17 @@ public final class HudChecks {
     public static void main(String[] args) {
         checkEditHistory();
         checkSessionPaging();
+        var session = new PanelLayout.Bounds(5, 68, 162, 122, .76f);
+        var meters = new PanelLayout.Bounds(60, 154, 222, 73, 1);
+        var pinned = new HudPacking.Request(session, true, false);
+        var meterRequest = new HudPacking.Request(meters, false, true);
+        var fitted = HudPacking.arrange(java.util.List.of(pinned, meterRequest), 342, 256, .4f);
+        require(fitted.getFirst().equals(session), "Status packing moved the session");
+        var fittedStatus = fitted.getLast();
+        require(fittedStatus.y()+fittedStatus.height()==227 && fittedStatus.scale()>=.4f
+                && !HudPacking.overlaps(session,fittedStatus,0), "Compact session obscured by status meters");
+        require(HudPacking.arrange(java.util.List.of(meterRequest),342,256,.4f).getFirst().equals(meters),
+                "Status failed to return to its preferred size and position");
         var manual = new PanelLayout.Bounds(4, 4, 40, 85, 1);
         var statusAnchor = new PanelLayout.Bounds(70, 95, 90, 22, 1);
         var automatic = new HudPacking.Request(new PanelLayout.Bounds(6, 8, 92, 63, 1), false, false);
