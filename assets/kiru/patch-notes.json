@@ -2,6 +2,18 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.71",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage en galeries",
+      "summary": "Visez un bloc avec la pioche en main et appuyez sur J pour vous centrer sur sa rangée et démarrer.",
+      "sections": [{ "title": "Trajet", "items": [
+        "Avec une coupe de trois blocs de haut, la visée reste horizontale dans les galeries.",
+        "Une ouverture dans le sol laisse le trajet se poursuivre. Le demi-tour se fait au bord de la mine."
+      ] }]
+    },
+    {
       "version": "1.46.1-major-beta.70",
       "github": false,
       "date": "2026-12-12",

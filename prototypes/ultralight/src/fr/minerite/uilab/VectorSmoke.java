@@ -65,13 +65,8 @@ public final class VectorSmoke {
                     evaluate("document.querySelector('[data-action=\"open:auto\"]').click()");next();
                 }else if(phase==2&&age>25){
                     check(evaluate("Boolean(current.module&&current.module.id==='auto')").equals("true"),"Module bridge opened the wrong page");
-                    check(evaluate("current.essentials.length>0&&current.essentials.length<=6&&document.querySelectorAll('.vector-essentials .setting-row').length===current.essentials.length").equals("true"),"Essential projection missing or too long");
-                    check(evaluate("!document.querySelector('select[data-vector-sibling]')&&Boolean(document.querySelector('[data-vector-switch]'))").equals("true"),"Old module dropdown remains");
-                    Files.writeString(output.resolve("automining.json"),evaluate("JSON.stringify(current)"));
-                    check(evaluate("current.sections.some(function(s){return s.advanced&&s.rows.filter(function(r){return r.type==='field'}).length===2})").equals("true"),"Manual angle controls were lost");
-                    evaluate("var s=document.getElementById('settings-search');s.value='horizontale';s.dispatchEvent(new Event('input',{bubbles:true}))");
-                    check(evaluate("Array.from(document.querySelectorAll('.setting-row')).some(function(r){return !r.hidden&&r.textContent.toLowerCase().indexOf('horizontale')>=0})").equals("true"),"Advanced settings search failed");
-                    evaluate("var s=document.getElementById('settings-search');s.value='';s.dispatchEvent(new Event('input',{bubbles:true}))");
+                    check(evaluate("Boolean(document.querySelector('.mining-console .mining-controls'))").equals("true"),"Tunnel controls missing");
+                    check(evaluate("!document.querySelector('[data-mining-group]')&&!current.sections.some(s=>s.rows.some(r=>r.role==='adaptive'))").equals("true"),"Obsolete adaptive settings remain");
                     capture(mc,"02-automining");Files.writeString(output.resolve("automining.json"),evaluate("JSON.stringify(current)"));
                     mc.gui.setScreen(new CompanionSettingsScreen(new HubScreen()));next();
                 }else if(phase==3&&age>25){

@@ -32,7 +32,7 @@ public final class FirstLaunchScreen extends Screen {
         super(Component.literal("Configurer " + ClientBrand.name()));
         this.parent = parent;
         if(FirstLaunch.pending()) selected.addAll(SetupPresets.ESSENTIAL);
-        else for(String id:ModuleCatalog.ORDER) if(ModuleControls.enabled(id))selected.add(id);
+        else for(String id:ModuleCatalog.ORDER) if(id.equals("auto")?ModuleSettings.data.autoMiningEnabled:ModuleControls.enabled(id))selected.add(id);
         original = ModuleSettings.data.interfaceUi;
         var gson = new Gson();
         draft = gson.fromJson(gson.toJson(original),UiOptions.class);
@@ -152,8 +152,10 @@ public final class FirstLaunchScreen extends Screen {
     }
     private void apply(){
         if(FirstLaunch.pending()||hudChanged)SetupPresets.hud(HudLayout.settings,hud);
-        for(String id:ModuleCatalog.ORDER)if(RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
-        if(FirstLaunch.pending()){ModuleSettings.data.autoMiningEnabled=false;AutoMining.stop();}
+        for(String id:ModuleCatalog.ORDER)if(!id.equals("auto")&&RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
+        ModuleSettings.data.autoMiningEnabled=!FirstLaunch.pending()&&selected.contains("auto")&&RemoteModules.allowed("auto");
+        if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();
+        ModuleSettings.save();
         HudLayout.save();InterfaceTheme.save();FirstLaunch.finish();finished=true;minecraft.gui.setScreen(parent);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){

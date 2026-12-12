@@ -26,12 +26,15 @@ public final class PickaxeCut {
     }
     private final HashMap<Offset,Evidence> isolatedOffsets=new HashMap<>();
     private Heading heading;
-    private int left,right,below;
+    private int left,right,below,above,front,back;
     public void reset(MiningFootprint hint){
         // MiningAim offsets from -width/2 along the leftward axis.
         right=hint.width()/2;
         left=hint.width()-1-right;
         below=hint.height()/2;
+        above=hint.height()-1-below;
+        front=hint.depth()-1;
+        back=0;
         isolatedOffsets.clear();
         direction(null);
     }
@@ -42,6 +45,8 @@ public final class PickaxeCut {
     public int left(){return left;}
     public int right(){return right;}
     public int below(){return below;}
+    public int height(){return below+above+1;}
+    public int depth(){return back+front+1;}
     public void attempt(BlockPos target,long tick){
         if(heading==null)return;
         expire(tick);
@@ -58,10 +63,13 @@ public final class PickaxeCut {
         left=Math.max(left,-offset.lateral);
         right=Math.max(right,offset.lateral);
         below=Math.max(below,-offset.vertical);
+        above=Math.max(above,offset.vertical);
+        front=Math.max(front,offset.forward);
+        back=Math.max(back,-offset.forward);
     }
     private void recordIsolated(BlockPos target,BlockPos cell){
         var offset=offset(target,cell);
-        if(offset.lateral>=-left&&offset.lateral<=right&&offset.vertical>=-below)return;
+        if(offset.lateral>=-left&&offset.lateral<=right&&offset.vertical>=-below&&offset.vertical<=above&&offset.forward>=-back&&offset.forward<=front)return;
         var evidence=isolatedOffsets.computeIfAbsent(offset,ignored->new Evidence());
         if(evidence.first==null)evidence.first=target;
         else if(!target.equals(evidence.first)){

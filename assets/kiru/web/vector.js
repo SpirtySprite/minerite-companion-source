@@ -244,11 +244,10 @@ function vectorRestore(fields,mark){
     }
 }
 function miningConsole(model){
-    var session=model.miningSession,rows={},manual;
+    var session=model.miningSession,rows={};
     model.sections.forEach(function(section){
         section.rows.forEach(function(row){
             if(row.role)rows[row.role]=row;
-            if(row.role==='forward')manual=section;
         });
     });
     function fact(row,icon){
@@ -258,20 +257,15 @@ function miningConsole(model){
         return '<button data-action="'+esc(row.id)+'"'+(row.disabled||disabled?' disabled':'')+'>'+label+'</button>';
     }
     var status=session.active?session.activity:session.issue||'Prêt à démarrer';
-    var title=session.mine||!session.forward?'Session de minage':'Marche automatique';
-    var hint='La session utilise vos commandes manuelles et votre direction de départ.';
-    if(!session.mine)hint='Le déplacement utilise l’objet que vous tenez en main.';
-    else if(!session.forward)hint='Vous minez depuis votre position actuelle.';
-    else if(rows.adaptive.checked)hint='Regardez dans la direction à miner et démarrez. Le trajet adapte ses demi-tours à la largeur creusée par votre pioche pour laisser deux blocs entre les galeries.';
-    if(session.active&&rows.adaptive.checked)hint='Fermez les menus pour reprendre en jeu.';
+    var title='Minage en galeries';
+    var hint=session.active?'Fermez les menus pour reprendre en jeu.':'Visez un bloc avec la pioche en main. Vous vous centrez sur sa rangée puis minez jusqu’au bord. Deux blocs séparent les galeries.';
     return '<section class="vector-essentials mining-console"><div class="mining-launch">'+
         '<div class="mining-heading">'+moduleIcon('session')+'<h2>'+title+'</h2></div>'+
         '<p class="mining-status" data-state="'+(session.issue?'blocked':session.active?'active':'ready')+'" role="status">'+esc(status)+'</p>'+
         (session.issue?'':'<p class="mining-instruction">'+hint+'</p>')+
         '<div class="mining-controls">'+command(rows.start,'Démarrer',session.active||!!session.issue)+command(rows.stop,'Arrêter',!session.active)+'</div></div>'+
-        (session.mine?'<dl class="mining-facts">'+fact(rows.tool,'auto')+fact(rows.area,'coordinates')+'</dl>':'')+
-        settingRows({rows:[rows.adaptive,rows.shortcut]})+
-        '<button class="mining-manual" data-mining-group="'+esc(manual.id)+'">'+esc(manual.title)+' <span aria-hidden="true">›</span></button></section>';
+        '<dl class="mining-facts">'+fact(rows.tool,'auto')+fact(rows.area,'coordinates')+'</dl>'+
+        settingRows({rows:[rows.shortcut]})+'</section>';
 }
 function vectorModuleFields(model,searching){
     var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
@@ -424,7 +418,6 @@ document.addEventListener('click',function(event){
     }
     if(target.hasAttribute('data-vector-clear')){vectorClearSearch();return;}
     if(target.hasAttribute('data-vector-sections')){vectorOpenDialog('section');return;}
-    if(target.hasAttribute('data-mining-group')){vectorJumpSection(target.dataset.miningGroup);return;}
     if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
     if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();if(kind==='section'){vectorJumpSection(id);return;}send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
     if(target.hasAttribute('data-vector-mode')){vectorChangeMode(target.dataset.vectorMode);document.querySelector('[data-vector-mode="'+target.dataset.vectorMode+'"]').focus({preventScroll:true});revealSection(current);return;}

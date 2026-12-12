@@ -153,9 +153,8 @@ public final class HubScreen extends Screen {
                 "Activer le parcours",()->SmartMining.settings().enabled,()->SmartMining.enabled(!SmartMining.settings().enabled),()->minecraft.gui.setScreen(new SmartMiningScreen())),
             new Module("clicker","Mine de poche","Un clicker de minage complet : équipe, ateliers, expéditions et prestige","Jeux",Items.EMERALD,
                 "Production locale active",()->ModuleSettings.data.clickerEnabled,()->kiru.swing.clicker.ClickerRuntime.enabled(!ModuleSettings.data.clickerEnabled),()->kiru.swing.clicker.ClickerRuntime.open(this)),
-            new Module("auto", "Auto mining", "Forward movement and held mining", "Controls", Items.IRON_PICKAXE,
-                "Allow auto mining", () -> ModuleSettings.data.autoMiningEnabled,
-                () -> { ModuleSettings.data.autoMiningEnabled = !ModuleSettings.data.autoMiningEnabled; if (!ModuleSettings.data.autoMiningEnabled) { AutoMining.stop(); } ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
+            new Module("auto", "Auto mining", "Galeries en ligne droite, espacées de deux blocs", "Controls", Items.IRON_PICKAXE,
+                "Minage en cours", AutoMining::active, AutoMining::toggleSession, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
             new Module("wheel", "Command wheel", "Your commands, one key away", "Controls", Items.COMPASS,
                 "Command wheel", () -> ModuleSettings.data.commandWheel,
                 () -> { ModuleSettings.data.commandWheel = !ModuleSettings.data.commandWheel; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new WheelSettingsScreen())),
@@ -353,11 +352,7 @@ public final class HubScreen extends Screen {
                 if (y + 22 <= bottom) { quickToggle(x, y, w, "Command suggestions", () -> ModuleSettings.data.chatStyle.commandSuggestions, () -> { ModuleSettings.data.chatStyle.commandSuggestions = !ModuleSettings.data.chatStyle.commandSuggestions; ModuleSettings.save(); }); y += 27; }
                 if (y + 22 <= bottom) { quickToggle(x, y, w, "Chat header", () -> ModuleSettings.data.chatStyle.header, () -> { ModuleSettings.data.chatStyle.header = !ModuleSettings.data.chatStyle.header; ModuleSettings.save(); }); }
             }
-            case "auto" -> {
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Walk forward", () -> ModuleSettings.data.autoMining.forward, () -> { ModuleSettings.data.autoMining.forward = !ModuleSettings.data.autoMining.forward; ModuleSettings.save(); }); y += 27; }
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Hold mining input", () -> ModuleSettings.data.autoMining.mine, () -> { ModuleSettings.data.autoMining.mine = !ModuleSettings.data.autoMining.mine; ModuleSettings.save(); }); y += 27; }
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Apply saved angles", () -> ModuleSettings.data.autoMining.applyAngles, () -> { ModuleSettings.data.autoMining.applyAngles = !ModuleSettings.data.autoMining.applyAngles; ModuleSettings.save(); }); }
-            }
+            case "auto" -> { if(y+18<=bottom)labels.add(new DetailLabel(AutoMining.status(),x,y+5)); }
             case "objectives" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Completed goals stay visible", x, y + 5)); } }
             case "angles" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Shortcut: " + LookAngles.binding(), x, y + 5)); } }
             default -> { }

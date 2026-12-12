@@ -14,7 +14,7 @@ public final class ModuleControls {
         case "rarity"->ModuleSettings.data.rarityOutlines;case "overlay"->BlockOverlay.settings().enabled;case "chat"->ModuleSettings.data.chatStyle.enabled;
         case "nameplates"->PlayUiSettings.get().nameplates.enabled;case "playerstatus"->PlayUiSettings.get().status.enabled;case "inventoryStyle"->PlayUiSettings.get().inventory;case "zoom"->SmoothZoom.settings().enabled;case "crosshair"->PlayUiSettings.get().crosshair.enabled;case "hotbar"->PlayUiSettings.get().hotbar;case "tab"->PlayUiSettings.get().tab;
         case "servermenus"->kiru.swing.menus.ServerMenus.settings().enabled;case "frontmenus"->kiru.swing.front.FrontSettings.get().enabled;
-        case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "smartauto"->SmartMining.settings().enabled;case "auto"->ModuleSettings.data.autoMiningEnabled;case "cameralock"->CameraLock.settings().enabled;default->false;
+        case "wheel"->ModuleSettings.data.commandWheel;case "angles"->ModuleSettings.data.viewAnglesEnabled;case "smartauto"->SmartMining.settings().enabled;case "auto"->AutoMining.active();case "cameralock"->CameraLock.settings().enabled;default->false;
     };}
     public static void toggle(String id){
         if(id.startsWith("java:")){var module=kiru.swing.addons.JavaAddons.module(id);if(module!=null)module.enabled(!module.enabled());return;}
@@ -53,7 +53,7 @@ public final class ModuleControls {
             case "angles"->{ModuleSettings.data.viewAnglesEnabled=next;ModuleSettings.save();}
             case "cameralock"->CameraLock.enabled(next);
             case "smartauto"->SmartMining.enabled(next);
-            case "auto"->{ModuleSettings.data.autoMiningEnabled=next;if(!next)AutoMining.stop();ModuleSettings.save();}
+            case "auto"->AutoMining.toggleSession();
             default->{}
         }
     }

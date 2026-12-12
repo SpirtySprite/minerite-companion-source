@@ -14,7 +14,6 @@ import java.util.*;
 public final class AutomationSmoke {
  private static boolean started,done;private static int ticks,age,phase,index;private static double beforeZ;private static String settings;private static boolean oldPause;
  private static java.util.concurrent.CompletableFuture<Void> setup;
- private static BlockPos resumeTarget;
  private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
  private static void policies(Map<String,String> value)throws Exception{var f=RemoteModules.class.getDeclaredField("disabled");f.setAccessible(true);f.set(null,value);}
  private static void restore(Minecraft mc){AutoMining.stop();CameraLock.reset();if(settings!=null){ModuleSettings.data=new com.google.gson.Gson().fromJson(settings,ModuleSettings.Data.class);ModuleSettings.save();mc.options.pauseOnLostFocus=oldPause;}}
@@ -35,12 +34,13 @@ net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TI
   TestWorld.tick(api);if(mc.level==null||mc.player==null)return;
   policies(Map.of());var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
   if(phase==0){
-   mc.gui.setScreen(null);ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.data.autoMining.forward=true;ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.applyAngles=false;ModuleSettings.data.autoMining.optimiseBps=false;CameraLock.settings().enabled=false;
+   mc.gui.setScreen(null);ModuleSettings.data.autoMiningEnabled=true;CameraLock.settings().enabled=false;
    var server=mc.getSingleplayerServer();var dimension=mc.level.dimension();
    setup=java.util.concurrent.CompletableFuture.runAsync(()->{
     var level=server.getLevel(dimension);
     for(int x=-3;x<=3;x++)for(int z=-2;z<=64;z++){level.setBlockAndUpdate(new BlockPos(x,63,z),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(new BlockPos(x,64,z),Blocks.STONE.defaultBlockState());for(int y=65;y<=68;y++)level.setBlockAndUpdate(new BlockPos(x,y,z),z>=3&&x>=-1&&x<=1&&y==66?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());}
     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"gamemode creative @a");
+    server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"item replace entity @a weapon.mainhand with minecraft:netherite_pickaxe");
     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"tp @a 0.5 65 0.5 0 0");
    },server);phase=1;age=0;
   }else if(phase==1&&setup.isDone()&&++age>60&&mc.level.hasChunkAt(new BlockPos(0,65,48))&&mc.level.getBlockState(new BlockPos(0,64,0)).is(Blocks.STONE)&&Math.abs(mc.player.getX()-.5)<.1&&Math.abs(mc.player.getZ()-.5)<.1){
@@ -51,17 +51,14 @@ net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TI
    check(AutoMining.active(),"Opening GUI stopped automine: "+index);
    check(!AutoMining.input(mc.options.keyAttack,false),"Mining input leaked into GUI controls: "+index);
    check(!mc.isPaused(),"GUI still paused the world: "+index);
-   check(mc.player.getZ()>beforeZ+.05,"Movement/mining stalled behind GUI "+index+" z="+mc.player.getZ()+" before="+beforeZ);
+   check(!AutoMining.input(mc.options.keyUp,false),"Forward input leaked into GUI "+index);
    System.out.println("AUTOMINE_GUI_PASSED "+api.minecraftVersion()+" "+index+" "+mc.gui.screen().getClass().getSimpleName());
-   var hit=mc.player.pick(4.5,1,false);
-   check(hit instanceof net.minecraft.world.phys.BlockHitResult&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK,"No reachable mining target before closing GUI "+index);
-   resumeTarget=((net.minecraft.world.phys.BlockHitResult)hit).getBlockPos().immutable();
-   check(!mc.level.getBlockState(resumeTarget).isAir(),"Mining probe was already air "+index);
+   beforeZ=mc.player.getZ();
    mc.gui.setScreen(null);phase=30;age=0;
   }else if(phase==30&&++age>14){
    check(AutoMining.active(),"Closing GUI stopped automine: "+index);
    check(mc.missTime==0,"Closing GUI left attack cooldown latched: "+index+" missTime="+mc.missTime);
-   check(mc.level.getBlockState(resumeTarget).isAir(),"Mining did not break the targeted block after closing GUI "+index+" target="+resumeTarget);
+   check(mc.player.getZ()>beforeZ+.1,"Tunnel did not resume after closing GUI "+index);
    System.out.println("AUTOMINE_GUI_CLOSE_MINING_PASSED "+api.minecraftVersion()+" "+index);
    if(++index<7){beforeZ=mc.player.getZ();mc.gui.setScreen(screen(mc,index));phase=3;age=0;}
    else if(index==7){

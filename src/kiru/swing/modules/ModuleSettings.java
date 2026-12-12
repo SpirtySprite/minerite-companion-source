@@ -126,7 +126,7 @@ public final class ModuleSettings {
         }
     }
     public static final class AutoMiningSettings {
-        /** Automatic decisions are optional; all original manual controls remain available. */
+        /** Retained for round-tripping older profiles. Tunnel mining has no mode settings. */
         public boolean adaptive = true;
         public boolean optimiseBps;
         public boolean forward = true;

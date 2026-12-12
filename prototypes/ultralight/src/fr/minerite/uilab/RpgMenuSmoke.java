@@ -1370,8 +1370,9 @@ public final class RpgMenuSmoke {
     private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
-    private static int endsReached,overviewTicks;
-    private static final int[] expectedLanes={11,6,1,6,11};
+    private static int endsReached,overviewTicks,dropTicks;
+    private static boolean dropStarted;
+    private static final int[] expectedLanes={16,9,2,9,16};
     private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
     private static void verifyAdaptiveMining(net.minecraft.client.Minecraft mc)throws Exception{
         var server=mc.getSingleplayerServer();
@@ -1385,46 +1386,40 @@ public final class RpgMenuSmoke {
                 var commands=server.getCommands();var source=server.createCommandSourceStack();
                 var player=server.getPlayerList().getPlayers().getFirst();
                 for(int slot=0;slot<9;slot++)player.getInventory().setItem(slot,ItemStack.EMPTY);
-                // The pickaxe has no mining-area lore. Only the server knows its pattern.
+                // Only the server knows this pickaxe cuts five wide and three high.
                 net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world,miner,cell,state,entity)->{
-                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>5||cell.getY()<145||cell.getY()>146
-                        ||cell.getX()<0||cell.getX()>12||!state.is(net.minecraft.world.level.block.Blocks.STONE))return;
-                    for(var neighbor:List.of(cell.west(),cell.east()))
+                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>5||cell.getY()<145||cell.getY()>147
+                        ||cell.getX()<0||cell.getX()>18||!state.is(net.minecraft.world.level.block.Blocks.STONE))return;
+                    for(int dx=-2;dx<=2;dx++)for(int dy=-1;dy<=1;dy++){
+                        var neighbor=cell.offset(dx,dy,0);
                         if(world.getBlockState(neighbor).is(net.minecraft.world.level.block.Blocks.STONE))world.removeBlock(neighbor,false);
+                    }
                 });
-                for(var cmd:List.of("gamemode survival @a","fill -1 144 -1 13 147 7 bedrock",
-                    "fill 0 145 0 12 147 6 air","fill 0 145 1 12 146 5 stone",
-                    "tp @a 11.5 145 0.5 13 0","item replace entity @a hotbar.0 with torch",
-                    "item replace entity @a hotbar.5 with diamond_pickaxe",
-                    "item replace entity @a hotbar.6 with iron_pickaxe"))commands.performPrefixedCommand(source,cmd);
+                for(var cmd:List.of("gamemode survival @a","fill -1 144 -3 19 148 7 bedrock",
+                    "fill 0 145 -2 18 148 6 air","fill 0 145 1 18 147 5 stone",
+                    "tp @a 17.15 145 -1.5 14 0","item replace entity @a hotbar.0 with diamond_pickaxe"))
+                    commands.performPrefixedCommand(source,cmd);
             });
         }
         var inv=mc.player.getInventory();
         var pos=mc.player.position();
         if(drillTick>900)throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
-        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-11.5)<.2&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)){
+        if(!drillStarted&&drillTick>=6&&Math.abs(pos.x-17.15)<.1&&inv.getSelectedItem().is(Items.DIAMOND_PICKAXE)){
             var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));drillStarted=true;
         }else if(drillStarted&&endsReached<expectedLanes.length){
+            if(AutoMining.status().startsWith("Rangée")&&Math.abs(mc.player.getXRot())>.01)throw new AssertionError("Camera pitch changed during a five-wide, three-high cut");
             int lane=expectedLanes[endsReached];
-            if((endsReached%2==0?pos.z>5.85:pos.z<1.15)&&Math.abs(pos.x-(lane+.5))<.5){
+            if((endsReached%2==0?pos.z>5.85:pos.z<-.85)&&Math.abs(pos.x-(lane+.5))<.15){
                 endsReached++;
-                if(endsReached==1&&!AutoMining.dimensions().contains("largeur observée 3"))
-                    throw new AssertionError("Undeclared three-wide server cut was not learned: "+AutoMining.dimensions());
-                if(endsReached==4){
-                    if(inv.getSelectedSlot()!=5)throw new AssertionError("Shortcut missed the best hotbar pickaxe");
-                    server.execute(()->{
-                        var inventory=server.getPlayerList().getPlayers().getFirst().getInventory();
-                        var worn=inventory.getItem(5).copy();
-                        worn.setDamageValue(worn.getMaxDamage()-1);inventory.setItem(5,worn);
-                    });
-                }
+                if(endsReached==1&&!AutoMining.dimensions().contains("5 × 3 × 1"))
+                    throw new AssertionError("Undeclared five-wide server cut was not learned: "+AutoMining.dimensions());
                 System.out.println("AUTOMINE_ROW_END "+endsReached+" lane="+lane+" pos="+pos);
             }
         }else if(endsReached==expectedLanes.length&&blockMined==null){
             blockMined=server.submit(()->{
-                for(int x=0;x<=12;x++)for(int y=145;y<=146;y++)for(int z=1;z<=5;z++){
-                    boolean wall=x==3||x==4||x==8||x==9;
+                for(int x=0;x<=18;x++)for(int y=145;y<=147;y++)for(int z=1;z<=5;z++){
+                    boolean wall=x==5||x==6||x==12||x==13;
                     var actual=server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,z));
                     if(wall?!actual.is(net.minecraft.world.level.block.Blocks.STONE):!actual.isAir())return false;
                 }
@@ -1432,15 +1427,16 @@ public final class RpgMenuSmoke {
             });
         }else if(blockMined!=null&&blockMined.isDone()){
             if(!blockMined.join())throw new AssertionError("At least one stone block remains in a tested lane");
-            if(!AutoMining.active()||!inv.getSelectedItem().is(Items.IRON_PICKAXE))
-                throw new AssertionError("Did not continue with the spare pickaxe: "+inv.getSelectedItem()+" · "+AutoMining.status());
+            if(!AutoMining.active()||!inv.getSelectedItem().is(Items.DIAMOND_PICKAXE))
+                throw new AssertionError("Did not keep the held pickaxe: "+inv.getSelectedItem()+" · "+AutoMining.status());
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
             blockMined=null;endsReached++;
-        }else if(endsReached>expectedLanes.length&&!AutoMining.active()){
+        }else if(endsReached>expectedLanes.length){
+            if(overviewTicks==0&&AutoMining.active())return;
             if(overviewTicks++==0){
                 server.execute(()->{
                     var commands=server.getCommands();var source=server.createCommandSourceStack();
-                    for(var command:List.of("gamemode spectator @a","time set noon","weather clear","tp @a 6.5 155 -5 0 50"))
+                    for(var command:List.of("gamemode spectator @a","time set noon","weather clear","tp @a 9.5 160 -8 0 50"))
                         commands.performPrefixedCommand(source,command);
                 });
                 if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();
@@ -1453,8 +1449,26 @@ public final class RpgMenuSmoke {
                 });
             }
             if(overviewTicks<45)return;
+            if(++dropTicks==1){
+                server.execute(()->{
+                    var commands=server.getCommands();var source=server.createCommandSourceStack();
+                    for(var command:List.of("fill 30 142 0 34 150 10 air","fill 30 142 0 34 142 10 bedrock","fill 30 144 0 34 144 2 bedrock","fill 32 143 8 32 144 8 stone",
+                        "gamemode survival @a","tp @a 32.5 145 0.5 0 0"))commands.performPrefixedCommand(source,command);
+                });
+                return;
+            }
+            if(!dropStarted&&Math.abs(pos.x-32.5)<.1&&!mc.player.isSpectator()){
+                kiru.swing.modules.ModuleControls.toggle("auto");dropStarted=true;
+            }
+            if(!dropStarted||pos.z<9)return;
+            if(!mc.level.getBlockState(new net.minecraft.core.BlockPos(32,143,8)).isAir()
+                ||!mc.level.getBlockState(new net.minecraft.core.BlockPos(32,144,8)).isAir())
+                throw new AssertionError("Single-block pickaxe left a feet or head obstruction");
+            if(!AutoMining.active()||Math.abs(pos.y-143)>.1||Math.abs(pos.x-32.5)>.15||Math.abs(mc.player.getXRot())>.01)
+                throw new AssertionError("Floor opening interrupted the straight row at "+pos);
+            AutoMining.stop();
             ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
-            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED unknown three-wide pickaxe, five row ends, 90 mined blocks, 40 intact separator blocks and spare tool handoff");
+            System.out.println("AUTOMINE_TUNNELS_PASSED crosshair column alignment, 5x3x1 level pitch, 7-block strides, five row ends, two-block descent and single-block tool clearance");
             done=true;mc.stop();
         }
         if(drillTick%80==0)System.out.println("AUTOMINE_DRILL state="+AutoMining.status()+" position="+pos+" held="+inv.getSelectedItem());
@@ -1474,7 +1488,8 @@ public final class RpgMenuSmoke {
                 var worn=new ItemStack(Items.NETHERITE_PICKAXE);worn.setDamageValue(worn.getMaxDamage()-2);
                 inv.setItem(1,worn);inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));
                 inv.setItem(5,item(Items.DIAMOND_PICKAXE,"Pioche des galeries",0xabdaff,"Zone de minage : 3 × 3 × 2"));
-                if(!AutoMining.detectedTool().contains("case 6")||!AutoMining.dimensions().contains("3 × 3 × 2")||inv.getSelectedSlot()!=0)
+                inv.setSelectedSlot(5);
+                if(!AutoMining.detectedTool().contains("case 6")||!AutoMining.dimensions().contains("3 × 3 × 2")||inv.getSelectedSlot()!=5)
                     throw new AssertionError("Incorrect tool preview or hotbar changed during preview");
                 inspector("document.querySelector('[data-action=\"open:auto\"]').click()");
             }
@@ -1497,44 +1512,31 @@ public final class RpgMenuSmoke {
                 mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
             }
             case 34 -> {
-                inspectorCheck("launchState()==='blocked'&&launchButtons()[0].disabled&&document.querySelector('.mining-status').textContent.includes('barre rapide')");
+                inspectorCheck("launchState()==='blocked'&&launchButtons()[0].disabled&&document.querySelector('.mining-status').textContent.includes('pioche')");
                 inspectorCheck("launchButtons()[0].getBoundingClientRect().right<=document.querySelector('#vector-module-fields').getBoundingClientRect().right+1");
                 capture(api,"automine-tool-needed");
-                ModuleSettings.data.autoMining.mine=false;
             }
             case 41 -> {
-                inspectorCheck("launchState()==='ready'&&document.querySelector('.mining-heading h2').textContent==='Marche automatique'&&!document.querySelector('.mining-facts')");
-                ModuleSettings.data.autoMining.mine=true;
-                inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
+                inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
             }
             case 48 -> {
-                inspectorCheck("launchState()==='ready'&&!launchButtons()[0].disabled");
-                inspector("document.querySelector('[data-mining-group]').click()");
+                inspectorCheck("launchState()==='ready'&&!launchButtons()[0].disabled&&!document.querySelector('[data-mining-group]')");
             }
             case 55 -> {
-                inspectorCheck("vectorSettingsView.mode==='all'&&Array.from(document.querySelectorAll('details[open]')).some(g=>g.textContent.includes('Optimiser les BPS'))");
                 mc.getWindow().setWindowed(autoWindowWidth,autoWindowHeight);mc.options.guiScale().set(autoGuiScale);mc.resizeGui();
-                AutoMining.start();
-                inv.setSelectedSlot(0);AutoMining.tick();
-                if(AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual tool switch was overridden");
-                inv.setSelectedSlot(2);AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=2)throw new AssertionError("Healthy held pickaxe was replaced");
-                AutoMining.stop();inv.setItem(2,ItemStack.EMPTY);inv.setItem(5,ItemStack.EMPTY);inv.setSelectedSlot(1);
-                AutoMining.start();
-                if(AutoMining.active()||!AutoMining.status().contains("bon état"))throw new AssertionError("Critical pickaxe accepted");
-                inv.setSelectedSlot(0);inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
-                ModuleSettings.data.autoMining.mine=false;AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Walking-only session changed hotbar");
-                AutoMining.stop();ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.adaptive=false;
-                AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual mining changed hotbar");
-                AutoMining.stop();
+                ModuleSettings.data.autoMining.adaptive=false;
+                ModuleSettings.data.autoMining.forward=false;
+                ModuleSettings.data.autoMining.mine=false;
+                kiru.swing.modules.ModuleControls.toggle("auto");
+                if(!AutoMining.active()||inv.getSelectedSlot()!=5)throw new AssertionError("Module toggle did not start held tool with a legacy profile");
+                kiru.swing.modules.ModuleControls.toggle("auto");
+                if(AutoMining.active())throw new AssertionError("Module toggle did not stop the route");
                 for(int i=0;i<9;i++)inv.setItem(i,originalBar[i]);
                 inv.setSelectedSlot(originalSlot);
                 ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
                 mc.gui.screen().onClose();
-                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, paused, stop, missing tool, recovery after hotbar change, compact layout and manual controls");
-                System.out.println("AUTOMINE_START_PASSED settings action, tool preview, footprint, healthy held preference, worn tool, manual handover, walking and manual mode");
+                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, paused, stop, missing tool, recovery after hotbar change, compact layout and single route");
+                System.out.println("AUTOMINE_START_PASSED settings action, held pickaxe, footprint, module toggle and legacy profile");
                 return true;
             }
         }

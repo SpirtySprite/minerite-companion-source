@@ -16,29 +16,42 @@ public final class AdaptiveMiningPilot {
     private Tool tool;
     public PickaxeCut cut(){return cut;}
     private Vec3 last;
-    private float health;
+    private double entryCenter;
+    private boolean centering;
+    private int strafe,blockedCenterTicks;
+    public int strafe(){return strafe;}
     private BlockPos destroyTarget;
     private int furthestStage;
     private boolean forward,mine,wasPaused;
     private String status="À l’arrêt";
 
     public void start(Minecraft mc) {
-        route.start(mc.player.getYRot());
+        var player=mc.player;
+        var hit=player.pick(player.blockInteractionRange(),1,false);
+        var laneBlock=player.blockPosition();
+        float yaw=player.getYRot();
+        if(hit instanceof net.minecraft.world.phys.BlockHitResult block&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK){
+            laneBlock=block.getBlockPos();
+            var face=block.getDirection();
+            if(face.getAxis().isHorizontal()){
+                var inward=face.getOpposite();
+                for(var axis:Heading.values())if(axis.x==inward.getStepX()&&axis.z==inward.getStepZ())yaw=axis.yaw;
+            }
+        }
+        route.start(yaw);
+        entryCenter=(route.heading().x==0?laneBlock.getX():laneBlock.getZ())+.5;
+        centering=true;strafe=blockedCenterTicks=0;
         tool=null;
         cut.reset(new MiningFootprint(1,1,1));
         last=mc.player.position();
-        health=mc.player.getHealth();
+        player.setSprinting(false);
         resetProgress(mc);
         forward=mine=wasPaused=false;
         status="Rangée 1 · Prêt";
     }
     public boolean forward(){return forward;}
     public boolean mine(){return mine;}
-    public boolean maySprint(){return !route.shifting();}
     public String status(){return status;}
-    public static boolean almostBroken(net.minecraft.world.item.ItemStack tool){
-        return tool.isDamageableItem()&&tool.getMaxDamage()-tool.getDamageValue()<=2;
-    }
     public boolean paused(Minecraft mc){return mc.gui.screen()!=null||mc.gui.overlay()!=null;}
     private void resetProgress(Minecraft mc){
         progress.reset(mc.player.getX(),mc.player.getZ(),MiningFeedback.total());
@@ -49,15 +62,13 @@ public final class AdaptiveMiningPilot {
         status=reason;
         return false;
     }
-    public boolean tick(Minecraft mc,MiningAim aim,boolean wantsForward,boolean wantsMine){
+    public boolean tick(Minecraft mc,MiningAim aim){
         var player=mc.player;
         var pos=player.position();
         if(pos.distanceTo(last)>8)return stopped("Téléportation détectée");
-        if(player.getHealth()<health-.01f)return stopped("Dégâts reçus : reprenez la main");
         double glideX=pos.x-last.x,glideZ=pos.z-last.z;
-        last=pos;health=player.getHealth();
-        if(wantsMine&&!player.getMainHandItem().is(ItemTags.PICKAXES))return stopped("Tenez une pioche pour miner");
-        if(wantsMine&&almostBroken(player.getMainHandItem()))return stopped("Pioche presque cassée");
+        last=pos;strafe=0;
+        if(!player.getMainHandItem().is(ItemTags.PICKAXES))return stopped("Tenez une pioche pour miner");
         if(paused(mc)){
             forward=mine=false;wasPaused=true;
             player.setSprinting(false);status="En pause pendant l’interface";
@@ -74,6 +85,24 @@ public final class AdaptiveMiningPilot {
             tool=key;
             cut.reset(size);
             cut.direction(route.shifting()?null:heading);
+        }
+        if(centering){
+            forward=mine=false;
+            if(!orient(player,heading,0))return true;
+            double across=heading.x==0?pos.x:pos.z;
+            double velocity=heading.x==0?glideX:glideZ;
+            double error=entryCenter-across;
+            if(Math.abs(error)>.08||Math.abs(velocity)>.035){
+                double remaining=error-velocity*1.2;
+                if(Math.abs(remaining)>.06)strafe=(remaining*(heading.x-heading.z)>0)?1:-1;
+                if(player.horizontalCollision&&strafe!=0&&Math.abs(velocity)<.005)blockedCenterTicks++;
+                else blockedCenterTicks=0;
+                if(blockedCenterTicks>=20)return stopped("Centrage bloqué : dégagez le passage latéral");
+                status="Centrage sur le bloc visé";
+                return true;
+            }
+            centering=false;
+            resetProgress(mc);
         }
         // A server can restore a protected block after each predicted break. Replaying
         // the same crack stages there is not progress, but a very hard block still is.
@@ -92,8 +121,8 @@ public final class AdaptiveMiningPilot {
         // travel. Brake before the lane centre so the body clears both adjacent columns.
         double coast=route.shifting()?1.2:0;
         double lookAhead=Math.clamp(.55+speed*2,.65,8);
-        boolean ready=!wantsForward||route.advance(pos.x+coast*glideX,pos.z+coast*glideZ,cut.left(),cut.right(),
-            (dir,distance)->dir==heading&&stalled?Passage.EDGE:passage(mc,dir,distance==0?lookAhead:distance));
+        boolean ready=route.advance(pos.x+coast*glideX,pos.z+coast*glideZ,cut.left(),cut.right(),
+            (dir,distance)->dir==heading&&stalled&&player.horizontalCollision?Passage.EDGE:passage(mc,dir,distance==0?lookAhead:distance));
         if(!ready||heading!=route.heading()){
             if(mine||heading!=route.heading())mc.gameMode.stopDestroyBlock();
             forward=mine=false;player.setSprinting(false);
@@ -104,15 +133,32 @@ public final class AdaptiveMiningPilot {
             status=ready?"Alignement sur la nouvelle direction":"En attente d’un passage accessible";
             return true;
         }
-        // Once a downward cut is observed, aim high enough to preserve the floor.
-        int clearance=Math.min(9,2*cut.below()+1);
-        if(clearance>size.height())size=new MiningFootprint(size.width(),clearance,size.depth());
-        aim.tick(mc,heading.yaw,size,30,true,true);
-        forward=wantsForward&&aim.aligned();
-        mine=wantsMine&&aim.canMineAlongRow(mc,size);
-        if(!forward||route.shifting())player.setSprinting(false);
-        status=route.shifting()?"Passage à la rangée suivante":wantsMine?"Rangée "+route.rowNumber()+" · Minage en ligne droite":"Marche automatique";
+        // An eye-level strike clears the whole face with a three-high tool.
+        // Narrow tools only lower the view for an actual foot-level obstruction.
+        float pitch=0;
+        var feet=player.blockPosition();
+        var front=BlockPos.containing(pos.x+.85*heading.x,pos.y,pos.z+.85*heading.z);
+        if(cut.below()==0&&!front.equals(feet)&&mineable(mc,front)&&mc.level.getBlockState(front.above()).isAir())pitch=52;
+        forward=orient(player,heading,pitch);
+        var hit=player.pick(player.blockInteractionRange(),1,false);
+        mine=forward&&hit instanceof net.minecraft.world.phys.BlockHitResult block&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK
+            &&block.getBlockPos().getY()>=feet.getY()&&mineable(mc,block.getBlockPos());
+        status=route.shifting()?"Passage à la rangée suivante":"Rangée "+route.rowNumber()+" · Minage en ligne droite";
         return true;
+    }
+    private static boolean mineable(Minecraft mc,BlockPos block){
+        var state=mc.level.getBlockState(block);
+        return !state.isAir()&&state.getFluidState().isEmpty()&&state.getDestroySpeed(mc.level,block)>=0
+            &&mc.level.getWorldBorder().isWithinBounds(block);
+    }
+    private static boolean orient(net.minecraft.client.player.LocalPlayer player,Heading heading,float pitch){
+        float yaw=player.getYRot();
+        float delta=MiningAim.wrap(heading.yaw-yaw);
+        float next=yaw+Math.clamp(delta,-15f,15f);
+        player.setYRot(next);
+        player.yHeadRot=next;
+        player.setXRot(player.getXRot()+Math.clamp(pitch-player.getXRot(),-12f,12f));
+        return Math.abs(MiningAim.wrap(heading.yaw-next))<.1&&Math.abs(pitch-player.getXRot())<.1;
     }
     private static Passage passage(Minecraft mc,Heading heading,double distance){
         var p=mc.player;
@@ -131,9 +177,6 @@ public final class AdaptiveMiningPilot {
                 var state=mc.level.getBlockState(cell);
                 if(!state.getFluidState().isEmpty()||!state.getCollisionShape(mc.level,cell).isEmpty()&&state.getDestroySpeed(mc.level,cell)<0)return Passage.EDGE;
             }
-            var ground=MiningTerrain.support(mc,heading.yaw,offset);
-            if(ground==MiningTerrain.Support.UNLOADED)return Passage.UNLOADED;
-            if(!MiningTerrain.traversable(ground))return Passage.EDGE;
             if(offset>=distance)return Passage.OPEN;
         }
     }
