@@ -45,6 +45,7 @@
     "PickaxePoseMixin",
     "AutoInputMixin",
     "TunnelFlightInputMixin",
+    "TunnelMenuInputMixin",
     "AutoBackgroundMixin",
     "OreAppearanceResourcesMixin",
     "ChatAppearanceMixin",

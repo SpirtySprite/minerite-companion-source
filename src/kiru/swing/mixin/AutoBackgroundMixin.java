@@ -15,7 +15,11 @@ public abstract class AutoBackgroundMixin {
     @Inject(method="tick",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/Gui;overlay()Lnet/minecraft/client/gui/screens/Overlay;",ordinal=0))
     private void kiru$maintainMining(CallbackInfo callback){
         var mc=(Minecraft)(Object)this;
-        if(kiru.swing.modules.MiningAutomation.mining()&&mc.gameMode!=null&&!mc.isPaused()){
+        if(mc.gameMode==null||mc.isPaused())return;
+        if(mc.gui.screen()!=null&&mc.gui.overlay()==null&&kiru.swing.modules.AutoMining.active()){
+            missTime=0;
+            continueAttack(kiru.swing.modules.AutoMining.mining());
+        }else if(kiru.swing.modules.MiningAutomation.mining()){
             missTime=0;
             if(mc.gui.screen()!=null||mc.gui.overlay()!=null){continueAttack(true);}
         }

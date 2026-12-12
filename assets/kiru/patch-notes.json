@@ -2,6 +2,17 @@
   "schema": 1,
   "releases": [
     {
+      "version": "1.46.1-major-beta.73",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage pendant les menus",
+      "summary": "Le trajet et le minage continuent quand vous ouvrez le chat, l’inventaire ou un menu.",
+      "sections": [{ "title": "Commandes", "items": [
+        "Le chat reçoit votre texte et les menus gardent le curseur pendant que la pioche suit la galerie."
+      ] }]
+    },
+    {
       "version": "1.46.1-major-beta.72",
       "github": false,
       "date": "2026-12-12",

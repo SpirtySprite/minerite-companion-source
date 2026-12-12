@@ -97,8 +97,8 @@ public final class VectorSmoke {
                     fixture.join();ModuleSettings.data.autoMining.adaptive=true;ModuleSettings.data.autoMining.forward=true;ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.applyAngles=false;
                     mc.gui.setScreen(new AutoMiningScreen());AutoMining.start();check(AutoMining.active(),"Adaptive mining failed to start");beforeX=mc.player.getX();next();
                 }else if(phase==8&&age>25){
-                    check(AutoMining.active()&&!AutoMining.mining()&&!AutoMining.input(mc.options.keyUp,false),"Adaptive input leaked into the settings screen");
-                    check(Math.abs(mc.player.getX()-beforeX)<.1,"Adaptive mining moved behind settings");mc.gui.setScreen(null);next();
+                    check(AutoMining.active()&&!AutoMining.input(mc.options.keyUp,false),"Adaptive input leaked into the settings screen");
+                    check(mc.player.getX()>beforeX+.1,"Tunnel stalled behind settings");mc.gui.setScreen(null);next();
                 }else if(phase==9&&age>120){
                     check(AutoMining.active(),"Adaptive mining stopped early: "+AutoMining.status());
                     check(mc.player.getX()>beforeX+.5,"Adaptive mining did not progress without configuration");
@@ -109,7 +109,7 @@ public final class VectorSmoke {
                     var hudEditor=new HudEditor();mc.gui.setScreen(hudEditor);
                     var examples=HudEditor.class.getDeclaredField("showExamples");examples.setAccessible(true);examples.setBoolean(hudEditor,true);next();
                 }else if(phase==10&&age>25){
-                    check(!AutoMining.mining(),"HUD editor did not pause adaptive mining");
+                    check(AutoMining.active()&&!AutoMining.input(mc.options.keyAttack,false),"HUD editor lost the route or received its attack input");
                     check(evaluate("Boolean(document.querySelector('.vector-hud-bottom'))").equals("true"),"HUD design missing");
                     check(hudEvaluate("document.querySelectorAll('section').length>=10&&Boolean(document.querySelector('.telemetry-icon svg'))").equals("true"),"Actual gameplay HUD icons or panels missing");
                     check(hudEvaluate("getComputedStyle(document.getElementById('FPS'),'::before').borderLeftWidth==='3px'").equals("true"),"Old HUD skin overrides new panel identity");

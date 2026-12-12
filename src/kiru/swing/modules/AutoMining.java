@@ -109,7 +109,7 @@ public final class AutoMining {
     public static boolean input(KeyMapping key, boolean physical) {
         if (!active()) { return physical; }
         var mc = Minecraft.getInstance();
-        if(pilot.paused(mc))return physical;
+        if(pilot.paused(mc)||mc.gui.screen()!=null)return physical;
         if(key==mc.options.keyUp&&startingForward){
             if(physical)return pilot.forward();
             startingForward=false;
@@ -118,6 +118,16 @@ public final class AutoMining {
             stop();return true;
         }
         if(key==mc.options.keyAttack)return pilot.mine()||physical;
+        return movement(key,physical);
+    }
+    // Read by the player's movement sampler, independently of screen keybindings.
+    public static boolean menuMovement(KeyMapping key){
+        var mc=Minecraft.getInstance();
+        if(mc.gui.screen()==null||!active()||pilot.paused(mc))return key.isDown();
+        return movement(key,false);
+    }
+    private static boolean movement(KeyMapping key,boolean physical){
+        var mc=Minecraft.getInstance();
         if(key==mc.options.keyUp)return pilot.forward();
         if(key==mc.options.keyLeft)return pilot.strafe()<0;
         if(key==mc.options.keyRight)return pilot.strafe()>0;

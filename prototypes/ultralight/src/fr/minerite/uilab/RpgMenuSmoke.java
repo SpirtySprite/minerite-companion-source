@@ -1444,6 +1444,7 @@ public final class RpgMenuSmoke {
                 endsReached++;
                 if(endsReached==1&&!AutoMining.dimensions().contains("5 × 3 × 1"))
                     throw new AssertionError("Undeclared five-wide server cut was not learned: "+AutoMining.dimensions());
+                if(flightDrill&&endsReached==1)mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("flight drill",false));
                 System.out.println("AUTOMINE_ROW_END "+endsReached+" lane="+lane+" pos="+pos);
             }
         }else if(endsReached==expectedLanes.length&&blockMined==null){
@@ -1459,6 +1460,11 @@ public final class RpgMenuSmoke {
             if(!blockMined.join())throw new AssertionError("At least one stone block remains in a tested lane");
             if(!AutoMining.active()||!inv.getSelectedItem().is(Items.DIAMOND_PICKAXE))
                 throw new AssertionError("Did not keep the held pickaxe: "+inv.getSelectedItem()+" · "+AutoMining.status());
+            if(flightDrill){
+                if(!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen)||mc.mouseHandler.isMouseGrabbed())
+                    throw new AssertionError("Chat lost focus during flight turns");
+                mc.gui.setScreen(null);
+            }
             net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
             blockMined=null;endsReached++;
         }else if(endsReached>expectedLanes.length){
@@ -1551,8 +1557,8 @@ public final class RpgMenuSmoke {
                 inspector("launchButtons()[0].click()");
             }
             case 17 -> {
-                if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.mining()||!AutoMining.status().contains("pause"))
-                    throw new AssertionError("Start control failed to equip the predicted tool and pause during settings");
+                if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.input(mc.options.keyAttack,false))
+                    throw new AssertionError("Start control failed to keep the held tool and isolate settings input");
                 inspectorCheck("launchState()==='active'&&launchButtons()[0].disabled&&!launchButtons()[1].disabled");
                 inspector("launchButtons()[1].click()");
             }
@@ -1586,7 +1592,7 @@ public final class RpgMenuSmoke {
                 inv.setSelectedSlot(originalSlot);
                 ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
                 mc.gui.screen().onClose();
-                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, paused, stop, missing tool, recovery after hotbar change, compact layout and single route");
+                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, running behind settings, stop, missing tool, recovery after hotbar change, compact layout and single route");
                 System.out.println("AUTOMINE_START_PASSED settings action, held pickaxe, footprint, module toggle and legacy profile");
                 return true;
             }

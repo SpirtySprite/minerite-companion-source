@@ -66,7 +66,7 @@ public final class AdaptiveMiningPilot {
     public boolean forward(){return forward;}
     public boolean mine(){return mine;}
     public String status(){return status;}
-    public boolean paused(Minecraft mc){return mc.gui.screen()!=null||mc.gui.overlay()!=null;}
+    public boolean paused(Minecraft mc){return mc.gui.overlay()!=null;}
     private void resetProgress(Minecraft mc){
         progress.reset(mc.player.getX(),mc.player.getZ(),MiningFeedback.total());
         destroyTarget=null;furthestStage=-1;
@@ -95,7 +95,7 @@ public final class AdaptiveMiningPilot {
         if(!player.getMainHandItem().is(ItemTags.PICKAXES))return stopped("Tenez une pioche pour miner");
         if(paused(mc)){
             forward=mine=false;wasPaused=true;
-            player.setSprinting(false);status="En pause pendant l’interface";
+            player.setSprinting(false);status="En pause pendant le chargement";
             return true;
         }
         if(wasPaused){aim.reset();resetProgress(mc);wasPaused=false;}

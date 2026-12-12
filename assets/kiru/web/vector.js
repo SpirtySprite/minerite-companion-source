@@ -258,7 +258,7 @@ function miningConsole(model){
     }
     var status=session.active?session.activity:session.issue||'Prêt à démarrer';
     var title='Minage en galeries';
-    var hint=session.active?'Fermez les menus pour reprendre en jeu.':'Visez un bloc avec la pioche en main. Vous vous centrez sur sa rangée puis minez jusqu’au bord. Deux blocs séparent les galeries.';
+    var hint=session.active?'Le minage continue pendant l’utilisation des menus et du chat.':'Visez un bloc avec la pioche en main. Vous vous centrez sur sa rangée puis minez jusqu’au bord. Deux blocs séparent les galeries.';
     return '<section class="vector-essentials mining-console"><div class="mining-launch">'+
         '<div class="mining-heading">'+moduleIcon('session')+'<h2>'+title+'</h2></div>'+
         '<p class="mining-status" data-state="'+(session.issue?'blocked':session.active?'active':'ready')+'" role="status">'+esc(status)+'</p>'+
