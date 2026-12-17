@@ -21,7 +21,7 @@ public final class ModuleIdentity {
     private static JsonObject definition(String id){return DEFINITIONS.has(id)?DEFINITIONS.getAsJsonObject(id):DEFINITIONS.getAsJsonObject("extensions");}
     public static int color(String id){return 0xff000000|Integer.parseInt(definition(id).get("color").getAsString(),16);}
     public static String hex(String id){return "#"+definition(id).get("color").getAsString();}
-    public static String widgetId(kiru.swing.hud.HudLayout.Widget widget){return switch(widget){case CRAFT->"crafting";case STATUS->"playerstatus";case BALANCE->"hud_balance";case GEMS->"hud_gems";case PRESTIGE->"hud_prestige";default->widget.name().toLowerCase(Locale.ROOT);};}
+    public static String widgetId(kiru.swing.hud.HudLayout.Widget widget){return switch(widget){case CRATE_LOOT->"crates";case CRAFT->"crafting";case STATUS->"playerstatus";case BALANCE->"hud_balance";case GEMS->"hud_gems";case PRESTIGE->"hud_prestige";default->widget.name().toLowerCase(Locale.ROOT);};}
     public static String svg(String id){return "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+definition(id).get("path").getAsString()+"</svg>";}
     public static void draw(GuiGraphicsExtractor graphics,String id,int x,int y,int size){
         String key=DEFINITIONS.has(id)?id:"extensions";

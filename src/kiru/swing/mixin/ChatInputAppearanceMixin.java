@@ -3,6 +3,7 @@ package kiru.swing.mixin;
 import kiru.swing.ui.ClientSkin;
 
 import kiru.swing.hud.UiTheme;
+import kiru.swing.menus.AuctionSellPrice;
 import kiru.swing.modules.ModuleSettings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -20,6 +21,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ChatInputAppearanceMixin extends Screen {
     @Shadow protected EditBox input;
     protected ChatInputAppearanceMixin(Component title) { super(title); }
+    @Inject(method = "onEdited", at = @At("TAIL"))
+    private void kiru$priceHint(String text, CallbackInfo callback) {
+        if (!text.regionMatches(true, 0, "/ah", 0, 3)) return;
+        var server = minecraft.getCurrentServer();
+        if (server == null) return;
+        var hint = AuctionSellPrice.hint(text, server.ip);
+        if (hint != null) input.setSuggestion(hint);
+    }
+
+    // Only change the argument of the existing send. Keep chat history and normal messages intact.
+    @ModifyArg(method = "handleChatInput", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;sendCommand(Ljava/lang/String;)V"), index = 0)
+    private String kiru$auctionPrice(String command) {
+        // Only a command submitted in chat can request a sign here. Background commands
+        // from modules also call ClientPacketListener.sendCommand during server joins.
+        kiru.swing.modules.JoinScreenGuard.ACTIVE.request(System.nanoTime());
+        var server = minecraft.getCurrentServer();
+        return server == null ? command : AuctionSellPrice.expand(command, server.ip);
+    }
+
     private int composerWidth() {
         return kiru.swing.hud.ChatVisualRules.composerWidth(width,
                 net.minecraft.client.gui.components.ChatComponent.getWidth(minecraft.options.chatWidth().get()), minecraft.options.chatScale().get());

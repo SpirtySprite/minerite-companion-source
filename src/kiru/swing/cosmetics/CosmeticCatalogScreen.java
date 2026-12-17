@@ -1,6 +1,8 @@
 package kiru.swing.cosmetics;
 
 import java.util.ArrayList;
+import kiru.swing.web.Locker;
+import kiru.swing.web.WebUi;
 import java.util.List;
 import kiru.swing.front.FrontTheme;
 import kiru.swing.ui.ClientSkin;
@@ -19,7 +21,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-public final class CosmeticCatalogScreen extends Screen {
+public final class CosmeticCatalogScreen extends Screen implements WebUi.SurfaceHost, WebUi.InputHost {
     private final Screen parent;
     private final CatalogFittingRoom fitting = new CatalogFittingRoom();
     private final List<Tile> tiles = new ArrayList<>();
@@ -45,7 +47,8 @@ public final class CosmeticCatalogScreen extends Screen {
         x = (width - innerWidth) / 2;
         bottom = height - pad;
         searchWidth = Math.clamp(innerWidth / 3, 92, 250);
-        searchX = x + innerWidth - searchWidth - 57;
+        int settingsX = x + innerWidth - 119;
+        searchX = settingsX - 6 - searchWidth;
         search = addRenderableWidget(new EditBox(font, searchX + 6, 12, searchWidth - 12, 14,
             Component.literal("Rechercher un modèle")));
         search.setBordered(false);
@@ -55,6 +58,7 @@ public final class CosmeticCatalogScreen extends Screen {
         search.setHint(FrontTheme.type("Rechercher un modèle…", false));
         search.setValue(query);
         search.setResponder(value -> { query = value; page = 0; refresh(true); });
+        addRenderableWidget(new FlatButton(settingsX, 8, 62, "Réglages", this::openSettings));
         addRenderableWidget(new FlatButton(x + innerWidth - 51, 8, 51, "Retour", this::onClose));
 
         var categories = CosmeticCatalog.Category.values();
@@ -80,7 +84,87 @@ public final class CosmeticCatalogScreen extends Screen {
         equip = addRenderableWidget(new FlatButton(detailX + 4, bottom - 23, detailWidth - 8, "Équiper", this::toggle));
         tiles.clear();
         refresh(false);
+        WebUi.attach(this,this::webModel,this::webAction);
     }
+
+    private void openSettings() { minecraft.gui.setScreen(new WardrobeScreen()); }
+
+    private final Locker locker = new Locker();
+    private final List<String> groups = java.util.Arrays.stream(CosmeticCatalog.Category.values())
+        .map(c -> c == CosmeticCatalog.Category.ALL ? "Cosmétiques" : c.label).toList();
+    private int stageX,stageY,stageW,stageH;
+    private double lastX;
+    private float zoom=1;
+
+    private com.google.gson.JsonObject webModel() {
+        var outfit=LocalCosmetics.settings();
+        var items=CosmeticCatalog.PIECES.stream().map(p -> new Locker.Item(p.id(),p.label(),
+            p.category().ordinal(),p.worn(outfit),"")).toList();
+        var model=locker.page(false,groups,items,category.ordinal(),query);
+        if (selected==null || !selected.id().equals(locker.selected())) {
+            inspect(CosmeticCatalog.PIECES.stream().filter(p->p.id().equals(locker.selected())).findFirst().orElse(null));
+            zoom=1;
+        }
+        model.addProperty("signature",signature.visible);
+        model.addProperty("backView",back);
+        model.addProperty("enabled",outfit.enabled);
+        model.addProperty("showStudio",kiru.swing.modules.RemoteModules.allowed("studio"));
+        model.addProperty("hasPlayer",minecraft.player!=null);
+        return model;
+    }
+
+    private void webAction(String id,String value) {
+        if(locker.action(id)) {
+            if(id.startsWith("try:")) trying=true;
+            return;
+        }
+        if(id.startsWith("group:")) {
+            category=CosmeticCatalog.Category.values()[Math.clamp(Integer.parseInt(id.substring(6)),0,groups.size()-1)];
+            return;
+        }
+        switch(id){
+            case "back" -> onClose();
+            case "search" -> query=value;
+            case "equip" -> toggle();
+            case "flip" -> { back=!back; rotation=-8; }
+            case "signature" -> fitting.replay();
+            case "settings" -> openSettings();
+            case "visibility" -> LocalCosmetics.toggle();
+            case "studio" -> { if(kiru.swing.modules.RemoteModules.allowed("studio")) minecraft.gui.setScreen(new kiru.swing.modules.AppearanceScreen(this)); }
+        }
+    }
+
+    @Override public void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int w,int h) {
+        if(id.startsWith("card:")) { Locker.art(g,id.substring(5),x,y,w,h,false);return; }
+        stageX=x;stageY=y;stageW=w;stageH=h;
+        if(selected==null)return;
+        if(minecraft.player==null || locker.isolated()) {
+            Locker.art(g,selected.id(),x,y,w,h,false);
+        } else {
+            int dw=Math.round(w*zoom),dh=Math.round(h*zoom);
+            fitting.render(g,x+(w-dw)/2,y+(h-dh)/2,dw,dh,back,rotation,trying?selected:null);
+        }
+    }
+    private boolean insideStage(double x,double y){
+        return minecraft.player!=null&&!locker.isolated()&&x>=stageX&&x<stageX+stageW&&y>=stageY&&y<stageY+stageH;
+    }
+    @Override public boolean webMouse(int type,double x,double y,int button) {
+        if(turning) {
+            if(type==0){rotation+=(float)((x-lastX)*230/Math.max(1,stageW));lastX=x;}
+            if(type==2){turning=false;setDragging(false);}
+            return true;
+        }
+        if(type!=1||!insideStage(x,y))return false;
+        if(button==1){rotation=-8;zoom=1;return true;}
+        if(button!=0)return false;
+        turning=true;lastX=x;setDragging(true);return true;
+    }
+    @Override public boolean webWheel(double x,double y,double dx,double dy){
+        if(!insideStage(x,y))return false;
+        zoom=(float)Math.clamp(zoom*Math.pow(1.13,dy),.6,2.4);
+        return true;
+    }
+    @Override public void closeWebSurfaces(){turning=false;stageW=0;}
 
     private void refresh(boolean ensureVisible) {
         for (var tile : tiles) removeWidget(tile);
@@ -181,7 +265,7 @@ public final class CosmeticCatalogScreen extends Screen {
 
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         g.fillGradient(0, 0, width, height, UiOptions.current.tint(ClientSkin.PANEL), UiOptions.current.tint(ClientSkin.CANVAS));
-        FrontTheme.fit(g, getTitle().getString(), x, 12, searchX - x - 8, 1.35f, UiTheme.TEXT, true);
+        FrontTheme.fit(g, innerWidth < 480 ? "Cosmétiques" : getTitle().getString(), x, 12, searchX - x - 8, 1.35f, UiTheme.TEXT, true);
         UiTheme.roundedRaw(g, searchX, 7, searchWidth, 21, UiTheme.LINE);
         UiTheme.roundedRaw(g, searchX + 1, 8, searchWidth - 2, 19, UiOptions.current.tint(ClientSkin.PANEL));
         if (matches.isEmpty()) FrontTheme.fit(g, "Aucun modèle trouvé", x + 7, y + 16, gridWidth - 14, 1, UiTheme.MUTED, false);

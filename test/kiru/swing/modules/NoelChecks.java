@@ -28,6 +28,24 @@ public final class NoelChecks {
         require(blankLines.size()==1&&blankLines.getFirst().code().equals("flocon"),"Blank display lines missed");
         var adjacent=NoelHolograms.detect(List.of(line("Jour 3",0,2,0),line("Jour 4",.35,2,0),line("flocon",.35,1.75,0)));
         require(adjacent.size()==1&&adjacent.getFirst().day()==4,"Code stolen from closer day");
+        var tiny=NoelHolograms.detect(List.of(line("ᴊᴏᴜʀ 10",0,2,0),line("ᴄᴏᴅᴇ : Givre-É7",0,1.995,0),
+            line("Jour 11",.004,2,0),line("Noix",.004,1.995,0)));
+        require(tiny.size()==2&&tiny.get(0).code().equals("Givre-É7")&&tiny.get(1).code().equals("Noix"),"Miniature columns lost or mixed");
+        var anchored=NoelHolograms.detect(List.of(line("Jour 3",0,2,0),line("Code : flocon",0,2,0)));
+        require(anchored.size()==1&&anchored.getFirst().code().equals("flocon"),"Explicit coincident label missed");
+        require(NoelHolograms.detect(List.of(line("Jour 3",0,2,0),line("Boutique",0,2,0))).isEmpty(),"Guessed a coincident unlabelled name");
+        require(NoelHolograms.detect(List.of(line("Jour 3",0,2,0),line("Jour 4",0,2,0),line("Code : sapin",0,2,0))).isEmpty(),"Ambiguous day guessed");
+        var scanner=new NoelHolograms.Scanner();
+        for(int i=0;i<600;i++){
+            var moving=List.of(line("Jour 3",i,2,0),line("Code : sapin",i+(i%2),1.75,0),line("Other "+i,1250,15,12));
+            var scan=scanner.scan(moving);
+            require(scan.headers().getFirst().x()==i&&scan.codes().size()==1-i%2,"A cached label retained its last position");
+        }
+        scanner.clear();
+        require(scanner.scan(List.of()).headers().isEmpty(),"Cleared cache retained a day");
+        require(scanner.scan(List.of(line("Jour 3\nCode : sapin\nunrelated",0,2,0))).codes().isEmpty(),"Long label truncated into a valid code");
+        var inline=NoelHolograms.scan(List.of(line("Jour 12 · Code : Éclat-42",0,2,0),line("Jour 13 - Récompense",3,2,0)));
+        require(inline.headers().size()==1&&inline.codes().size()==1&&inline.codes().getFirst().code().equals("Éclat-42"),"Inline code or unrelated caption misclassified");
         var headerOnly=NoelHolograms.headers(List.of(line("Jour 4",0,2,0)));
         var memory=new NoelSightings();memory.update(headerOnly,List.of());
         require(memory.markers().size()==1&&memory.markers().getFirst().found().code().isEmpty(),"Incomplete hologram hidden");

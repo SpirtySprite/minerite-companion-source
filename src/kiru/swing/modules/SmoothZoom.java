@@ -8,7 +8,7 @@ public final class SmoothZoom {
     private static final ZoomModel model=new ZoomModel();
     private static Object player;
     public static ZoomSettings settings(){return ModuleSettings.data.zoom;}
-    public static void initialize(KeyMapping.Category category){key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.zoom",com.mojang.blaze3d.platform.InputConstants.KEY_C,category));}
+    public static void initialize(KeyMapping.Category category){key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.zoom",com.mojang.blaze3d.platform.InputConstants.KEY_C,category));}
     public static String binding(){return key==null?"C":key.getTranslatedKeyMessage().getString();}
     private static boolean held(){
         var mc=Minecraft.getInstance();if(!RemoteModules.allowed("zoom")||key==null||!settings().enabled||mc.player==null||mc.level==null||mc.gui.screen()!=null||!mc.isWindowActive()||!mc.mouseHandler.isMouseGrabbed()||!mc.player.isAlive())return false;

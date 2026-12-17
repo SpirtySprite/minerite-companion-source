@@ -12,7 +12,7 @@ public final class UiTheme {
     public static int GOLD = 0xFFF0D096;
     public static final int GREEN = 0xFF6EE1BA;
     public static int LINE = ClientSkin.LINE;
-    private static final Identifier ROUND = Identifier.parse("kiru:textures/ui/rounded.png");
+    static final Identifier ROUND = Identifier.parse("kiru:textures/ui/rounded.png");
     private static final java.util.Map<String, Identifier> ICONS = new java.util.HashMap<>();
 
     public static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){if(!HudLayout.textOnly())roundedRaw(g,x,y,w,h,kiru.swing.ui.UiOptions.current.tint(color));}
@@ -23,14 +23,7 @@ public final class UiTheme {
         if (w <= 0 || h <= 0 || color >>> 24 == 0) { return; }
         int r = Math.min(radius, Math.min(w / 2, h / 2));
         if (r < 2) { g.fill(x, y, x + w, y + h, color); return; }
-        g.fill(x + r, y, x + w - r, y + h, color);
-        g.fill(x, y + r, x + r, y + h - r, color);
-        g.fill(x + w - r, y + r, x + w, y + h - r, color);
-        corner(g, x, y, r, 0, 0, color); corner(g, x + w - r, y, r, 192, 0, color);
-        corner(g, x, y + h - r, r, 0, 192, color); corner(g, x + w - r, y + h - r, r, 192, 192, color);
-    }
-    private static void corner(GuiGraphicsExtractor g, int x, int y, int r, int u, int v, int color) {
-        g.blit(RenderPipelines.GUI_TEXTURED, ROUND, x, y, u, v, r, r, 64, 64, 256, 256, color);
+        RoundedPlate.submit(g,x,y,w,h,r,color);
     }
     public static void icon(GuiGraphicsExtractor g, String name, int x, int y, int size, int color) {
         var id = ICONS.computeIfAbsent(name, key -> Identifier.parse("kiru:textures/ui/" + key + ".png"));
@@ -46,7 +39,7 @@ public final class UiTheme {
     private static void panelShape(GuiGraphicsExtractor g,int x,int y,int w,int h,int color,boolean round){if(round)rounded(g,x,y,w,h,color);else g.fill(x,y,x+w,y+h,kiru.swing.ui.UiOptions.current.tint(color));}
     public static void screen(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         kiru.swing.ui.MenuTransitions.bounds(x,y,w,h);
-        g.fillGradient(0,0,g.guiWidth(),g.guiHeight(),alpha(0xFF000000,(float)kiru.swing.ui.UiOptions.current.dim*.83f),alpha(0xFF000000,(float)kiru.swing.ui.UiOptions.current.dim));
+        g.fillGradient(0,0,g.guiWidth(),g.guiHeight(),alpha(0xFF071527,(float)kiru.swing.ui.UiOptions.current.dim*.74f),alpha(0xFF020711,(float)kiru.swing.ui.UiOptions.current.dim));
         shadow(g,x,y,w,h,(float)kiru.swing.ui.UiOptions.current.opacity);
         rounded(g, x, y, w, h, alpha(LINE,(float)kiru.swing.ui.UiOptions.current.opacity));
         rounded(g, x + 1, y + 1, w - 2, h - 2, alpha(ClientSkin.CANVAS,(float)kiru.swing.ui.UiOptions.current.opacity));
@@ -61,8 +54,9 @@ public final class UiTheme {
     }
     public static void card(GuiGraphicsExtractor g,int x,int y,int w,int h,float hover,boolean selected,int accent){kiru.swing.ui.SurfacePainter.draw(g,x,y,w,h,kiru.swing.ui.UiOptions.current.cardStyle,accent,hover,selected,(float)kiru.swing.ui.UiOptions.current.opacity);}
     public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean active) {
-        roundedRaw(g,x,y,w,h,active?mix(LINE,ACCENT,hover*.8f):alpha(LINE,.68f));
-        rounded(g,x+1,y+1,w-2,h-2,mix(active?ClientSkin.RAISED:ClientSkin.PANEL,ClientSkin.LINE,hover*.62f));
+        int base=active?ClientSkin.RAISED:ClientSkin.PANEL;
+        rounded(g,x,y,w,h,mix(base,ACCENT,active?hover*.18f:0));
+        if(w>4&&h>2)g.fill(x+2,y+h-1,x+w-2,y+h,active?mix(LINE,ACCENT,hover):alpha(LINE,.5f));
     }
 
     public static void label(GuiGraphicsExtractor g,String text,int x,int y,int width,float scale,int color,boolean heading){

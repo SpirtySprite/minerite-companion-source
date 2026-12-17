@@ -1,0 +1,1 @@
+{"id":"hanami_ankle","name":"Pas de pétales","kind":"ankle","model":"model.mesh","texture":"hanami_ankle.png","source":"art/prism/hanami_ankle.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"right_leg","translation":[0,24,0],"scale":1},"animations":{"idle":"hanami_ankle.idle","walk":"hanami_ankle.walk"},"default_animation":"hanami_ankle.idle"}

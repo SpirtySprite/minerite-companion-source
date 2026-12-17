@@ -10,7 +10,8 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public final class FrenchItemNames {
     private static ClientLanguage french;
     private static final java.util.Map<Component,Component> cache=new java.util.LinkedHashMap<>();
-    public static synchronized void reset(){french=null;cache.clear();}
+    public static void reset(){use(null);}
+    public static synchronized void use(ClientLanguage language){french=language;cache.clear();}
     public static synchronized Component localize(Component original){
         if(cache.size()>1024)cache.clear();
         return cache.computeIfAbsent(original,FrenchItemNames::convert);

@@ -1,6 +1,703 @@
 {
   "schema": 1,
   "releases": [
+    {"version":"2.0.23","date":"2026-12-17","channel":"stable","github":false,"title":"Délais de minage et raccourcis","summary":"Délais vanilla par défaut et reprise des anciens raccourcis Vector.","sections":[{"title":"Minage","items":["La variante originale conserve la remise à zéro du délai de frappe.","Les deux variantes conservent la gestion de la perte de focus."]}]},
+    {"version":"2.0.22","date":"2026-12-16","channel":"stable","github":false,"title":"TNT discrète","summary":"Filtrez les effets visuels et sonores des explosions.","sections":[{"title":"Affichage","items":["Réglez séparément le nuage, les débris, le flash, la fumée et les deux sons.","Les effets génériques sont aussi utilisés par les autres explosions Minecraft."]}]},
+    {"version":"2.0.21","date":"2026-12-16","channel":"stable","github":false,"title":"Minage automatique","summary":"Le pilote vérifie les galeries avant de les reprendre.","sections":[{"title":"Trajet","items":["Les rangées déjà vides sont évitées. Si aucune rangée accessible ne contient de blocs à proximité, le pilote attend et vérifie à nouveau."]}]},
+    {"version":"2.0.20","date":"2026-12-15","channel":"stable","github":false,"title":"Atlas persistant","summary":"Les chunks explorés et les relevés sont sauvegardés jusqu’à 6 h, heure de Paris.","sections":[{"title":"Carte","items":["K ouvre la carte. Dézoomez jusqu’à 4 096 blocs et glissez pour consulter les zones visitées."]}]},
+    {"version":"2.0.19","date":"2026-12-15","channel":"stable","github":false,"title":"Atlas détaillé","summary":"Textures du pack actif, relief et navigation.","sections":[{"title":"Carte","items":["K ouvre la carte. Clic droit pour placer un repère.","Les relevés du radar restent sur les chunks."]}]},
+    {"version":"2.0.18","date":"2026-12-15","channel":"stable","github":false,"title":"Atlas de terrain","summary":"Les relevés du radar sont inscrits sur les chunks.","sections":[{"title":"Carte","items":["Terrain ombré, boussole et zoom de proximité.","K ouvre la carte plein écran. Cliquez sur un chunk pour le cadrer."]}]},
+    {"version":"2.0.17","date":"2026-12-15","channel":"stable","github":false,"title":"Atlas et Pet Studio","summary":"Mini-carte à votre hauteur, relevés du radar et bordures de chunks.","sections":[{"title":"Exploration","items":["K ouvre la carte, G affiche les bordures. Les deux raccourcis sont personnalisables.","Pet Studio habille un compagnon associé localement."]}]},
+    {
+      "version": "2.0.16",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Démarrage de l’aura de coffres",
+      "summary": "Correction du crash à l’affichage du butin. Le HUD apparaît dès le démarrage de l’aura.",
+      "sections": [{"title":"Coffres","items":["Un appui maintenu ne coupe plus l’ouverture. Le motif d’arrêt apparaît dans État.","Plusieurs coffres sans hologramme peuvent partager la même clé."]}]
+    },
+    {
+      "version": "2.0.15",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Aura de coffres",
+      "summary": "Depuis un point fixe, ouvrez les coffres à portée avec les clés de votre inventaire.",
+      "sections": [
+        {
+          "title": "Commandes",
+          "items": [
+            "Les clés sont regroupées par type. Une nouvelle ouverture du même type attend la consommation de la clé.",
+            "Chaque type attend sa propre animation de 5 à 20 secondes. Le HUD cumule les objets reçus jusqu’à la remise à zéro dans les réglages.",
+            "Pour associer un coffre non reconnu, visez-le avec sa clé en main et utilisez le raccourci en vous accroupissant."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.14",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Glyphes Minerite",
+      "summary": "Recherchez un glyphe dans Remplacement de texte et personnalisez son libellé.",
+      "sections": [
+        {
+          "title": "Apparence",
+          "items": [
+            "La recherche accepte les noms, chemins et codes Unicode du pack.",
+            "Choisissez une police de badge ou le texte Minecraft. Le style Noël ajoute deux sapins."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.13",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Remplacement de texte",
+      "summary": "Personnalisez les textes affichés sur votre écran dans Modules → Apparence.",
+      "sections": [
+        {
+          "title": "Couleurs",
+          "items": [
+            "Utilisez &z pour un arc-en-ciel animé, &l pour le gras et &r pour rétablir le style initial.",
+            "Les remplacements restent locaux et ne modifient pas les commandes envoyées."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.12",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Collecte en tunnel",
+      "summary": "La collecte tient compte des réponses tardives du serveur et des obstacles en diagonale.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "Quand une zone charge, le vol freine et les minerais déjà à portée restent accessibles.",
+            "Les blocs rétablis par le serveur peuvent revenir dans la file de collecte.",
+            "Après deux coups de grappin sans effet, la pioche prend le relais si le bloc est à portée."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.11",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Collecte en tunnel",
+      "summary": "La collecte continue sur les autres minerais quand une cible résiste.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "La pioche et le grappin mettent de côté les cibles bloquées pour les réessayer à proximité.",
+            "Le vol cherche aussi un passage au-dessus ou en dessous des obstacles.",
+            "Le compteur À vérifier distingue les cibles non résolues des casses confirmées."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.10",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Collecte à courte distance",
+      "summary": "À moins d’un bloc du minerai, la collecte passe automatiquement à la pioche.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "La pioche peut miner pendant la recharge du grappin. Le grappin reprend sur la prochaine cible suffisamment éloignée."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.9",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Trajectoires de collecte",
+      "summary": "La collecte en tunnel compare plusieurs itinéraires avant de choisir le prochain minerai.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "Le trajet tient compte des virages, de la portée et de la position prévue après un coup de grappin.",
+            "La caméra peut préparer la prochaine visée pendant la réponse du serveur. La collecte recalcule le trajet après confirmation.",
+            "Le vol freine avant de longer un obstacle après un déplacement latéral."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.8",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Collecte en mouvement",
+      "summary": "La collecte en tunnel continue quand vous ouvrez un menu ou changez de fenêtre.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "Le mode Grappin utilise le clic droit de la pioche toutes les 0,5 seconde au maximum. Sa portée est réglable.",
+            "Un deuxième passage vérifie les couches traversées. La collecte signale les minerais bloqués.",
+            "Les changements de cible sont plus rapides. Le vol se poursuit pendant la visée si le passage est libre.",
+            "La collecte reste active dans les menus et le tchat. Alt+Tab ne déclenche plus le menu de pause pendant la collecte.",
+            "Utilisez Arrêter ou votre raccourci pour reprendre le contrôle."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.7",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Collecte en tunnel",
+      "summary": "Sélectionnez les minerais à extraire dans une galerie déjà ouverte et parcourez-la en vol.",
+      "sections": [
+        {
+          "title": "Minage",
+          "items": [
+            "Choisissez vos cibles dans Collecte en tunnel ou ajoutez vos alertes en un clic. Les deux listes restent indépendantes.",
+            "Avec /fly actif et une pioche en main, regardez dans l’axe du tunnel. Lancez la collecte depuis le module ou son raccourci.",
+            "La collecte ajuste la distance à la portée réelle de la pioche et attend la confirmation du serveur. Une touche de déplacement rend la main."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.6",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Catalogue des modules simplifié",
+      "summary": "Retrouvez Minage automatique dans Minage et vos cosmétiques dans le menu principal.",
+      "sections": [
+        {
+          "title": "Modules et raccourcis",
+          "items": [
+            "Minage automatique rejoint la catégorie Minage à côté de la pose automatique de TNT. Votre raccourci reste inchangé.",
+            "Minage intelligent, Angles enregistrés et Mine de poche ont été retirés avec leurs raccourcis. Le verrouillage de la caméra reste disponible."
+          ]
+        },
+        {
+          "title": "Cosmétiques",
+          "items": [
+            "Ouvrez Cosmétiques dans le menu principal ou le menu de pause pour essayer vos accessoires et régler leurs animations.",
+            "Les deux entrées du catalogue de modules et l’intégration de Cosmetica ont été retirées. Vector conserve vos accessoires locaux et votre tenue."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.5",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Perspective sans collision et flou du monde",
+      "summary": "La caméra libre garde sa distance à travers les blocs et le nouveau flou classique s’applique à l’ensemble du décor.",
+      "sections": [
+        {
+          "title": "Caméra",
+          "items": [
+            "Dans Perspective libre, Traverser les blocs est activé par défaut. Désactivez cette option pour rapprocher la caméra devant un mur. La vue F5 habituelle conserve les collisions.",
+            "Le style Classique de Motion Blur mélange les images successives du monde avant le rendu des mains et du HUD. Il reprend votre intensité. Le style Directionnel conserve le réglage de la portée et de la qualité.",
+            "Le flou se réinitialise après une téléportation, un changement de vue, une pause ou un redimensionnement de la fenêtre."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.4",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Perspective libre, Motion Blur et nouveaux raccourcis",
+      "summary": "Tournez la caméra autour de votre personnage, réglez le flou de mouvement et personnalisez vos commandes sur un clavier interactif.",
+      "sections": [
+        {
+          "title": "Caméra",
+          "items": [
+            "Maintenez Alt gauche pour regarder autour de vous sans tourner votre personnage. Relâchez la touche pour retrouver votre vue précédente. La distance, la sensibilité et l’axe vertical sont réglables.",
+            "Motion Blur applique un flou de mouvement au décor et garde les mains et l’interface nettes. L’effet est désactivé par défaut. Choisissez son intensité, sa portée et l’un des trois niveaux de qualité."
+          ]
+        },
+        {
+          "title": "Raccourcis",
+          "items": [
+            "Le nouvel éditeur affiche les touches et les boutons de souris, les actions par catégorie et les touches déjà utilisées. Cliquez sur une touche pour voir ses affectations avant de valider.",
+            "L’aperçu des boîtes de Shulker dispose de son propre raccourci. Les deux touches Ctrl fonctionnent par défaut. Vous pouvez le modifier dans Inventaire ou Raccourcis."
+          ]
+        },
+        {
+          "title": "Staff en ligne",
+          "items": [
+            "Ajoutez des pseudos dans Joueurs suivis avec Entrée ou Ajouter. Le HUD affiche leur tête et leur statut à côté des cinq membres par défaut. Retirer un pseudo arrête son suivi et conserve son historique local pendant sept jours au maximum."
+          ]
+        },
+        {
+          "title": "Performances",
+          "items": [
+            "Sur Minecraft 26.2, Vector réutilise les informations de transparence des objets détaillés et regroupe le traitement de leurs faces avec les versions compatibles de Sodium.",
+            "Le HUD réutilise les panneaux inchangés. Le calendrier suit les hologrammes à mesure qu’ils apparaissent et la vérification de leur distance demande moins de calculs.",
+            "Au chargement, Vector lit plusieurs pioches en parallèle et limite les recherches de modèles. Un index accélère les recherches dans les packs de ressources et se renouvelle à chaque ouverture."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.3",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Changements de monde sur Minerite",
+      "summary": "La protection contre les panneaux automatiques reste active pendant toute la session, y compris après une téléportation.",
+      "sections": [
+        {
+          "title": "Chat et menus",
+          "items": [
+            "Changer de mine, de monde ou réapparaître efface les demandes de panneau précédentes. Une interaction volontaire permet toujours d’ouvrir un panneau.",
+            "Le chat, le menu pause, les modules, leurs réglages et l’éditeur du HUD peuvent rester ouverts pendant le chargement du monde. Minecraft garde la gestion des inventaires et des conteneurs."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.2",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Fluidité et menus à la connexion",
+      "summary": "Vector allège le rendu des pioches, du chat et du HUD. Sur Minerite, le chat et les menus locaux restent ouverts à la connexion.",
+      "sections": [
+        {
+          "title": "En jeu",
+          "items": [
+            "Pendant les 30 premières secondes après une connexion ou une réapparition sur Minerite, Vector ignore les ouvertures automatiques de panneaux et les fermetures sans conteneur actif. Les interactions volontaires restent disponibles.",
+            "Maintenez Ctrl gauche ou droit sur une shulker pour l’inspecter. Relâchez Ctrl pour revenir à l’emplacement initial. Maj reste disponible pour déplacer les piles.",
+            "La préparation des textures utilise moins de mémoire. Vector prépare le catalogue des minerais en parallèle pendant le chargement des ressources.",
+            "Le HUD réutilise la position des panneaux et les mesures des icônes tant que leur disposition reste stable.",
+            "Sur Minecraft 26.2, les modèles détaillés partagent leurs faces tant qu’aucune modification n’est nécessaire.",
+            "Le chat ignore les lignes expirées lors du calcul de leur largeur. Les compteurs réutilisent les valeurs lues jusqu’au prochain changement de texte."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.1",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Prix abrégés à l’hôtel des ventes",
+      "summary": "Sur Minerite, tapez /ah sell 800m ou /ah sell 8,5b. Le chat affiche le montant complet avant l’envoi.",
+      "sections": [
+        {
+          "title": "Ventes",
+          "items": [
+            "Les suffixes k, m, b, t et q fonctionnent aussi en majuscules. Le point et la virgule indiquent les décimales.",
+            "Vector convertit uniquement les prix qui donnent un nombre entier positif, sans arrondi. L’historique conserve la saisie abrégée."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "stable",
+      "title": "Vector 2.0.0",
+      "summary": "Nightfall fonctionne directement dans Vector. Trois nouvelles paires d’ailes animées rejoignent le vestiaire.",
+      "sections": [
+        {
+          "title": "Textures",
+          "items": [
+            "Quand Nightfall est activé, ses minerais et ses murs restent visibles même si Vector précharge le pack de Minerite.",
+            "Les lingots, fragments et icônes de l’inventaire conservent leurs textures. Désactiver Nightfall rétablit les textures du serveur."
+          ]
+        },
+        {
+          "title": "Vestiaire",
+          "items": [
+            "Vespera, Alcyon et Iolite se déploient au repos et se replient quand vous vous accroupissez en mode automatique."
+          ]
+        },
+        {
+          "title": "Installation",
+          "items": [
+            "Installez le JAR correspondant à votre version de Minecraft. Fabric ignore désormais l’archive du code source."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.87",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "beta",
+      "title": "Vespera, Alcyon et Iolite",
+      "summary": "Trois nouvelles paires d’ailes animées à essayer dans le vestiaire.",
+      "sections": [
+        {
+          "title": "Ailes",
+          "items": [
+            "Vespera déploie ses membranes écarlates. Alcyon ouvre ses plumes en éventail. Les cristaux d’Iolite se dispersent puis reprennent leur place.",
+            "En mode automatique, ces trois modèles restent ouverts au repos et se replient quand vous vous accroupissez."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.86",
+      "github": false,
+      "date": "2026-12-14",
+      "channel": "beta",
+      "title": "Staff en ligne",
+      "summary": "Un panneau déplaçable affiche les têtes des cinq membres du staff suivis sur Minerite et les horaires observés.",
+      "sections": [
+        {
+          "title": "Affichage",
+          "items": [
+            "Le mode spectateur apparaît à côté du pseudo quand le serveur le signale.",
+            "Une suggestion de /msg est indiquée séparément. Le module ne publie aucun message.",
+            "L’historique local des présences et des changements de mode est accessible depuis les réglages du module."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.85",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Changer de pack en jouant",
+      "summary": "Le monde reste visible pendant le chargement des packs en jeu. Une barre de progression apparaît en bas à droite.",
+      "sections": [
+        {
+          "title": "Ressources",
+          "items": [
+            "La mise à jour des mains des outils importés ne déclenche plus de rechargement complet à la connexion.",
+            "Valider un changement de pack dans les options en jeu ramène directement à la partie. Le jeu peut encore ralentir brièvement à la fin du chargement.",
+            "Les modèles importés sont préparés dès le démarrage et réutilisés entre deux packs. Après une modification des fichiers, utilisez F3 + T ou le bouton de rechargement du studio."
+          ]
+        },
+        {
+          "title": "Performances",
+          "items": [
+            "La préparation des polices de Minerite et des grandes textures demande moins de calculs.",
+            "Le HUD réutilise les dimensions stables et les modèles statiques de la barre d’accès rapide."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.84",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Démarrage et fluidité",
+      "summary": "Le nouvel écran de démarrage de Vector suit le chargement des ressources de Minecraft.",
+      "sections": [
+        {
+          "title": "Démarrage",
+          "items": [
+            "À la fermeture de Minecraft, les tâches de fond de Cosmetica se terminent aussi.",
+            "Les modèles 3D du vestiaire se chargent à la demande. Vector prépare son interface en arrière-plan.",
+            "La transition vers le menu est plus courte. Le rechargement des packs en jeu conserve son fonctionnement habituel."
+          ]
+        },
+        {
+          "title": "Rendu",
+          "items": [
+            "Les ailes, les accessoires et les pioches animées demandent moins de calculs par image.",
+            "Les grandes textures des objets sont regroupées plus efficacement, à résolution identique.",
+            "Le rendu du HUD, des textes et des sections du monde réutilise davantage de données."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.83",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Collection Prisme",
+      "summary": "Essayez 35 nouveaux cosmétiques et cinq pioches avant de les équiper.",
+      "sections": [
+        {
+          "title": "Vestiaire et pioches",
+          "items": [
+            "Cinq tenues complètes dont les ailes Éclat polaire avec leur animation signature.",
+            "Deux catalogues Ultralight avec recherche, tri et aperçu sur votre joueur.",
+            "Les pioches Mille pétales, Chrysalide, Brise-glace, Lune pourpre et Zéro absolu ont des mécanismes animés."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.82",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Minage avec le tchat ouvert",
+      "summary": "Le HUD et le suivi de session restent actifs pendant la saisie dans le tchat.",
+      "sections": [
+        {
+          "title": "En jeu",
+          "items": [
+            "La session comptabilise les blocs et les minerais reçus avec le tchat ouvert.",
+            "Comme AutoMine, Auto TNT continue en arrière-plan sans ouvrir le menu Échap lors d’un changement de fenêtre."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.81",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Commande /autonoel",
+      "summary": "Envoyez les codes connus des jours disponibles en une seule commande.",
+      "sections": [
+        {
+          "title": "Calendrier",
+          "items": [
+            "Les cases identifiées comme déjà ouvertes ou verrouillées sont ignorées. Utilisez /autonoel stop pour interrompre le parcours."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.80",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Validation des cases de Noël",
+      "summary": "Le calendrier reconnaît la fenêtre « Mot de passe » de Minerite.",
+      "sections": [
+        {
+          "title": "Calendrier",
+          "items": [
+            "La validation vérifie le numéro de la case et la date de décembre avant de remplir le champ."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.79",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Préchargement du pack Minerite",
+      "summary": "Vector charge au démarrage le dernier pack Minerite vérifié dans le profil Minecraft.",
+      "sections": [
+        {
+          "title": "Connexion",
+          "items": [
+            "La connexion réutilise le pack actif si son empreinte correspond. Minecraft gère le premier téléchargement et les mises à jour.",
+            "Les textures préchargées restent actives hors de Minerite. Pour désactiver le préchargement, ajoutez -Dvector.disableMineritePreload=true aux arguments Java."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.78",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Calendrier de Noël",
+      "summary": "Cliquez sur un jour dans /noel pour saisir son code et revenir au calendrier.",
+      "sections": [
+        {
+          "title": "Codes de décembre 2026",
+          "items": [
+            "Les codes des jours 1 à 13 sont intégrés. Les autres jours utilisent vos découvertes sur Minerite.",
+            "La validation automatique est activée par défaut. Vous pouvez la désactiver dans les réglages du calendrier."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.77",
+      "github": false,
+      "date": "2026-12-13",
+      "channel": "beta",
+      "title": "Prestige et remplacement des shulkers",
+      "summary": "Le planificateur tient compte de la pioche et des ressources disponibles. Auto TNT remplace chaque shulker épuisée.",
+      "sections": [
+        {
+          "title": "Auto TNT",
+          "items": [
+            "Une fois la boîte vide vérifiée, le module la dépose dans /trash et achète une seule boîte via /shop, même avec une réserve."
+          ]
+        },
+        {
+          "title": "Interface",
+          "items": [
+            "Nouveaux menus et inventaire, suivi du prestige et réduction des calculs de rendu du HUD."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.76",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Shulkers de TNT vides",
+      "summary": "Avant de racheter de la TNT, la pose automatique dépose les Shulkers de TNT entièrement vides dans /trash.",
+      "sections": [
+        {
+          "title": "Inventaire",
+          "items": [
+            "Chaque boîte est identifiée et son contenu vérifié avant le transfert."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.75",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Petits hologrammes de Noël",
+      "summary": "Le calendrier reconnaît les lignes miniatures et les textes décalés sur un même point.",
+      "sections": [
+        {
+          "title": "Exploration",
+          "items": [
+            "Les repères grandissent avec la distance. Les libellés en petites capitales et les codes explicites sur une seule ligne sont reconnus."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.74",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Pose automatique de TNT",
+      "summary": "Volez en marche arrière pour prolonger une ligne avec le poseur primordial.",
+      "sections": [
+        {
+          "title": "Boutique",
+          "items": [
+            "Le module achète des shulkers de TNT et remplace le poseur épuisé via /shop."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.73",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage pendant les menus",
+      "summary": "Le trajet et le minage continuent quand vous ouvrez le chat, l’inventaire ou un menu.",
+      "sections": [
+        {
+          "title": "Commandes",
+          "items": [
+            "Le chat reçoit votre texte et les menus gardent le curseur pendant que la pioche suit la galerie."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.72",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Galeries en vol rapide",
+      "summary": "Le minage en galeries utilise la vitesse de vol autorisée en ligne droite et ajuste le déplacement pour centrer chaque demi-tour.",
+      "sections": [
+        {
+          "title": "Vol",
+          "items": [
+            "Le trajet tient compte de l’inertie en vol et reprend le minage après l’alignement sur la galerie suivante."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.71",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage en galeries",
+      "summary": "Visez un bloc avec la pioche en main et appuyez sur J pour vous centrer sur sa rangée et démarrer.",
+      "sections": [
+        {
+          "title": "Trajet",
+          "items": [
+            "Avec une coupe de trois blocs de haut, la visée reste horizontale dans les galeries.",
+            "Une ouverture dans le sol laisse le trajet se poursuivre. Le demi-tour se fait au bord de la mine."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.70",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Deux blocs entre les galeries",
+      "summary": "Le minage adaptatif observe la largeur réellement creusée par la pioche et espace les galeries en conséquence.",
+      "sections": [
+        {
+          "title": "Trajet automatique",
+          "items": [
+            "Deux colonnes de roche séparent les galeries entre les passages aux extrémités.",
+            "Si la prochaine galerie manque de place, le trajet reprend une galerie existante."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.69",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Minage automatique par rangées",
+      "summary": "Orientez-vous et démarrez. La pioche suit la rangée jusqu’au bord, se décale de sa largeur et revient en sens inverse.",
+      "sections": [
+        {
+          "title": "Mode adaptatif",
+          "items": [
+            "Au dernier couloir, le balayage repart vers les rangées précédentes. Le trajet attend le chargement du terrain.",
+            "Une pioche de rechange en bon état dans la barre rapide peut prendre le relais."
+          ]
+        }
+      ]
+    },
+    {
+      "version": "1.46.1-major-beta.68",
+      "github": false,
+      "date": "2026-12-12",
+      "channel": "beta",
+      "title": "Fiches de vente automatique",
+      "summary": "Consultez le détail d’une règle depuis son icône ou avec Espace.",
+      "sections": [
+        {
+          "title": "Vente automatique",
+          "items": [
+            "Les noms longs disposent de deux lignes au-dessus du prix. La fiche affiche l’état de la règle et le texte du serveur.",
+            "Échap vous ramène à la règle sélectionnée. L’interrupteur permet toujours de la modifier directement."
+          ]
+        }
+      ]
+    },
     {
       "version": "1.46.1-major-beta.67",
       "github": false,

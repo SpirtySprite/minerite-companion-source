@@ -62,6 +62,13 @@ public final class HubScreen extends Screen {
         if(layout!=null&&!layout.equals(nextLayout)&&pendingPlace==null)pendingPlace=bookmark();
         layout=nextLayout;labels.clear();resultWidgets.clear();
         modules = List.of(
+            new Module("quiettnt", "TNT discrète", "Masquer les particules, les débris, les flashs et les sons des explosions", "Affichage", Items.TNT,
+                "Filtrer les effets",QuietTnt::enabled,QuietTnt::toggle,()->minecraft.gui.setScreen(new QuietTnt.Options())),
+            new Module("atlas", "Atlas radar", "Explorer à votre hauteur et lire les relevés par chunk", "Affichage", Items.FILLED_MAP, "Activer",ChunkAtlas::visible,ChunkAtlas::toggle,()->minecraft.gui.setScreen(new AtlasOptions(false))),
+            new Module("borders", "Bordures de chunks", "Afficher les limites sans F3 + G", "Affichage", Items.SCAFFOLDING, "Activer",ChunkAtlas::lines,ChunkAtlas::toggleLines,()->minecraft.gui.setScreen(new AtlasOptions(true))),
+            new Module("petstudio", "Pet Studio", "Personnaliser un compagnon du serveur", "Apparence", Items.NAME_TAG, "Activer",PetStudio::enabled,PetStudio::toggle,()->minecraft.gui.setScreen(new PetStudio.Options())),
+            new Module("crates", "Aura de coffres", "Détecter les clés et ouvrir les caisses Minerite à portée depuis un point fixe", "Commandes", Items.CHEST,
+                "Ouvrir les coffres",CrateAura::active,CrateAura::toggle,()->minecraft.gui.setScreen(new CrateAuraScreen())),
             new Module("noel", "Calendrier de Noël", "Hologrammes à travers les murs et codes par jour dans /noel", "Affichage", Items.SPRUCE_SAPLING,
                 "Codes de Noël", NoelCalendar::enabled, ()->NoelCalendar.enabled(!NoelCalendar.settings().enabled),
                 ()->minecraft.gui.setScreen(new NoelScreen())),
@@ -69,6 +76,15 @@ public final class HubScreen extends Screen {
                 "Zoom fluide", ()->SmoothZoom.settings().enabled,
                 ()->{SmoothZoom.settings().enabled=!SmoothZoom.settings().enabled;ModuleSettings.save();},
                 ()->minecraft.gui.setScreen(new ZoomScreen())),
+            new Module("perspective", "Perspective libre", "Maintenir une touche pour tourner autour du personnage en vue F5", "Appearance", Items.ENDER_EYE,
+                "Caméra libre", ()->Perspective.settings().enabled, ()->ModuleControls.toggle("perspective"),
+                ()->minecraft.gui.setScreen(new PerspectiveScreen())),
+            new Module("motionblur", "Motion Blur", "Flou de mouvement de la caméra avec prise en compte de la profondeur", "Appearance", Items.FEATHER,
+                "Flou de mouvement", ()->ModuleSettings.data.motionBlur.enabled, ()->ModuleControls.toggle("motionblur"),
+                ()->minecraft.gui.setScreen(new MotionBlurScreen())),
+            new Module("textrules",ModuleCatalog.name("textrules"),"Remplacer des pseudos ou du texte à l’écran, avec couleurs Minecraft et arc-en-ciel animé &z","Apparence",Items.NAME_TAG,
+                "Remplacer le texte",()->ModuleControls.enabled("textrules"),()->ModuleControls.toggle("textrules"),
+                ()->minecraft.gui.setScreen(new TextRulesScreen())),
             new Module("nameplates", "Noms des joueurs", "Taille, fond et distance, avec les grades du serveur", "Appearance", Items.NAME_TAG,
                 "Noms personnalis\u00e9s", ()->kiru.swing.hud.PlayUiSettings.get().nameplates.enabled,
                 ()->{var s=kiru.swing.hud.PlayUiSettings.get();s.nameplates.enabled=!s.nameplates.enabled;kiru.swing.hud.PlayUiSettings.save();},
@@ -112,6 +128,9 @@ public final class HubScreen extends Screen {
             new Module("bps", "BPS", "Blocs par seconde : moyenne sur les 30 dernières secondes", "Mining", Items.IRON_PICKAXE,
                 "Afficher les BPS", ()->HudLayout.settings.bps.visible,
                 ()->{HudLayout.settings.bps.visible=!HudLayout.settings.bps.visible;HudLayout.save();}, ()->minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.BPS))),
+            new Module("staff", "Staff en ligne", "Pseudos suivis sur Minerite, mode spectateur et historique des horaires", "Affichage", Items.PLAYER_HEAD,
+                "Afficher le staff", ()->ModuleControls.enabled("staff"), ()->ModuleControls.toggle("staff"),
+                ()->minecraft.gui.setScreen(new kiru.swing.hud.StaffSettingsScreen())),
             new Module("fps", "FPS", "Live frames per second", "Controls", Items.CLOCK,
                 "Show fps", () -> HudLayout.settings.fps.visible,
                 () -> { HudLayout.settings.fps.visible = !HudLayout.settings.fps.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.FPS))),
@@ -121,10 +140,6 @@ public final class HubScreen extends Screen {
             new Module("inventory", "Inventory preview", "Hold a key to view your carried items", "Controls", Items.CHEST,
                 "Show inventory preview", () -> HudLayout.settings.inventory.visible,
                 () -> { HudLayout.settings.inventory.visible = !HudLayout.settings.inventory.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.UtilitySettingsScreen(HudLayout.Widget.INVENTORY))),
-            new Module("localcosmetics", "Parures et compagnons", "Parcourir les cosmétiques et les essayer sur votre joueur", "Appearance", Items.FEATHER,
-                "Cosmétiques de "+ClientBrand.name(), kiru.swing.cosmetics.LocalCosmetics::enabled, kiru.swing.cosmetics.LocalCosmetics::toggle, () -> minecraft.gui.setScreen(new kiru.swing.cosmetics.WardrobeScreen())),
-            new Module("cosmetics", "Wardrobe", "Capes, hats and player accessories", "Appearance", Items.ELYTRA,
-                "Show 3D accessories", CosmeticsBridge::accessories, CosmeticsBridge::toggleAccessories, () -> minecraft.gui.setScreen(new CosmeticsScreen())),
             new Module("session", "Mining session", "Drops, earnings and session history", "Mining", Items.NETHERITE_SCRAP,
                 "Show session HUD", () -> HudLayout.settings.session.visible,
                 () -> { HudLayout.settings.session.visible = !HudLayout.settings.session.visible; HudLayout.save(); }, () -> minecraft.gui.setScreen(new StatsScreen())),
@@ -149,19 +164,15 @@ public final class HubScreen extends Screen {
                 () -> { ModuleSettings.data.chatStyle.enabled = !ModuleSettings.data.chatStyle.enabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new kiru.swing.hud.ChatStyleScreen())),
             new Module("cameralock","Verrouillage de la caméra","Fixer la direction et l’inclinaison de la vue","Controls",Items.ENDER_EYE,
                 "Verrouillage actif",()->CameraLock.settings().enabled,()->CameraLock.enabled(!CameraLock.settings().enabled),()->minecraft.gui.setScreen(new CameraLockScreen())),
-            new Module("smartauto","Minage intelligent","Balayage dolphin, déplacements coordonnés et contournement des obstacles","Mining",Items.DIAMOND_PICKAXE,
-                "Activer le parcours",()->SmartMining.settings().enabled,()->SmartMining.enabled(!SmartMining.settings().enabled),()->minecraft.gui.setScreen(new SmartMiningScreen())),
-            new Module("clicker","Mine de poche","Un clicker de minage complet : équipe, ateliers, expéditions et prestige","Jeux",Items.EMERALD,
-                "Production locale active",()->ModuleSettings.data.clickerEnabled,()->kiru.swing.clicker.ClickerRuntime.enabled(!ModuleSettings.data.clickerEnabled),()->kiru.swing.clicker.ClickerRuntime.open(this)),
-            new Module("auto", "Auto mining", "Forward movement and held mining", "Controls", Items.IRON_PICKAXE,
-                "Allow auto mining", () -> ModuleSettings.data.autoMiningEnabled,
-                () -> { ModuleSettings.data.autoMiningEnabled = !ModuleSettings.data.autoMiningEnabled; if (!ModuleSettings.data.autoMiningEnabled) { AutoMining.stop(); } ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
+            new Module("autotnt","Pose automatique de TNT","Vol en ligne droite avec le poseur primordial et réapprovisionnement en boutique","Mining",Items.TNT,
+                "Pose en cours",AutoTnt::active,AutoTnt::toggle,()->minecraft.gui.setScreen(new AutoTntScreen())),
+            new Module("oresweep", ModuleCatalog.name("oresweep"), "Survolez une galerie ouverte et minez les minerais visibles de votre choix avec /fly.", "Mining", Items.DIAMOND_ORE,
+                "Collecte en cours", OreSweep::active, OreSweep::toggle, () -> minecraft.gui.setScreen(new OreSweepScreen())),
+            new Module("auto", ModuleCatalog.name("auto"), "Minage en galeries droites, espacées de deux blocs", "Mining", Items.IRON_PICKAXE,
+                "Minage en cours", AutoMining::active, AutoMining::toggleSession, () -> minecraft.gui.setScreen(new AutoMiningScreen())),
             new Module("wheel", "Command wheel", "Your commands, one key away", "Controls", Items.COMPASS,
                 "Command wheel", () -> ModuleSettings.data.commandWheel,
-                () -> { ModuleSettings.data.commandWheel = !ModuleSettings.data.commandWheel; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new WheelSettingsScreen())),
-            new Module("angles", "Saved angles", "One key for your yaw and pitch", "Controls", Items.SPYGLASS,
-                "Angle shortcut", () -> ModuleSettings.data.viewAnglesEnabled,
-                () -> { ModuleSettings.data.viewAnglesEnabled = !ModuleSettings.data.viewAnglesEnabled; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new LookAnglesScreen()))
+                () -> { ModuleSettings.data.commandWheel = !ModuleSettings.data.commandWheel; ModuleSettings.save(); }, () -> minecraft.gui.setScreen(new WheelSettingsScreen()))
         );
         var combined=new ArrayList<>(modules);
         for(var extension:kiru.swing.addons.AddonManager.modules())combined.add(new Module(kiru.swing.addons.AddonManager.moduleId(extension),extension.name,extension.description,"Extensions",Items.PAPER,"Module d’extension",extension::active,()->extension.enabled(!extension.enabled),()->kiru.swing.addons.AddonsScreen.details(this,extension.owner().manifest.id())));
@@ -224,11 +235,14 @@ public final class HubScreen extends Screen {
         addRenderableWidget(new StatsScreen.FlatButton(x+12,y+l.height()-25,87,"Accès rapides",()->minecraft.gui.setScreen(new QuickActionsScreen(this))));
     }
     private com.google.gson.JsonObject webModel(){
-        var model=kiru.swing.web.WebUi.page("modules","Vos modules","Recherchez un module ou ouvrez ses réglages.");var nav=new com.google.gson.JsonArray();for(int i=0;i<CATEGORIES.length;i++)nav.add(kiru.swing.web.WebUi.object("id","category:"+i,"label",CATEGORIES[i],"selected",category==i));model.add("navigation",nav);model.addProperty("directoryId",directoryId);model.addProperty("query",query);model.addProperty("total",modules.size());model.addProperty("active",modules.stream().filter(m->m.enabled().getAsBoolean()).count());
+        var model=kiru.swing.web.WebUi.page("modules","Vos modules","Recherchez un module ou ouvrez ses réglages.");var nav=new com.google.gson.JsonArray();for(int i=0;i<CATEGORIES.length;i++)nav.add(kiru.swing.web.WebUi.object("id","category:"+i,"label",CATEGORIES[i],"selected",category==i));model.add("navigation",nav);model.addProperty("prestigePlanner",RemoteModules.allowed("crafting"));model.addProperty("directoryId",directoryId);model.addProperty("query",query);model.addProperty("total",modules.size());model.addProperty("active",modules.stream().filter(m->m.enabled().getAsBoolean()).count());
         var cards=new com.google.gson.JsonArray();for(var module:filtered())cards.add(kiru.swing.web.WebUi.object("id",module.id(),"label",module.name(),"help",module.description(),"category",module.category(),"hasHud",!ModuleCatalog.widgets(module.id()).isEmpty(),"checked",module.enabled().getAsBoolean(),"disabled",!RemoteModules.allowed(module.id()),"reason",RemoteModules.allowed(module.id())?"":RemoteModules.reason(module.id()),"selected",selected.equals(module.id()),"icon",module.id(),"showIcon",kiru.swing.ui.UiOptions.current.icons&&kiru.swing.ui.UiOptions.current.module(module.id()).icon,"showDescription",kiru.swing.ui.UiOptions.current.descriptions&&kiru.swing.ui.UiOptions.current.module(module.id()).description,"style",kiru.swing.ui.UiOptions.current.cardStyle(module.id()).name(),"customAccent",kiru.swing.ui.UiOptions.current.module(module.id()).accent,"favourite",kiru.swing.ui.UiOptions.current.module(module.id()).favourite));model.add("cards",cards);
+        kiru.swing.hud.HudProfiles.describe(model);
         var footer=new com.google.gson.JsonArray();for(String[] item:new String[][]{{"quickActions","Accès rapides · Ctrl + K"},{"shortcuts","Raccourcis"},{"settings","Réglages"},{"wiki","Wiki"},{"addons","Extensions"},{"hud","Modifier le HUD"},{"back","Fermer"}})footer.add(kiru.swing.web.WebUi.object("id",item[0],"label",item[1]));model.add("footer",footer);return model;
     }
     private void webAction(String id,String value){
+        if(id.equals("prestigePlan")&&RemoteModules.allowed("crafting")){minecraft.gui.setScreen(new kiru.swing.craft.PrestigeScreen(this));return;}
+        if(kiru.swing.hud.HudProfiles.handle(id,value))return;
         if(id.equals("search")){query=value.substring(0,Math.min(80,value.length()));return;}
         if(id.startsWith("category:")){int next=Integer.parseInt(id.substring(9));if(next>=0&&next<CATEGORIES.length){category=next;page=0;}return;}
         if(id.startsWith("pin:")||id.startsWith("panel:")||id.startsWith("toggle:")||id.startsWith("open:")||id.startsWith("customize:")){String target=id.substring(id.indexOf(':')+1);modules.stream().filter(m->m.id().equals(target)).findFirst().ifPresent(m->{if(!RemoteModules.allowed(m.id()))return;selected=m.id();if(id.startsWith("pin:")){
@@ -316,6 +330,9 @@ public final class HubScreen extends Screen {
             case FAVOURITES->kiru.swing.ui.UiOptions.current.module(m.id()).favourite;
         }).toList();
     }
+    String descriptionFor(String id) {
+        return modules.stream().filter(m -> m.id().equals(id)).map(Module::description).findFirst().orElse("");
+    }
     private Module selected() { return modules.stream().filter(m -> m.id().equals(selected)).findFirst().orElse(modules.getFirst()); }
     private void configure(Module module){
         selected=module.id();openedSelection=true;
@@ -353,13 +370,8 @@ public final class HubScreen extends Screen {
                 if (y + 22 <= bottom) { quickToggle(x, y, w, "Command suggestions", () -> ModuleSettings.data.chatStyle.commandSuggestions, () -> { ModuleSettings.data.chatStyle.commandSuggestions = !ModuleSettings.data.chatStyle.commandSuggestions; ModuleSettings.save(); }); y += 27; }
                 if (y + 22 <= bottom) { quickToggle(x, y, w, "Chat header", () -> ModuleSettings.data.chatStyle.header, () -> { ModuleSettings.data.chatStyle.header = !ModuleSettings.data.chatStyle.header; ModuleSettings.save(); }); }
             }
-            case "auto" -> {
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Walk forward", () -> ModuleSettings.data.autoMining.forward, () -> { ModuleSettings.data.autoMining.forward = !ModuleSettings.data.autoMining.forward; ModuleSettings.save(); }); y += 27; }
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Hold mining input", () -> ModuleSettings.data.autoMining.mine, () -> { ModuleSettings.data.autoMining.mine = !ModuleSettings.data.autoMining.mine; ModuleSettings.save(); }); y += 27; }
-                if (y + 22 <= bottom) { quickToggle(x, y, w, "Apply saved angles", () -> ModuleSettings.data.autoMining.applyAngles, () -> { ModuleSettings.data.autoMining.applyAngles = !ModuleSettings.data.autoMining.applyAngles; ModuleSettings.save(); }); }
-            }
+            case "auto" -> { if(y+18<=bottom)labels.add(new DetailLabel(AutoMining.status(),x,y+5)); }
             case "objectives" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Completed goals stay visible", x, y + 5)); } }
-            case "angles" -> { if (y + 18 <= bottom) { labels.add(new DetailLabel("Shortcut: " + LookAngles.binding(), x, y + 5)); } }
             default -> { }
         }
         addRenderableWidget(new StatsScreen.FlatButton(x,layout.y()+layout.height()-77,w,"Personnaliser ce module",()->minecraft.gui.setScreen(new kiru.swing.ui.ModuleOptionsScreen(module.id(),this))));

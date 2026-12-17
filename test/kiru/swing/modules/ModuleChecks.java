@@ -3,10 +3,158 @@ package kiru.swing.modules;
 import com.google.gson.Gson;
 
 public final class ModuleChecks {
+    private static void glyphChecks(){
+        var index=PackGlyphs.entries();
+        require(index.size()==802 && index.values().stream().filter(s->s.startsWith("minerite:")).count()==572,"Missing pack symbols");
+        var noel=new TextRules.Rule("\ua614","Véctor",index.get("\ua614"),-1).resolve();
+        require(noel.look()==1 && noel.replacement().equals("VECTOR"),"Christmas badge mapping");
+        require(TextRules.replace("NOEL",java.util.List.of(noel),0)==null,"Replaced a regular word");
+        var result=TextRules.replace("\ua614",java.util.List.of(noel),0);
+        var letters=new StringBuilder();
+        result.accept((i,s,cp)->{
+            require(s.getFont().equals(PackGlyphs.FONT),"Incorrect label font");
+            if(cp!=PackGlyphs.JOIN && cp!=PackGlyphs.TREE_JOIN)letters.appendCodePoint(cp);
+            return true;
+        });
+        require(letters.length()==8 && letters.charAt(0)==PackGlyphs.letter(1,PackGlyphs.LEFT)
+                && letters.charAt(7)==PackGlyphs.letter(1,PackGlyphs.RIGHT),"Christmas decoration");
+        var rows=new java.util.HashSet<Integer>();
+        index.forEach((code,file)->{
+            var rule=new TextRules.Rule(code,"TEST",file,-1).resolve();
+            require(rule!=null && rule.find().equals(code),"Alias mismatch "+file);
+            if(file.contains("tags/rarities/"))rows.add(rule.look());
+        });
+        require(rows.size()==22&&!rows.contains(0),"Missing rarity styles");
+        try(var png=ModuleChecks.class.getResourceAsStream("/assets/kiru/textures/font/badges.png");
+            var json=ModuleChecks.class.getResourceAsStream("/assets/kiru/font/badges.json")){
+            var sheet=javax.imageio.ImageIO.read(png);
+            var definition=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(json,java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonArray("providers").get(1);
+            var font=net.minecraft.client.gui.font.providers.BitmapProvider.Definition.CODEC.codec()
+                .parse(com.mojang.serialization.JsonOps.INSTANCE,definition).getOrThrow();
+            require(font.codepointGrid().length==PackGlyphs.LOOKS.size()+1 && sheet.getHeight()==8*font.codepointGrid().length,"Font row count");
+            for(int r=0;r<font.codepointGrid().length;r++)for(int x=0;x<=PackGlyphs.RIGHT;x++)
+                require(font.codepointGrid()[r][x]==PackGlyphs.letter(r,x),"Missing glyph");
+        }catch(java.io.IOException e){throw new AssertionError(e);}
+        System.out.println("GLYPH_CHECKS_PASSED 802 targets, 22 styles and Christmas lettering");
+    }
+    private static void textRules(){
+        var s=new TextRules.Settings();
+        s.rules.add(new TextRules.Rule("", "bad"));
+        s.rules.add(new TextRules.Rule("Alex", "&z&lRGB&r!"));
+        s.rules.add(new TextRules.Rule("RGB", "loop"));
+        s.rules.add(new TextRules.Rule("old", ""));
+        s.sanitize();
+        require(s.rules.size()==3,"Empty search allowed");
+        var original=net.minecraft.network.chat.Component.literal("Al").append(net.minecraft.network.chat.Component.literal("ex").withStyle(net.minecraft.ChatFormatting.BLUE)).append(" oldAlex");
+        var seq=TextRules.replace(original,s.rules,0);
+        var styles=new java.util.ArrayList<net.minecraft.network.chat.Style>();
+        var result=new StringBuilder();
+        seq.accept((i,style,c)->{result.appendCodePoint(c);styles.add(style);return true;});
+        require(result.toString().equals("RGB! RGB!")&&original.getString().equals("Alex oldAlex"),"Substitution changed source or repeated itself");
+        require(styles.get(0).isBold()&&!styles.get(3).isBold()&&styles.get(3).getColor()==null&&
+                !styles.get(0).getColor().equals(styles.get(1).getColor()),"Rainbow, bold or reset failed");
+        var later=TextRules.replace("Alex",s.rules,35);
+        later.accept((i,style,c)->{require(!style.getColor().equals(styles.get(0).getColor()),"Rainbow was static");return false;});
+        var plain=TextRules.replace("§aA§blex",java.util.List.of(new TextRules.Rule("Alex","&cX§9Y")),0);
+        plain.accept((i,style,c)->{require(style.getColor().getValue()==(i==0?0xff5555:0x5555ff),"Incorrect legacy colors");return true;});
+        System.out.println("TEXT_RULES_PASSED styles, split text, nonrecursive replacement, removal, animated rainbow and reset");
+    }
+    private static void joinScreenChecks(){
+        var guard=new JoinScreenGuard();
+        long start=1_000_000_000_000L, now=start+1_000_000_000L;
+        guard.begin("play.minerite.fr:25565");
+        require(guard.ignoreSign(12,now),"Automatic join sign replaced the active screen");
+        require(guard.keepScreen(true,true,false,false),"Empty close interrupted a local menu or chat");
+        require(!guard.keepScreen(false,true,false,false)&&!guard.keepScreen(true,false,false,false),
+            "Real container closure must reach Minecraft");
+        require(!guard.keepScreen(true,true,true,false)&&!guard.keepScreen(true,true,false,true),
+            "Cursor or grid contents must be handled by Minecraft");
+        guard.useBlock(12,13,now);
+        require(guard.ignoreSign(14,now)&&!guard.ignoreSign(12,now)&&guard.ignoreSign(12,now+1),
+            "Direct sign edit must match its position and allow one editor");
+        guard.useBlock(12,13,now);
+        require(!guard.ignoreSign(13,now),"Placed sign blocked");
+        guard.request(now);
+        require(!guard.ignoreSign(14,now+1)&&guard.ignoreSign(14,now+2),"Prompt reused a previous request");
+        guard.request(now);
+        require(guard.ignoreSign(14,now+3_000_000_000L),"Expired request allowed a sign");
+        long later=now+3_600_000_000_000L;
+        require(guard.ignoreSign(14,later)&&guard.keepScreen(true,true,false,false),"Protection expired mid-session");
+        guard.request(later);
+        guard.resetInteractions();
+        require(guard.ignoreSign(14,later+1),"Mine selector allowed a sign after teleport");
+        guard.useBlock(12,13,later);
+        guard.resetInteractions();
+        require(guard.ignoreSign(12,later+1),"Block use leaked across worlds");
+        guard.request(later);
+        guard.begin("minerite.fr");
+        require(guard.ignoreSign(12,now)&&guard.ignoreSign(14,now),"Respawn retained pending interactions");
+        guard.useBlock(12,13,later);
+        require(!guard.ignoreSign(12,later+1),"Deliberate sign edit failed after world change");
+        for(String other:new String[]{"notminerite.fr","minerite.fr.invalid",null}){
+            guard.begin(other);
+            require(!guard.ignoreSign(12,later)&&!guard.keepScreen(true,true,false,false),"Unrelated address affected");
+        }
+    }
+
     public static void main(String[] args) {
-        require(ModuleCatalog.ORDER.size()==32 && ModuleCatalog.ORDER.stream().distinct().count()==32,"Module navigation lost or duplicated an entry");
+        textRules();
+        glyphChecks();
+        joinScreenChecks();
+        require(ModuleCatalog.widgets("staff").equals(java.util.List.of(kiru.swing.hud.HudLayout.Widget.STAFF))
+                && ModuleCatalog.category("staff").equals("Affichage"),"Staff module missing from display/HUD controls");
+        require(ModuleCatalog.ORDER.size()==38 && ModuleCatalog.ORDER.stream().distinct().count()==ModuleCatalog.ORDER.size(),"Module navigation lost or duplicated an entry");
+        require(QuietTnt.sound("minecraft","entity.generic.explode",true,false)
+            && QuietTnt.sound("minecraft","entity.tnt.primed",false,true)
+            && !QuietTnt.sound("minecraft","entity.tnt.primed",true,false)
+            && !QuietTnt.sound("minecraft","entity.generic.explode",false,true)
+            && !QuietTnt.sound("minecraft","block.stone.break",true,true)
+            && !QuietTnt.sound("minerite","entity.generic.explode",true,true),"Quiet TNT sound filters");
+        CrateChecks.run();
+        AtlasArchiveChecks.run();
+        for(int span:new int[]{16,32,80,224}){
+            var v=new MapView(0,23,641,319,-3528,408,span);
+            require(v.chunkX(320)==-221 && v.chunkZ(182)==25,"Map centre");
+            require(v.chunkX(v.sx(-3536)-1)==-222 && v.chunkX(v.sx(-3536)+1)==-221,"Negative chunk edge");
+            require(Math.abs(v.wx(v.sx(-3528))+3528)<.2,"Cursor zoom projection");
+        }
+        require(AtlasTerrain.relief(0xff303030,7)==0xff373737 && AtlasTerrain.relief(0xff000207,-12)==0xff000000
+            && AtlasTerrain.relief(0xfffafffd,12)==0xffffffff,"Map relief clamps RGB channels");
+        var book=new RadarBook();
+        book.receive("[Radar] Chunk -221, 25 : 3 type(s) de bloc détecté(s)",10);
+        book.receive(" - Ancient débris ▸ ꖒ x2",20);
+        book.receive(" - Ancient débris ▸ ꖑ x11",30);
+        require(book.get(-221,25)==null,"Incomplete scan");
+        book.receive(" - Ancient débris ▸ ꖐ x31",40);
+        var scan=book.get(-221,25);
+        require(scan.items().get(1).raw().equals("- Ancient débris ▸ ꖑ x11") && scan.header().contains("-221, 25"),"Original radar text");
+        require(scan.total()==44 && scan.items().getFirst().rarity().equals("Antique"),"Server radar");
+        book.receive("[Radar] Chunk -221, 25 : 0 type(s) de bloc détecté(s)",50);
+        require(book.get(-221,25).total()==0,"Rescan must replace");
+        book.clear();
+        require(book.get(-221,25)==null,"World reset");
+        require(ModuleCatalog.ORDER.contains("textrules") && "Apparence".equals(ModuleCatalog.category("textrules")),"Missing text rules");
+        for (String resource : java.util.List.of("kiru/swing/modules/SmartMining.class", "kiru/swing/modules/LookAngles.class",
+                "kiru/swing/modules/CosmeticsBridge.class", "kiru/swing/clicker/ClickerRuntime.class",
+                "assets/kiru/web/clicker.js", "third-party/cosmetica/NOTICE")) {
+            require(ModuleChecks.class.getClassLoader().getResource(resource)==null, "Stale module in build output: "+resource);
+        }
+        require(ModuleChecks.class.getClassLoader().getResource("kiru/swing/cosmetics/CosmeticCatalogScreen.class")!=null,
+                "The local cosmetics browser must remain available outside the module list");
+        for (String id : java.util.List.of("perspective","motionblur")) {
+            require(ModuleCatalog.ORDER.contains(id) && "Apparence".equals(ModuleCatalog.category(id))
+                && !id.equals(ModuleCatalog.name(id)), "Missing camera module " + id);
+        }
         require(ModuleCatalog.matches("eclat pioche","Atelier de pioches","Éclat, taille et animation"),"French search must ignore accents and match multiple terms");
         require(!ModuleCatalog.matches("pioche solde","Atelier de pioches","Modèles et animations"),"Search accepted an unrelated module");
+        require(ModuleCatalog.ORDER.contains("oresweep") && "Minage".equals(ModuleCatalog.category("oresweep")), "Missing tunnel collection module");
+        require("Minage".equals(ShortcutLayout.describe("key.vector.ore_sweep","").group()), "Missing tunnel collection shortcut");
+        require("Minage".equals(ModuleCatalog.category("auto")), "Auto mining belongs under Minage");
+        require(ModuleCatalog.ORDER.contains("auto") && ModuleCatalog.ORDER.contains("autotnt"), "Missing mining tools");
+        require(!java.util.Arrays.asList(ModuleCatalog.CATEGORIES).contains("Jeux"), "Empty game category");
+        for(String retired:java.util.List.of("smartauto","angles","clicker","cosmetics","localcosmetics"))
+            require(!ModuleCatalog.ORDER.contains(retired), "Retired module is still listed: "+retired);
         for(String id:ModuleCatalog.ORDER)require(java.util.Arrays.asList(ModuleCatalog.CATEGORIES).contains(ModuleCatalog.category(id)),"Module has no public category: "+id);
         require(ModuleCatalog.category("counters").equals("Affichage") && ModuleCatalog.category("servermenus").equals("Interfaces"),"Navigation does not group related tasks");
         var overlay=new BlockOverlaySettings();overlay.borderHex="#12abEF";overlay.fillHex="bad";overlay.lineWidth=99;overlay.fillOpacity=Double.NaN;overlay.rainbowSeconds=0;overlay.sanitize();
@@ -31,28 +179,13 @@ public final class ModuleChecks {
         orbit.scroll(-1000);orbit.drag(-100000,-10000);
         require(orbit.zoom==.55f&&orbit.pitch==-65&&Float.isFinite(orbit.yaw),"Preview zoom or rotation overflow");
         orbit.reset();require(orbit.yaw==-25&&orbit.pitch==8&&orbit.zoom==1,"Preview reset changed");
-        var auto = new AutoMiningState();
-        auto.start(true); auto.tick(true, true);
-        require(auto.active && !auto.sprint, "Held Shift changed mode on activation");
-        auto.tick(true, false); auto.tick(true, true);
-        require(auto.sprint, "Shift tap did not enable sprint");
-        auto.tick(true, true); auto.tick(true, true);
-        require(auto.sprint, "Held Shift repeatedly toggled sprint");
-        auto.tick(true, false); auto.tick(true, true);
-        require(!auto.sprint, "Second Shift tap did not restore walking");
-        auto.tick(false, true);
-        require(!auto.active && !auto.sprint, "Blocked input did not stop automation");
-        auto.start(false); auto.stop(); auto.tick(true, true);
-        require(!auto.active && !auto.sprint, "Stopped session restarted from Shift");
-        auto.start(false);auto.synchronizeShift(true);auto.tick(true,true);
-        require(!auto.sprint,"Shift held in a menu toggled sprint after closing");
         require(!new CameraLockSettings().enabled,"Camera lock unexpectedly enabled by default");
         var lock=new CameraLockSettings();lock.target=null;lock.sanitize();require(lock.target!=null,"Camera lock target migration failed");
         var oldPreferences = new Gson().fromJson("{}", ModuleSettings.Data.class);
-        require(oldPreferences.autoMiningEnabled && oldPreferences.viewAnglesEnabled, "New switches disabled existing shortcuts during migration");
-        oldPreferences.autoMiningEnabled = false; oldPreferences.viewAnglesEnabled = false;
+        require(oldPreferences.autoMiningEnabled, "Auto mining shortcut lost during migration");
+        oldPreferences.autoMiningEnabled = false;
         var savedPreferences = new Gson().fromJson(new Gson().toJson(oldPreferences), ModuleSettings.Data.class);
-        require(!savedPreferences.autoMiningEnabled && !savedPreferences.viewAnglesEnabled, "Module switch states did not persist");
+        require(!savedPreferences.autoMiningEnabled, "Auto mining shortcut state did not persist");
         var options = new ModuleSettings.AutoMiningSettings();
         var chat = new ModuleSettings.ChatStyle(); chat.opacity = Double.NaN; chat.lineHeight = 999; chat.sanitize();
         require(chat.opacity == .85 && chat.lineHeight == 16 && chat.enabled, "Chat preferences allowed invalid values");

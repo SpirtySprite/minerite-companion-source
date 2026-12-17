@@ -39,8 +39,8 @@ public final class MiningStats {
     public static volatile String saveError = "";
 
     public static void initialize() {
-        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.mining_stats", com.mojang.blaze3d.platform.InputConstants.KEY_F8,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "mining"))));
+        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.mining_stats", com.mojang.blaze3d.platform.InputConstants.KEY_F8,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("vector", "mining"))));
         try {
             if (Files.exists(FILE)) {
                 var loaded = GSON.fromJson(Files.readString(FILE), SessionBook.class);
@@ -62,14 +62,14 @@ public final class MiningStats {
         var mc=Minecraft.getInstance();if(level!=mc.level||mc.player==null)return;
         if(blockLevel!=level){blockLevel=level;attempts.clear();confirmed.clear();}
         long key=pos.asLong();if(!replacement.isAir()){confirmed.remove(key);return;}
-        if(book.active==null||book.active.paused||mc.gui.screen()!=null||lastMining==0||System.nanoTime()-lastMining>3_000_000_000L||mc.player.blockPosition().distSqr(pos)>32*32)return;
+        if(book.active==null||book.active.paused||!kiru.swing.hud.HudLayout.gameplay(mc.gui.screen())||lastMining==0||System.nanoTime()-lastMining>3_000_000_000L||mc.player.blockPosition().distSqr(pos)>32*32)return;
         Long attempt=attempts.remove(key);boolean predicted=attempt!=null&&System.nanoTime()-attempt<3_000_000_000L;
-        if((!level.getBlockState(pos).isAir()||predicted)&&confirmed.add(key)){book.active.observedBlocks++;kiru.swing.clicker.ClickerRuntime.minedBlock();kiru.swing.addons.AddonManager.blockMined(pos);while(confirmed.size()>8192)confirmed.remove(confirmed.iterator().next());}
+        if((!level.getBlockState(pos).isAir()||predicted)&&confirmed.add(key)){book.active.observedBlocks++;kiru.swing.addons.AddonManager.blockMined(pos);while(confirmed.size()>8192)confirmed.remove(confirmed.iterator().next());}
     }
 
     public static void mining() {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.gui.screen() != null) { return; }
+        if (mc.player == null || !kiru.swing.hud.HudLayout.gameplay(mc.gui.screen())) { return; }
         var held = mc.player.getMainHandItem();
         var model = held.get(DataComponents.ITEM_MODEL);
         if (!held.is(ItemTags.PICKAXES) && (model == null || !model.getPath().contains("pickaxe"))) { return; }
@@ -135,7 +135,7 @@ public final class MiningStats {
             book.active.elapsedMillis += Math.min(2000, Math.max(0, (now - lastTick) / 1_000_000));
         }
         lastTick = now;
-        boolean collect=book.active!=null&&!book.active.paused&&mc.gui.screen()==null&&mc.player.containerMenu==mc.player.inventoryMenu&&mc.player.containerMenu.getCarried().isEmpty()
+        boolean collect=book.active!=null&&!book.active.paused&&kiru.swing.hud.HudLayout.gameplay(mc.gui.screen())&&mc.player.containerMenu==mc.player.inventoryMenu&&mc.player.containerMenu.getCarried().isEmpty()
                 &&now-joined>1_500_000_000L&&lastMining>0&&now-lastMining<3_000_000_000L;
         if(!collect){deltas.reset();periodicSave(now);return;}
         var sample=snapshot(true);var counts=sample.counts();var details=sample.details();

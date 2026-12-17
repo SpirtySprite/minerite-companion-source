@@ -7,7 +7,41 @@ import kiru.swing.menus.MenuRules.Kind;
 
 public final class MenuChecks {
     private static void require(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    private static void auctionSellPrices() {
+        String host = "play.minerite.fr";
+        String[][] cases = {
+            {"800m", "800000000"}, {"8.5b", "8500000000"}, {"8,5B", "8500000000"},
+            {"13.89b", "13890000000"}, {"1.25K", "1250"}, {".5m", "500000"},
+            {"0.0010k", "1"}, {"0.000000001b", "1"}, {"1T", "1000000000000"},
+            {"9.007199254740993Q", "9007199254740993"}
+        };
+        for (var example : cases) {
+            var input = "ah sell " + example[0];
+            var normalized = AuctionSellPrice.expand(input, host);
+            require(normalized.equals("ah sell " + example[1]), "Incorrect auction price " + input);
+            require(normalized.equals(AuctionSellPrice.expand(normalized, host)), "Repeated expansion " + input);
+            var hint = AuctionSellPrice.hint("/" + input, host);
+            require(hint != null && hint.replace(" ", "").equals("→" + example[1]), "Wrong preview " + input);
+        }
+        require(AuctionSellPrice.hint("/ah sell 8.5b", host).equals("  → 8 500 000 000"), "Preview separators");
+        require(AuctionSellPrice.expand("AH   SELL  2M ", "MINERITE.FR:25565").equals("AH   SELL  2000000"),
+            "Case, spacing and explicit server port");
+        for (String input : List.of("ah", "ah sell", "ah sell 8500000000", "ah sell 0m", "ah sell -2m",
+                "ah sell 1.0001k", "ah sell 8..5b", "ah sell 1e5m", "ah sell 1,000.5m", "ah sell 800mm",
+                "ah sell 1.5x", "ah sell 800m 2", "ah sell " + "9".repeat(245) + "q", "ah buy 8.5b",
+                "msg player ah sell 800m", "ah sellall 2k", "sell 800m", "ah sell 800m\nother")) {
+            require(AuctionSellPrice.expand(input, host).equals(input), "Unexpected conversion " + input);
+            require(AuctionSellPrice.hint("/" + input, host) == null, "Unexpected preview " + input);
+        }
+        for (String server : new String[]{null, "other.net", "notminerite.fr", "minerite.fr.other.net"}) {
+            require("ah sell 800m".equals(AuctionSellPrice.expand("ah sell 800m", server)), "Wrong server");
+            require(AuctionSellPrice.hint("/ah sell 800m", server) == null, "Preview on wrong server");
+        }
+        require(AuctionSellPrice.hint("ah sell 800m", host) == null, "Preview in ordinary chat");
+    }
+
     public static void main(String[] args){
+        auctionSellPrices();
         require(BrowserRecipeRules.custom("minecraft:paper","nexo:primordial_ingot",false)&&BrowserRecipeRules.custom("minecraft:paper","minecraft:paper",true),"Custom server recipes filtered out");
         require(BrowserRecipeRules.custom("minecraft:paper","minecraft:minerite/primordial_ingot",false),"Server model alias in the Minecraft namespace filtered out");
         require(!BrowserRecipeRules.custom("minecraft:diamond_pickaxe","minecraft:diamond_pickaxe",false),"Ordinary vanilla item treated as server custom");
@@ -213,6 +247,7 @@ public final class MenuChecks {
             require(l.cardWidth()-(l.cardWidth()<100?34:38)>=44 && l.bodyWidth()-(l.cardWidth()+8)*l.columns()+8>=6,"Ore grid clips names or scrollbar");
         }
         var shop=MenuRules.fit(640,400,Kind.SHOP);
+        require(shop.rows()==2&&shop.cardHeight()>=77,"Shop gallery lost the item preview or price row");
         require(shop.rail()>0 && shop.bodyX()>shop.x()+shop.rail(),"Shop category rail overlaps the products");
         var workshop=MenuRules.fit(640,400,Kind.UPGRADES,false,3);
         require(workshop.columns()==1 && workshop.rows()==3 && workshop.capacity()==3,"Workshop should compare three upgrades in aligned rows");
@@ -224,9 +259,12 @@ public final class MenuChecks {
             require(listings.columns()*(listings.cardWidth()+8)-8<=listings.bodyWidth()-6,"Personal auction cards cover scroll thumb");
         }
         var shortListings=MenuRules.fit(720,450,Kind.MY_AUCTIONS,false,6);
-        require(shortListings.rows()==2&&shortListings.height()<250&&Math.abs(shortListings.y()*2+shortListings.height()-450)<=1,
+        require(shortListings.rows()==2&&shortListings.height()<250&&Math.abs(shortListings.y()*2+shortListings.height()-450-31)<=1,
                 "A short personal auction page should fit its rows and stay centered");
         var wideShop=MenuRules.fit(720,450,Kind.SHOP);
+        require(MenuRules.fit(720,450,Kind.ORES,true).columns()==3&&MenuRules.fit(720,450,Kind.AUTOSELL).rows()==2,"Module gallery should keep three columns and two rows");
+        var priorLayout=kiru.swing.ui.UiOptions.current.layout;
+        kiru.swing.ui.UiOptions.current.layout=kiru.swing.ui.UiOptions.Layout.COMPACT;
         require(MenuRules.fit(720,450,Kind.ORES,true).columns()>=4,"Ore index should fit four readable columns at scale two");
         for(int sw:new int[]{320,342,480}){
             var oreLayout=MenuRules.fit(sw,300,Kind.ORES,true);
@@ -238,7 +276,10 @@ public final class MenuChecks {
         require(wideAutosell.columns()>=3&&wideAutosell.capacity()>=18,"Wide autosell grid lost its compact density");
         var compactAutosell=MenuRules.fit(320,240,Kind.AUTOSELL);
         require(compactAutosell.columns()==2&&compactAutosell.bodyY()>=compactAutosell.y()+115,"Compact autosell filters overlap the two-column rule grid");
-        require(wideShop.columns()>=5 && wideShop.capacity()>=30,"The wide shop should show five products across and six rows");
+        require(wideShop.columns()==3&&wideShop.rows()==2,"Wide shop gallery dimensions");
+        var denseShop=MenuRules.fit(720,450,Kind.SHOP);
+        kiru.swing.ui.UiOptions.current.layout=priorLayout;
+        require(denseShop.columns()>=5 && denseShop.capacity()>=30,"Compact shop density regressed");
         require(wideShop.columns()*(wideShop.cardWidth()+8)-8<=wideShop.bodyWidth()-6,"Shop scrollbar overlaps products");
         var personal=MenuRules.fit(320,240,Kind.MY_AUCTIONS);
         require(personal.columns()==2&&personal.cardWidth()>=108,"Compact personal listings need two readable tiles per row");

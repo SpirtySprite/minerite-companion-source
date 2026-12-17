@@ -16,7 +16,7 @@ public final class ObjectivesPanel {
     public static void draw(GuiGraphicsExtractor graphics, boolean preview) {
         var minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null || !preview && minecraft.gui.hud.isHidden()
-                || !preview && (!MineriteCompanion.objectivesEnabled() || minecraft.gui.screen() != null
+                || !preview && (!MineriteCompanion.objectivesEnabled() || !kiru.swing.hud.HudLayout.gameplay(minecraft.gui.screen())
                 || !kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.OBJECTIVES).visible)) { return; }
         ItemLore lore = minecraft.player.getMainHandItem().get(DataComponents.LORE);
         if (lore != lastLore) {

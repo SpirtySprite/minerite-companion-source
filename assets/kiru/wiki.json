@@ -175,7 +175,6 @@
             "250 000 coins",
             "Atteindre le niveau 100",
             "Posséder 1 lingot(s) Mythique",
-            "Posséder 2 lingot(s) Antique",
             "Miner 16 fragments Ultime",
             "Miner 250 débris"
           ]
@@ -195,7 +194,7 @@
           "lines": [
             "500 000 coins",
             "Atteindre le niveau 115",
-            "Posséder 2 lingot(s) Mythique",
+            "Posséder 1 lingot(s) Mythique",
             "Posséder 3 lingot(s) Antique",
             "Posséder 3 lingot(s) Ultime",
             "Miner 10 fragments Antique",
@@ -217,8 +216,8 @@
           "lines": [
             "850 000 coins",
             "Atteindre le niveau 130",
-            "Posséder 3 lingot(s) Mythique",
-            "Posséder 2 lingot(s) Antique",
+            "Posséder 2 lingot(s) Mythique",
+            "Posséder 1 lingot(s) Antique",
             "Miner 4 fragments Mythique",
             "Miner 750 débris"
           ]
@@ -238,9 +237,10 @@
           "lines": [
             "1 500 000 coins",
             "Atteindre le niveau 150",
-            "Posséder 1 lingot(s) Ancestral",
-            "Miner 3 fragments Ancestral",
-            "Miner 10 fragments Mythique",
+            "Posséder 2 lingot(s) Mythique",
+            "Posséder 3 lingot(s) Antique",
+            "Miner 2 fragments Ancestral",
+            "Miner 7 fragments Mythique",
             "Miner 1 000 débris"
           ]
         }
@@ -260,8 +260,7 @@
             "3 500 000 coins",
             "Atteindre le niveau 250",
             "Posséder 1 lingot(s) Ancestral",
-            "Posséder 2 lingot(s) Mythique",
-            "Miner 6 fragments Ancestral",
+            "Miner 4 fragments Ancestral",
             "Miner 1 250 débris"
           ]
         }

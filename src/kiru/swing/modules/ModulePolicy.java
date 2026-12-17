@@ -14,7 +14,8 @@ public final class ModulePolicy {
         if(root.get("schema").getAsInt()!=1)throw new IllegalArgumentException("Unknown policy schema");
         var rules=new LinkedHashMap<String,Rule>();
         for(var entry:root.getAsJsonObject("disabled").entrySet()){
-            if(!ModuleCatalog.ORDER.contains(entry.getKey())&&!entry.getKey().equals("addons"))continue;
+            // Older policies can still restrict local cosmetics accessed through the main menu.
+            if(!ModuleCatalog.ORDER.contains(entry.getKey())&&!Set.of("addons","cosmetics","localcosmetics").contains(entry.getKey()))continue;
             var value=entry.getValue().getAsJsonObject();
             String reason=value.get("reason").getAsString().strip(),min=text(value,"minimum"),max=text(value,"maximum");
             if(reason.isEmpty()||reason.length()>240||reason.chars().anyMatch(Character::isISOControl)||(!min.isEmpty()&&!UpdateRules.version(min))||(!max.isEmpty()&&!UpdateRules.version(max))||(!min.isEmpty()&&!max.isEmpty()&&UpdateRules.compare(min,max)>0))throw new IllegalArgumentException("Invalid policy rule");

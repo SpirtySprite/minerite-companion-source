@@ -46,7 +46,7 @@ public final class KnifeSmoke {
                         }
                     });
                     kiru.swing.hud.HudLayout.settings.session.visible=false;kiru.swing.hud.HudLayout.settings.bps.visible=false;kiru.swing.hud.HudLayout.settings.coordinates.visible=false;kiru.swing.hud.HudLayout.settings.fps.visible=false;
-                    kiru.swing.modules.AutoMining.stop();kiru.swing.modules.SmartMining.enabled(false);
+                    kiru.swing.modules.AutoMining.stop();
                     ModuleSettings.selectModel(ButterflyKnife.ID);ModuleSettings.data.appearance.enabled=true;ModuleSettings.data.appearance.authoredAnimation=true;
                     mc.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Items.NETHERITE_PICKAXE));
                     mc.player.setXRot(0);mc.player.setYRot(0);

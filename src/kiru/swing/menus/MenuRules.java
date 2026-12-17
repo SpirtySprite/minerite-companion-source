@@ -125,6 +125,10 @@ public final class MenuRules {
         public int bodyWidth(){return width-32-rail-(detail>0?detail+14:0);}
         public int capacity(){return columns*rows;}
     }
+    private static int topMargin(int screenHeight,int h){
+        int free=screenHeight-h;
+        return free>=37?(free+31)/2:free/2;
+    }
     public static Layout fit(int sw,int sh,Kind kind){
         return fit(sw,sh,kind,false);
     }
@@ -134,22 +138,34 @@ public final class MenuRules {
     public static Layout fit(int sw,int sh,Kind kind,boolean categories,int entryCount){
         int w=Math.min(760,sw-16),h=Math.min(450,sh-16);
         boolean market=kind.library();
-        if(market && sw>=520){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
+        if(market && sw>=520){w=Math.min(632,sw-48);h=Math.min(366,sh-(sh>=320?40:16));}
         if(kind==Kind.ORES)w=Math.min(808,sw-16);
+        if(kind==Kind.MY_AUCTIONS||kiru.swing.ui.UiOptions.current.layout==kiru.swing.ui.UiOptions.Layout.COMPACT){
+            if(market&&sw>=520&&kind!=Kind.ORES){w=Math.min(688,sw-48);h=Math.min(404,sh-(sh>=320?40:16));}
+        }
         if(kind==Kind.PRESTIGE){
             int rail=w>=540&&h>=270?Math.min(146,w/4):0;
-            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,1,1,w-rail-32,h-130,0,rail,91);
+            return new Layout((sw-w)/2,topMargin(sh,h),w,h,0,1,1,w-rail-32,h-130,0,rail,91);
         }
         if(kind==Kind.SHOP){
-            int rail=w>=465&&h>=282?w/4:0,top=rail>0?62:91;
+            boolean compact=kiru.swing.ui.UiOptions.current.layout==kiru.swing.ui.UiOptions.Layout.COMPACT;
+            int rail=w>=520&&h>=282?Math.min(135,w/5):0,top=rail>0?62:91;
             int gridWidth=w-32-rail-6; // Leave the scroll thumb outside the product tiles.
-            int cols=Math.clamp((gridWidth+8)/92,1,6);
             int space=h-top-83;
-            int rowCount=Math.max(1,(space+7)/43);
-            int cardHeight=Math.clamp((space-(rowCount-1)*7)/rowCount,32,43);
-            return new Layout((sw-w)/2,(sh-h)/2,w,h,0,cols,rowCount,(gridWidth-(cols-1)*8)/cols,cardHeight,0,rail,top);
+            boolean gallery=space>=161 && gridWidth>=350 && !compact;
+            int cols=Math.clamp((gridWidth+8)/(gallery?125:92),1,gallery?3:6);
+            int rowCount=gallery?2:Math.max(1,(space+7)/43);
+            int cardHeight=Math.clamp((space-(rowCount-1)*7)/rowCount,32,gallery?128:43);
+            return new Layout((sw-w)/2,topMargin(sh,h),w,h,0,cols,rowCount,(gridWidth-(cols-1)*8)/cols,cardHeight,0,rail,top);
         }
         boolean worldRail=categories&&kind==Kind.ORES&&w>=550&&h>=300;
+        if((kind==Kind.AUTOSELL||kind==Kind.ORES)&&w>=540&&h>=300
+                &&kiru.swing.ui.UiOptions.current.layout!=kiru.swing.ui.UiOptions.Layout.COMPACT){
+            w=Math.min(w,632);
+            int rail=Math.min(135,w/5),body=w-rail-38;
+            int tileHeight=(h-91-43-7)/2;
+            return new Layout((sw-w)/2,topMargin(sh,h),w,h,0,3,2,(body-16)/3,tileHeight,0,rail,91);
+        }
         int categoryHeight=categories&&kind==Kind.ORES&&!worldRail?32:0;
         var mode=kiru.swing.ui.UiOptions.current.layout;
         boolean inspector=mode!=kiru.swing.ui.UiOptions.Layout.FOCUS && w>=620 && h>=300;
@@ -160,7 +176,7 @@ public final class MenuRules {
             case AUCTIONS -> 194;
             default -> 212;
         }:0;
-        int rail=worldRail?Math.clamp((w-480)/2,101,124):market&&kind!=Kind.ORES&&kind!=Kind.MY_AUCTIONS&&w>=470&&h>=270?w/4:0;
+        int rail=worldRail?Math.clamp((w-480)/2,101,124):market&&kind!=Kind.ORES&&kind!=Kind.MY_AUCTIONS&&w>=470&&h>=270?Math.clamp(w/5,116,146):0;
         if(kind==Kind.AUCTIONS&&w>=530&&h>=280&&mode!=kiru.swing.ui.UiOptions.Layout.FOCUS)detail=Math.min(155,w/4);
         int body=w-32-rail-(detail>0?detail+14:0);
         if(kind==Kind.AUCTIONS&&detail>0&&body<270){
@@ -189,7 +205,7 @@ public final class MenuRules {
             case AUTOSELL -> 43;
             case UPGRADES -> 56;
             case SERVERS -> 96;
-            case BALTOP -> 40;
+            case BALTOP -> 37;
             default -> 76;
         };
         if(mode==kiru.swing.ui.UiOptions.Layout.COMPACT)target-=6;
@@ -204,6 +220,6 @@ public final class MenuRules {
         int rows=Math.max(1,Math.min((int)Math.ceil(available/(double)target),rowBudget/(minimum+7)));
         int ch=Math.max(28,Math.min(target-7,rowBudget/rows-7));
         int gridWidth=kind.auction()||kind==Kind.BALTOP||kind==Kind.AUTOSELL||kind==Kind.ORES||kind==Kind.UPGRADES?body-6:body;
-        return new Layout((sw-w)/2,(sh-h)/2,w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
+        return new Layout((sw-w)/2,topMargin(sh,h),w,h,detail,columns,rows,(gridWidth-(columns-1)*8)/columns,ch,categoryHeight,rail,top);
     }
 }

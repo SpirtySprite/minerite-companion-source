@@ -30,8 +30,6 @@ public final class OreAlerts {
     private static KeyMapping open;
     private static ClientLevel lastLevel;
     private static long miningUntil;
-    private static long nextCatalogCheck;
-    private static int packsHash;
     private static final LinkedHashMap<Long, Boolean> SEEN = new LinkedHashMap<>();
     private static final LinkedHashMap<String, Integer> REVEALED = new LinkedHashMap<>();
     private static BlockCatalog.Entry titleOre;
@@ -40,8 +38,8 @@ public final class OreAlerts {
     private static long lastTitle;
 
     public static void initialize() {
-        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.ore_alerts", com.mojang.blaze3d.platform.InputConstants.KEY_F9,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "ore_alerts"))));
+        open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.ore_alerts", com.mojang.blaze3d.platform.InputConstants.KEY_F9,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("vector", "ore_alerts"))));
         try {
             if (Files.exists(FILE)) {
                 var loaded = new GsonBuilder().create().fromJson(Files.readString(FILE), Settings.class);
@@ -69,14 +67,10 @@ public final class OreAlerts {
     public static void tick() {
         var mc = Minecraft.getInstance();
         if (mc.level != lastLevel) {
-            lastLevel = mc.level; SEEN.clear(); REVEALED.clear(); titleStarted = 0; miningUntil = 0; packsHash = 0;
+            lastLevel = mc.level; SEEN.clear(); REVEALED.clear(); titleStarted = 0; miningUntil = 0;
         }
         if (mc.level == null) { return; }
-        if (System.nanoTime() > nextCatalogCheck) {
-            nextCatalogCheck = System.nanoTime() + 2_000_000_000L;
-            int hash = mc.getResourceManager().listPacks().mapToInt(System::identityHashCode).reduce(1, (a, b) -> 31 * a + b);
-            if (hash != packsHash) { packsHash = hash; BlockCatalog.rebuild(); }
-        }
+        BlockCatalog.ensureCurrent();
         while (open != null && open.consumeClick()) { if (mc.gui.screen() == null) { mc.gui.setScreen(new OreAlertsScreen()); } }
     }
 
@@ -126,7 +120,7 @@ public final class OreAlerts {
 
     public static void render(GuiGraphicsExtractor graphics, boolean preview) {
         var mc = Minecraft.getInstance();
-        if (!kiru.swing.modules.RemoteModules.allowed("alerts") || mc.player == null || !preview && (mc.gui.hud.isHidden() || titleStarted == 0 || mc.gui.screen() != null || !settings.enabled
+        if (!kiru.swing.modules.RemoteModules.allowed("alerts") || mc.player == null || !preview && (mc.gui.hud.isHidden() || titleStarted == 0 || !kiru.swing.hud.HudLayout.gameplay(mc.gui.screen()) || !settings.enabled
                 || !kiru.swing.hud.HudLayout.panel(kiru.swing.hud.HudLayout.Widget.ALERTS).visible)) { return; }
         float age = (System.nanoTime() - titleStarted) / 1_000_000_000f;
         if (!preview && age > 2.7f) { return; }

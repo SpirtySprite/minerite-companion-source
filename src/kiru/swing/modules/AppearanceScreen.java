@@ -9,14 +9,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 public final class AppearanceScreen extends Screen implements kiru.swing.web.WebUi.SurfaceHost,kiru.swing.web.WebUi.InputHost {
- private static final int ROW_STRIDE=46,TILE_HEIGHT=41,WEB_PAGE_SIZE=48;
+ private static final int ROW_STRIDE=46,TILE_HEIGHT=41;
  private static final java.util.List<String> GROUPS=java.util.List.of("All","Minerite","Skins","Astrea","Other","Imported");
  private static final java.util.List<String> GROUP_LABELS=java.util.List.of("Tous","Minerite","Skins","Astrea","Autres","Importés");
  private kiru.swing.ui.ListScroll.Position beforeSearch,pendingPosition;
- private int webPageBeforeSearch;
  private int x,y,w,h,previewWidth,galleryX,galleryW,columns,rows,page,group;
  private final kiru.swing.ui.ListScroll listScroll=new kiru.swing.ui.ListScroll();private int scrollOffset;
- private final PreviewOrbit orbit=new PreviewOrbit();private final PickaxeWebStage webStage=new PickaxeWebStage(orbit);private int webPage;private boolean previewDragging;
+ private final PreviewOrbit orbit=new PreviewOrbit(-49);private final PickaxeWebStage webStage=new PickaxeWebStage(orbit);private boolean previewDragging;
  private static String lastQuery="";private static int lastGroup,lastPage;
  private String query=lastQuery,status="";
  private final Screen parent;
@@ -46,7 +45,7 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
  }
  private void changeGroup(int next){
   if(group==next)return;
-  group=next;page=0;webPage=0;webPageBeforeSearch=0;
+  group=next;page=0;
   beforeSearch=null;pendingPosition=null;listScroll.reset();
  }
  private void setQuery(String value){
@@ -54,47 +53,51 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
   boolean leaving=!query.isBlank()&&value.isBlank();
   if(query.isBlank()&&!value.isBlank()){
    beforeSearch=listScroll.position();
-   webPageBeforeSearch=webPage;
   }
-  query=value;page=0;webPage=leaving?webPageBeforeSearch:0;
+  query=value;page=0;
   listScroll.reset();pendingPosition=leaving?beforeSearch:null;
   if(leaving)beforeSearch=null;
  }
- private void attachWeb(){kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction,id->PickaxeLibrary.entries.stream().filter(e->e.id().equals(id)).findFirst().map(PickaxeLibrary::icon).orElse(ItemStack.EMPTY));}
+ private final kiru.swing.web.Locker locker=new kiru.swing.web.Locker();
+ private final java.util.Map<String, ItemStack> icons=new java.util.HashMap<>();
+ private List<PickaxeLibrary.Entry> lastEntries=List.of();
+ private List<PickaxeLibrary.Entry> library=List.of();
+ private final java.util.Map<String,PickaxeLibrary.Entry> byId=new java.util.HashMap<>();
+ String previewModel(){return locker.hasSelection()?locker.selected():null;}
+ private void attachWeb(){
+  kiru.swing.web.WebUi.attach(this,this::webModel,this::webAction);
+ }
  private com.google.gson.JsonObject webModel(){
-  var model=kiru.swing.web.WebUi.page("studio","Atelier de pioches","");
-  var list=filtered();
-  int pages=Math.max(1,Math.ceilDiv(list.size(),WEB_PAGE_SIZE));
-  webPage=Math.clamp(webPage,0,pages-1);
-  model.addProperty("query",query);model.addProperty("page",webPage+1);model.addProperty("pages",pages);
-  model.addProperty("total",list.size());model.addProperty("status",status);model.addProperty("inWorld",minecraft.player!=null);
-  var chosen=PickaxeLibrary.entries.stream().filter(e->e.id().equals(settings().model)).findFirst();
-  model.addProperty("chosen",chosen.map(PickaxeLibrary.Entry::name).orElse("Pioche d’origine"));
-  var nav=new com.google.gson.JsonArray();
-  for(int i=0;i<GROUPS.size();i++)nav.add(kiru.swing.web.WebUi.object("id","group:"+i,"label",GROUP_LABELS.get(i),"selected",group==i));
-  model.add("navigation",nav);
-  var items=new com.google.gson.JsonArray();
-  int start=webPage*WEB_PAGE_SIZE;
-  for(var entry:list.subList(start,Math.min(list.size(),start+WEB_PAGE_SIZE))){
-   int category=GROUPS.indexOf(entry.group());
-   items.add(kiru.swing.web.WebUi.object("id",entry.id(),"label",entry.name(),"help",category<0?entry.group():GROUP_LABELS.get(category),
-      "selected",entry.id().equals(settings().model)));
+  var entries=PickaxeLibrary.entries;
+  if(lastEntries!=entries){
+   lastEntries=entries;
+   icons.clear();byId.clear();
+   for(var e:entries)byId.put(e.id(),e);
+   library=entries.stream().sorted(java.util.Comparator.comparing(e->!e.source().startsWith("kiru:pickaxes/"))).toList();
   }
-  model.add("items",items);
-  return model;
+  var items=library.stream().map(e->new kiru.swing.web.Locker.Item(e.id(),e.name(),
+      GROUPS.indexOf(e.group())>0?GROUPS.indexOf(e.group()):4,e.id().equals(settings().model),e.source())).toList();
+  var m=locker.page(true,GROUP_LABELS,items,group,query);
+  m.addProperty("status",status);
+  m.addProperty("total",m.getAsJsonArray("items").size());
+  m.addProperty("hasPlayer",minecraft.player!=null);
+  m.addProperty("enabled",settings().enabled);
+  webStage.preview(previewModel());
+  return m;
  }
  private void webAction(String id,String value){
+  if(locker.action(id))return;
   if(id.startsWith("group:")){changeGroup(Math.clamp(Integer.parseInt(id.substring(6)),0,GROUPS.size()-1));return;}
-  if(id.startsWith("model:")){
-   String chosen=id.substring(6);
-   if(PickaxeLibrary.entries.stream().anyMatch(e->e.id().equals(chosen))){ModuleSettings.selectModel(chosen);ModuleSettings.save();}
-   return;
-  }
   switch(id){
+   case "equip"->{
+    String candidate=locker.selected();
+    if(byId.containsKey(candidate)){
+     ModuleSettings.selectModel(candidate.equals(settings().model)?"":candidate);
+     ModuleSettings.save();
+    }
+   }
    case "search"->setQuery(value);
    case "back"->onClose();
-   case "previous"->webPage=Math.max(0,webPage-1);
-   case "next"->webPage++;
    case "native"->{ModuleSettings.selectModel("");ModuleSettings.save();}
    case "folder"->PickaxeLibrary.openImportsFolder();
    case "reload"->reloadModels();
@@ -106,9 +109,30 @@ public final class AppearanceScreen extends Screen implements kiru.swing.web.Web
    case "settings"->minecraft.gui.setScreen(new PickaxeSettingsScreen(0));
   }
  }
- @Override public void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){webStage.draw(g,x,y,w,h);}
- @Override public boolean webMouse(int type,double x,double y,int button){return webStage.mouse(type,x,y,button);}
- @Override public boolean webWheel(double x,double y,double dx,double dy){return webStage.wheel(x,y,dy);}
+ @Override public void drawWebSurface(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){
+  if(id.equals("player")&&minecraft.player!=null&&!locker.isolated()){
+   if(locker.hasSelection())webStage.draw(g,x,y,w,h);
+   return;
+  }
+  var entry=byId.get(id.startsWith("card:")?id.substring(5):locker.selected());
+  if(entry==null)return;
+  String key=PrismPickaxes.name(net.minecraft.resources.Identifier.tryParse(entry.id()));
+  if(key!=null){
+   kiru.swing.web.Locker.art(g,key,x,y,w,h,true);
+   return;
+  }
+  if(minecraft.level==null)return;
+  var icon=icons.computeIfAbsent(entry.id(),k->PickaxeLibrary.icon(entry));
+  int side=Math.min(w,h);
+  g.pose().pushMatrix();
+  try{
+   g.pose().translate(x+(w-side)/2f,y+(h-side)/2f);
+   g.pose().scale(side/16f,side/16f);
+   g.item(icon,0,0);
+  }finally{g.pose().popMatrix();}
+ }
+ @Override public boolean webMouse(int type,double x,double y,int button){return !locker.isolated()&&locker.hasSelection()&&webStage.mouse(type,x,y,button);}
+ @Override public boolean webWheel(double x,double y,double dx,double dy){return !locker.isolated()&&locker.hasSelection()&&webStage.wheel(x,y,dy);}
  private void button(String name,int a,int b,int size,Runnable action){addRenderableWidget(new StatsScreen.FlatButton(a,b,size,name,action));}
  private String groupName(){return GROUPS.get(group);}
  private List<PickaxeLibrary.Entry> filtered(){String q=ToolModelDiscovery.search(query);return PickaxeLibrary.entries.stream().filter(e->group==0||e.group().equals(groupName())).filter(e->ToolModelDiscovery.search(e.name()+" "+e.id()+" "+e.source()).contains(q)).toList();}

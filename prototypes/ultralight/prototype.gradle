@@ -11,7 +11,7 @@ def uiLabJar = tasks.register('uiLabJar', Jar) {
     archiveFileName = 'minerite-ui-lab.jar'
     destinationDirectory = layout.buildDirectory.dir('ultralight-prototype')
     from(compileUiLab)
-    from('prototypes/ultralight') { include 'fabric.mod.json' }
+    from('prototypes/ultralight') { include 'fabric.mod.json','uilab.mixins.json' }
 }
 if (providers.gradleProperty('ultralightPrototype').isPresent()) {
     def profileDir = file(providers.gradleProperty('reviewProfile').getOrElse('run'))
@@ -30,16 +30,74 @@ if (providers.gradleProperty('ultralightPrototype').isPresent()) {
         if(providers.gradleProperty('bundledUi').isPresent())jvmArgs '-Dcompanion.web.smoke=true', '-Dcompanion.web.bundledSmoke=true'
         if(providers.gradleProperty('polishSmoke').isPresent())jvmArgs '-Dcompanion.web.polishSmoke=true'
         if(providers.gradleProperty('vectorSmoke').isPresent())jvmArgs '-Dcompanion.web.vectorSmoke=true'
-        if(providers.gradleProperty('clickerSmoke').isPresent())jvmArgs '-Dcompanion.web.clickerSmoke=true'
-        if(providers.gradleProperty('clickerPerf').isPresent())jvmArgs '-Dcompanion.web.clickerPerf=true', '-Dcompanion.web.interactions=true'
-        if(providers.gradleProperty('smartMiningSmoke').isPresent())jvmArgs '-Dcompanion.web.smartMiningSmoke=true'
         if(providers.gradleProperty('wikiBrowserSmoke').isPresent())jvmArgs '-Dcompanion.web.wikiBrowserSmoke=true'
         if(providers.gradleProperty('automationSmoke').isPresent())jvmArgs '-Dcompanion.web.automationSmoke=true'
         if(providers.gradleProperty('hudSmoke').isPresent())jvmArgs '-Dcompanion.web.hudSmoke=true'
         if(providers.gradleProperty('cosmeticsSmoke').isPresent())jvmArgs '-Dcompanion.web.cosmeticsSmoke=true', '-Xmx1536m'
         if(providers.gradleProperty('bpsSmoke').isPresent())jvmArgs '-Dcompanion.web.bpsSmoke=true', '-Xmx1536m'
+        if(providers.gradleProperty('noelSmoke').isPresent())jvmArgs '-Dcompanion.uilab.noelSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('prismSmoke').isPresent())jvmArgs '-Dcompanion.uilab.prismSmoke=true', '-Xmx1536m'
+        if(providers.gradleProperty('noelRedeemSmoke').isPresent())jvmArgs '-Dcompanion.uilab.noelRedeemSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('packSmoke').isPresent()){
+            if(!providers.gradleProperty('reviewProfile').isPresent())throw new GradleException('Disposable review profile required')
+            jvmArgs '-Dcompanion.uilab.packSmoke=true','-Xmx1536m'
+            doFirst{
+                def dir=new File(profileDir,'downloads')
+                if(dir.exists())throw new GradleException('Supply a fresh pack test profile')
+                def id=UUID.randomUUID().toString()
+                def folder=new File(dir,id)
+                folder.mkdirs()
+                def sample=new File(folder,'fixture.zip')
+                sample.withOutputStream{ stream->
+                    new java.util.zip.ZipOutputStream(stream).withCloseable{ zip->
+                        ['pack.mcmeta':'{"pack":{"description":"Vector fixture","min_format":88,"max_format":199}}',
+                         'assets/minerite/vector_test.txt':'verified'].each{ path,contents->
+                            zip.putNextEntry(new java.util.zip.ZipEntry(path))
+                            zip.write(contents.getBytes('UTF-8'))
+                            zip.closeEntry()
+                        }
+                    }
+                }
+                def hash=java.security.MessageDigest.getInstance('SHA-1').digest(sample.bytes).encodeHex().toString()
+                def cached=new File(folder,hash)
+                java.nio.file.Files.move(sample.toPath(),cached.toPath())
+                new File(dir,'log.json').text=groovy.json.JsonOutput.toJson([id:id,url:"https://pack.minerite.fr/resourcepacks/${hash}.zip",time:java.time.Instant.now().toString(),hash:hash,file:[name:"$id/$hash",size:cached.length()]])+'\n'
+            }
+        }
+        if(providers.gradleProperty('tntSmoke').isPresent())jvmArgs '-Dcompanion.uilab.tntSmoke=true', '-Xmx1280m'
         if(providers.gradleProperty('knifeSmoke').isPresent())jvmArgs '-Dcompanion.web.knifeSmoke=true', '-Xmx1536m'
-        if(providers.gradleProperty('rpgSmoke').isPresent())jvmArgs '-Dcompanion.web.rpgSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('frameBench').isPresent()){
+            if(!providers.gradleProperty('reviewProfile').isPresent()||!profileDir.canonicalPath.startsWith(new File(rootDir,'build/vector-design/bench-').canonicalPath))throw new GradleException('Needs a fresh build/vector-design/bench-* test profile')
+            jvmArgs '-Dcompanion.frameBench=true','-Xmx2048m'
+            if(providers.gradleProperty('benchHidden').isPresent())jvmArgs '-Dcompanion.bench.hidden=true'
+            if(providers.gradleProperty('launchOnly').isPresent())jvmArgs '-Dcompanion.bench.launchOnly=true'
+            if(providers.gradleProperty('reloadBench').isPresent()){
+                jvmArgs '-Dcompanion.bench.reload=true','-Xmx2936m'
+                doFirst {
+                    def sample=new File(profileDir,'resourcepacks/VectorTest')
+                    sample.mkdirs()
+                    new File(sample,'pack.mcmeta').text='{"pack":{"description":"Vector test","min_format":88,"max_format":199}}'
+                    def marker=new File(sample,'assets/kiru/reload_test.txt')
+                    marker.parentFile.mkdirs()
+                    marker.text='mounted'
+                    def texture=new File(sample,'assets/minecraft/textures/block/stone.png')
+                    texture.parentFile.mkdirs()
+                    def image=new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_RGB)
+                    for(int i=0;i<256;i++)image.setRGB(i%16,i.intdiv(16),((i%3)==0)?0x324764:0x283954)
+                    javax.imageio.ImageIO.write(image,'png',texture)
+                }
+            }
+            doFirst{
+                profileDir.mkdirs()
+                def options=new File(profileDir,'options.txt')
+                if(options.exists())throw new GradleException('Supply a fresh bench profile')
+                options.text='version:4903\nenableVsync:false\nmaxFps:260\nrenderDistance:10\nsimulationDistance:8\nguiScale:3\npauseOnLostFocus:false\n'
+            }
+        }
+        if(providers.gradleProperty('containerSmoke').isPresent())jvmArgs '-Dcompanion.web.containerSmoke=true'
+        if(providers.gradleProperty('rpgSmoke').isPresent()||providers.gradleProperty('rowSmoke').isPresent())jvmArgs '-Dcompanion.web.rpgSmoke=true', '-Xmx1280m'
+        if(providers.gradleProperty('flightSmoke').isPresent())jvmArgs '-Dcompanion.uilab.flightSmoke=true'
+        if(providers.gradleProperty('rowSmoke').isPresent())jvmArgs '-Dcompanion.uilab.rowSmoke=true'
         if(providers.gradleProperty('uiInteractionSmoke').isPresent())jvmArgs '-Dcompanion.web.interactions=true'
         if(providers.gradleProperty('reviewOutput').isPresent()){
             jvmArgs "-Dcompanion.uilab.review=${file(providers.gradleProperty('reviewOutput').get())}", "-Dcompanion.uilab.fresh=${providers.gradleProperty('reviewFresh').isPresent()}", '-Xmx1536m'

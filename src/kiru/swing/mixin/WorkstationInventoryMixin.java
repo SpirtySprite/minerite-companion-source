@@ -51,15 +51,18 @@ public abstract class WorkstationInventoryMixin {
         }
         if(!creative && right>left){
             UiTheme.roundedRaw(g,left-5,top-5,right-left+10,bottom-top+10,ui.tint(ClientSkin.PANEL),4);
-            g.fill(left-2,bottom-19,right+2,bottom-18,ui.line());
+            g.fill(left-2,bottom-19,right+2,bottom-18,ui.accentColor());
         }
         var screen=(AbstractContainerScreen<?>)(Object)this;
         int ledgerWidth=Math.min(138,g.guiWidth()-leftPos-imageWidth-14);
-        if(!creative && ledgerWidth>=92){
+        boolean ledger=!creative&&ledgerWidth>=92;
+        boolean web=kiru.swing.web.WebContainers.draw(g,creative?"creative":"station",ledger?screen.getTitle().getString():"",
+            0,0,imageWidth+(ledger?ledgerWidth+6:0),imageHeight,ledger?ledgerWidth:0,ui.accentColor(),1,menu,0,0,mx-leftPos,my-topPos);
+        if(ledger){
             int x=imageWidth+6;
-            UiTheme.roundedRaw(g,x,0,ledgerWidth,imageHeight,ui.line(),7);
-            UiTheme.roundedRaw(g,x+1,1,ledgerWidth-2,imageHeight-2,ui.tint(ClientSkin.PANEL),6);
-            RpgSurfaces.label(g,screen.getTitle().getString(),x+9,10,ledgerWidth-18,1f,ui.text(),true);
+            if(!web)RpgSurfaces.window(g,x,0,ledgerWidth,imageHeight,ui.accentColor(),1);
+            if(!web)RpgSurfaces.landscape(g,x+2,2,ledgerWidth-4,imageHeight-4,.3f);
+            if(!web)RpgSurfaces.label(g,screen.getTitle().getString(),x+9,10,ledgerWidth-18,1f,ui.text(),true);
             RpgSurfaces.rule(g,x+8,26,ledgerWidth-16,ui.accentColor());
             int rowY=36;
             int rowStep=screen instanceof BrewingStandScreen?Math.max(20,Math.min(26,(imageHeight-40)/5)):26;
@@ -69,6 +72,7 @@ public abstract class WorkstationInventoryMixin {
                 if(role.isEmpty()&&!slot.hasItem())continue;
                 if(rowY+20>imageHeight-8)break;
                 var stack=slot.getItem();
+                if(rowStep>=24)RpgSurfaces.card(g,x+4,rowY-3,ledgerWidth-8,23,false,false,ui.accentColor());
                 RpgSurfaces.slot(g,x+8,rowY-1,18,stack,false,ui.accentColor());
                 if(!stack.isEmpty())g.item(stack,x+9,rowY);
                 RpgSurfaces.label(g,role.isEmpty()?stack.getHoverName().getString():role,x+32,rowY,ledgerWidth-40,.87f,ui.text(),false);
@@ -77,7 +81,7 @@ public abstract class WorkstationInventoryMixin {
             }
             if(rowY==36)RpgSurfaces.label(g,"Aucun objet",x+9,36,ledgerWidth-18,.85f,ui.muted(),false);
         }
-        for(Slot slot:menu.slots){
+        if(!web)for(Slot slot:menu.slots){
             if(!slot.isActive() || slot.x<0 || slot.y<0)continue;
             // Keep recipe ghosts, equipment placeholders and empty input hints drawn by the game.
             if(slot.container!=player.getInventory() && !slot.hasItem())continue;

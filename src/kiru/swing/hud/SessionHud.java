@@ -42,7 +42,7 @@ public final class SessionHud {
 
     public static void draw(GuiGraphicsExtractor g, boolean preview) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || (!preview && (mc.gui.hud.isHidden() || mc.gui.screen() != null || !HudLayout.panel(HudLayout.Widget.SESSION).visible))) { return; }
+        if (mc.player == null || (!preview && (mc.gui.hud.isHidden() || !HudLayout.gameplay(mc.gui.screen()) || !HudLayout.panel(HudLayout.Widget.SESSION).visible))) { return; }
         var session = MiningStats.book.active;
         var drops = session == null ? List.<SessionBook.Drop>of() : session.drops.values().stream()
                 .sorted(Comparator.comparingLong((SessionBook.Drop drop) -> drop.count).reversed().thenComparing(drop -> drop.name)).toList();

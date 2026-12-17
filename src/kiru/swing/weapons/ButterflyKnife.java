@@ -23,7 +23,7 @@ public final class ButterflyKnife {
     private static KeyMapping inspect;
     private static Object level;
     public static void initialize(KeyMapping.Category category){
-        inspect=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.knife_inspect",InputConstants.UNKNOWN.getValue(),category));
+        inspect=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.knife_inspect",InputConstants.UNKNOWN.getValue(),category));
     }
     public static boolean selected(){return ID.equals(ModuleSettings.data.appearance.model);}
     public static boolean matches(Identifier id){return id!=null&&ID.equals(id.toString());}

@@ -19,7 +19,7 @@ public final class CompanionSettingsScreen extends SettingsScreen {
         destination("zoom","Taille des menus","Ajuster l’échelle et la lisibilité des menus du client.","Lisibilité",()->showGroup("Lisibilité"));
         destination("overlay","Disposition du HUD","Déplacer, redimensionner ou masquer les panneaux en jeu.","Éditeur HUD",()->minecraft.gui.setScreen(new kiru.swing.hud.HudEditor(null,this)));
         destination("hotbar","Raccourcis clavier","Attribuer une touche et repérer les conflits.","Raccourcis",()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this)));
-        destination("auto","Minage automatique","Régler la détection de la pioche, la visée et l’allure.","Minage automatique",()->kiru.swing.modules.ModuleWorkbench.open("auto",this));
+        destination("auto","Minage automatique","Vérifier la pioche, démarrer une galerie et choisir le raccourci.","Minage automatique",()->kiru.swing.modules.ModuleWorkbench.open("auto",this));
         destination("extensions","Mises à jour","Vérifier la version disponible pour Minecraft 26.2.","Mises à jour",()->showGroup("Mises à jour"));
         group("Apparence","Choisissez un thème et un accent. Les modules et leur configuration ne changent pas.");
         if(s().previousTheme!=null)action("Retrouver mon ancien style","Rétablir la palette et l’accent conservés avant la refonte",()->"Rétablir",()->{s().theme=s().previousTheme;s().accent=UiOptions.hex(s().previousAccent,ClientSkin.hex(ClientSkin.ACCENT));InterfaceTheme.save();});

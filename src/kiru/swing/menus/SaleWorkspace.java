@@ -34,18 +34,18 @@ final class SaleWorkspace {
     private PurchaseRules.Prices prices=new PurchaseRules.Prices("","","");
     SaleWorkspace(ChestMenu menu){this.menu=menu;serverSlots=menu.getRowCount()*9;}
     void size(int screenWidth,int screenHeight){
-        width=Math.min(410,screenWidth-12);height=Math.min(screenHeight-6,Math.max(201,menu.getRowCount()*18+126));
+        width=Math.min(454,screenWidth-12);height=Math.min(screenHeight-6,Math.max(201,menu.getRowCount()*18+126));
         x=(screenWidth-width)/2;y=(screenHeight-height)/2;
         // A resize can put the stationary pointer over a different native slot.
         mouseX=mouseY=Integer.MIN_VALUE;
     }
-    int gridX(){return x+6;}
+    int gridX(){return x+width-182;}
     int gridY(){return y+(height-(menu.getRowCount()*18+108))/2;}
-    int sideX(){return x+188;}
+    int sideX(){return x+10;}
     int sideWidth(){return width-198;}
     int buttonY(){return y+height-29;}
     boolean inside(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}
-    boolean inReader(double mx,double my){return inside(mx,my)&&mx>=sideX()-4;}
+    boolean inReader(double mx,double my){return inside(mx,my)&&mx<gridX()-4;}
     private ItemStack stack(){return selected<0?ItemStack.EMPTY:menu.getSlot(selected).getItem();}
     boolean canPin(){return selected>=0&&(pinned||!stack().isEmpty());}
     String pinLabel(){return pinned?"Libérer la case":"Épingler la case";}
@@ -94,8 +94,8 @@ final class SaleWorkspace {
         var ui=UiOptions.current;var mc=Minecraft.getInstance();
         MenuTransitions.bounds(x,y,width,height);
         g.fill(0,0,g.guiWidth(),g.guiHeight(),UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
-        UiTheme.roundedRaw(g,x,y,width,height,ui.line(),9);
-        UiTheme.roundedRaw(g,x+1,y+1,width-2,height-2,ui.tint(ClientSkin.CANVAS),8);
+        boolean web=kiru.swing.web.WebContainers.draw(g,"sale","",x,y,width,height,gridX()-x-4,ui.accentColor(),1,menu,gridX(),gridY(),mx,my);
+        if(!web)kiru.swing.ui.RpgSurfaces.window(g,x,y,width,height,ui.accentColor(),1);
         int gx=gridX(),gy=gridY(),occupied=0,under=-1;
         for(var slot:menu.slots){
             int sx=gx+slot.x,sy=gy+slot.y;
@@ -110,12 +110,11 @@ final class SaleWorkspace {
         label(g,"Inventaire",gx+7,gy+menu.getRowCount()*18+20,154,.96f,ui.text());
         for(var slot:menu.slots){
             int sx=gx+slot.x-1,sy=gy+slot.y-1;
-            int border=slot.index==selected?ui.accentColor():ui.line();
-            UiTheme.roundedRaw(g,sx,sy,18,18,border,3);
-            UiTheme.roundedRaw(g,sx+1,sy+1,16,16,ui.tint(slot.index<serverSlots?ClientSkin.RAISED:ClientSkin.PANEL),2);
+            if(!web||slot.index==selected)kiru.swing.ui.RpgSurfaces.slot(g,sx,sy,18,slot.getItem(),slot.index==selected||slot.index==under,ui.accentColor());
         }
         int left=sideX(),w=sideWidth();
-        g.fill(left-7,y+9,left-6,y+height-9,ui.line());
+        if(!web)kiru.swing.ui.RpgSurfaces.landscape(g,left-6,y+2,w+10,height-4,.28f);
+        g.fill(gridX()-4,y+9,gridX()-3,y+height-9,ui.line());
         label(g,pinned?"Case épinglée":"Fiche de case",left,y+11,w,1.08f,ui.text());
         var item=stack();
         if(item.isEmpty()){

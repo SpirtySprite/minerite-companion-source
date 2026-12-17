@@ -78,6 +78,8 @@ public final class WikiBrowserScreen extends Screen implements WebUi.SurfaceHost
             double ratio=minecraft.getWindow().getWidth()/(double)this.width;
             int pixelsW=Math.clamp((int)Math.round(w*ratio),1,4096),pixelsH=Math.clamp((int)Math.round(h*ratio),1,4096);
             double scale=UiScaling.menu(minecraft.getWindow().getWidth(),this.width,UiOptions.current)*zoom;
+            var raster=UiScaling.raster(pixelsW,pixelsH,scale);
+            pixelsW=raster.width();pixelsH=raster.height();scale=raster.scale();
             if(website==null){website=new UltralightView(Path.of(System.getProperty("companion.web.sdk")),pixelsW,pixelsH,scale,"",true);website.loadUrl(address);opened=System.nanoTime();}
             boolean resized=website.width()!=pixelsW||website.height()!=pixelsH;
             website.resize(pixelsW,pixelsH,scale);

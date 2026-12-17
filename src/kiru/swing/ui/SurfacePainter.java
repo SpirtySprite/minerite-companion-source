@@ -19,8 +19,9 @@ public final class SurfacePainter {
         switch(style){
             case SOLID->{
                 int inset=border?1:0;
-                if(border)fill(g,x,y,w,h,selected?ink:line,rounded);
+                if(border)fill(g,x,y,w,h,selected?ink:UiTheme.mix(line,ink,hover*.44f),rounded);
                 fill(g,x+inset,y+inset,w-2*inset,h-2*inset,UiTheme.alpha(base,opacity),rounded);
+                if(border&&w>8&&h>4&&selected)g.fill(x+3,y+h-2,x+w-3,y+h,ink);
             }
             case GLASS->{
                 fill(g,x,y,w,h,UiTheme.alpha(base,opacity*.3f),rounded);

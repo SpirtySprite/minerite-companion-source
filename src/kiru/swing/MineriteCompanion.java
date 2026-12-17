@@ -18,10 +18,10 @@ public final class MineriteCompanion implements ClientModInitializer {
         kiru.swing.alerts.OreAlerts.initialize();
         kiru.swing.hud.HudLayout.initialize();
         kiru.swing.modules.ModuleHub.initialize();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->kiru.swing.modules.StaffWatch.shutdown());
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client->{kiru.swing.modules.ModuleSettings.flush();kiru.swing.hud.HudLayout.flush();kiru.swing.alerts.OreAlerts.flush();});
         kiru.swing.update.AutoUpdater.initialize();
         kiru.swing.modules.RemoteModules.initialize();
-        kiru.swing.clicker.ClickerRuntime.initialize();
         kiru.swing.addons.AddonManager.initialize();
         kiru.swing.addons.JavaAddons.initialize();
         kiru.swing.addons.NativeAddonManager.initialize();
@@ -45,6 +45,9 @@ public final class MineriteCompanion implements ClientModInitializer {
         if (!kiru.swing.modules.RemoteModules.allowed("studio") || !settings.enabled || stack.isEmpty()) { return false; }
         var model = stack.get(DataComponents.ITEM_MODEL);
         if (model == null) { return false; }
+        // Most calls are for ordinary item models. Avoid building a pack list for them.
+        if(!TargetModels.matches(model.getNamespace(),model.getPath(),true))return false;
+        if(model.getNamespace().equals("astrea"))return true;
         boolean selected = !settings.requireKiruPack || Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
                 .stream().anyMatch(id -> id.equals("file/Kiru Pack for Minerite") || id.equals("file/Kiru Pack for Minerite.zip"));
         return TargetModels.matches(model.getNamespace(), model.getPath(), selected);

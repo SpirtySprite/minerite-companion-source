@@ -1,0 +1,1 @@
+{"id":"umbra_wrist","name":"Serres astrales","kind":"wrist","model":"model.mesh","texture":"umbra_wrist.png","source":"art/prism/umbra_wrist.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"right_arm","translation":[0,24,0],"scale":1},"animations":{"idle":"umbra_wrist.idle","walk":"umbra_wrist.walk"},"default_animation":"umbra_wrist.idle"}

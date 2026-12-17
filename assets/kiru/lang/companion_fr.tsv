@@ -293,18 +293,6 @@ Preset applied	Préréglage appliqué
 Preset loaded	Préréglage chargé
 Preset deleted	Préréglage supprimé
 Preview	Aperçu
-Wardrobe	Garde-robe
-Capes, hats and player accessories	Capes, chapeaux et accessoires du personnage
-Show 3D accessories	Afficher les accessoires 3D
-Capes and outfits	Capes et tenues
-Capes, accessories and saved outfits	Capes, accessoires et tenues enregistrées
-Browse cosmetics	Parcourir les accessoires
-Preview and equip cosmetics from the online catalogue	Essayer et porter des accessoires du catalogue en ligne
-Display equipped hats, back items and other accessories	Afficher les chapeaux, accessoires de dos et autres objets équipés
-Manage your cape and save complete outfits	Gérer votre cape et enregistrer des tenues complètes
-Powered by Cosmetica / bundled with Kiru	Catalogue Cosmetica inclus dans {client}
-Cosmetica catalogue and rendering are included in Kiru	Le catalogue et l’affichage des accessoires Cosmetica sont inclus dans {client}
-Equipping online cosmetics may require signing in	Une connexion peut être nécessaire pour porter des accessoires du catalogue
 Account	Compte
 About	À propos
 Block overlay	Surbrillance des blocs
@@ -418,24 +406,14 @@ Used by the bordered block style	Utilisé pour le style avec contour
 Style the block under your crosshair	Modifier l’apparence du bloc visé
 Overrides cleared / Apply to use	Modifications effacées · appliquer pour valider
 Review the list and apply your changes	Vérifiez la liste, puis appliquez vos modifications
-Auto mining	Marche et minage auto
+Auto mining	Minage automatique
 Forward movement and held mining	Avancée automatique et maintien du minage
-Allow auto mining	Autoriser la marche et le minage auto
+Allow auto mining	Autoriser le minage en galeries
 Opening menus stops the current run	Ouvrir un menu interrompt l’action en cours
 Movement	Déplacement
 Walk forward	Avancer automatiquement
 Hold mining input	Maintenir le minage
 Keep left click held while the run is active	Maintenir le clic gauche pendant l’action automatique
-Apply direction on start	Appliquer les angles au démarrage
-Store both angles for your next run	Enregistrer les deux angles pour la prochaine activation
-Apply saved angles	Appliquer les angles enregistrés
-Use the saved yaw and pitch when toggled	Reprendre les angles enregistrés à l’activation
-Saved angles	Angles enregistrés
-Angle shortcut	Raccourci des angles de vue
-One key for your yaw and pitch	Une touche pour retrouver vos angles de vue
-Enable angle shortcut	Activer le raccourci des angles
-Use saved angles	Utiliser les angles enregistrés
-Copy the target from Saved angles	Copier les valeurs des angles enregistrés
 Capture current view	Relever les angles actuels
 Capture view	Relever la vue actuelle
 Capture	Relever
@@ -445,17 +423,6 @@ Horizontal direction	Orientation horizontale
 Horizontal direction; any finite number	Orientation horizontale, en degrés
 -90 up / 0 level / 90 down	−90° vers le haut · 0° à l’horizontale · 90° vers le bas
 Direction	Direction
-Save direction	Enregistrer les angles
-Save target	Enregistrer les angles
-Apply target now	Appliquer maintenant
-Save, close the menu and restore your view	Enregistrer, fermer le menu et retrouver les angles choisis
-Save to keep this target	Enregistrez pour conserver ces angles
-Save direction to keep this target	Enregistrez pour conserver cette direction
-Keep these angles for the shortcut	Conserver ces angles pour le raccourci
-Direction saved	Angles enregistrés
-Direction not saved	Angles non enregistrés
-No saved angle target yet	Aucun angle enregistré pour le moment
-Enter valid numbers for both angles	Saisissez un nombre valide pour chaque angle
 Enter valid numbers for yaw and pitch	Saisissez des valeurs valides pour l’orientation et l’inclinaison
 Enable shortcut	Activer le raccourci
 Toggle shortcut	Activer ou désactiver le raccourci
@@ -631,10 +598,8 @@ Cycle blue, pink, gold and grey	Alterner entre le bleu, le rose, le doré et le 
 Open full editor	Ouvrir l’éditeur complet
 Saved as you edit	Modifications enregistrées automatiquement
 Movement and mining / 	Déplacement et minage / 
-Restore your view with 	Retrouvez vos angles avec 
 Icon style copied to 	Apparence de l’icône copiée sur 
 World style copied to 	Texture du bloc copiée sur 
-Target saved / press 	Angles enregistrés · appuyez sur 
 Choose an amount	Choisissez une quantité
 Amethyst shard	Éclat d’améthyste
 Ancient debris	Débris antiques

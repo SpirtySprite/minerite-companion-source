@@ -7,9 +7,15 @@ import java.util.*;
 public final class ModuleSettingsPresentation {
     public record Setting(String label, boolean information, boolean advanced) {}
     public static List<String> preferred(String id){return switch(id){
-        case "auto"->List.of("Démarrer le minage","Pioche détectée","État actuel","Arrêter le minage","Mode adaptatif","Raccourci de démarrage");
-        case "smartauto"->List.of("Démarrer le parcours","Arrêter immédiatement","Technique automatique","État du parcours","Débit observé");
+        case "auto"->List.of("Démarrer le minage","Pioche en main","État actuel","Arrêter le minage","Zone de minage","Raccourci de démarrage");
+        case "oresweep"->List.of("Minerais ciblés","Collecte en tunnel","Grappin","Portée du grappin","État","Raccourci");
+        case "autotnt"->List.of("Pose automatique","État","Réapprovisionnement","Raccourci");
         case "zoom"->List.of("Grossissement initial","Raccourci","Ajuster avec la molette","Adapter la sensibilité","Mémoriser le grossissement");
+        case "perspective"->List.of("Raccourci","Distance","Traverser les blocs","Sensibilité","Inverser l’axe vertical");
+        case "motionblur"->List.of("Style","Intensité","Déplacements","Qualité","Rayon maximal");
+        case "textrules"->List.of("Texte à chercher","Remplacer par","Enregistrer la règle","Codes couleur");
+        case "staff"->List.of("Pseudo Minecraft","Ajouter au suivi","Suggestions de /msg","Intervalle minimal","Historique du staff","Position et taille");
+        case "inventoryStyle"->List.of("Aperçu interactif des shulkers","Raccourci des shulkers","Boutons d’inventaire","Catalogue de recettes","Inventaire personnalisé");
         case "crosshair"->List.of("Forme","Couleur","Longueur","Épaisseur","Écart","Point central");
         case "overlay"->List.of("Overlay style","Border colour","Border opacity","Fill opacity","Only while mining","Colour mode");
         case "cameralock"->List.of("Direction horizontale","Inclinaison verticale","Capturer la vue actuelle","Utiliser les angles enregistrés");

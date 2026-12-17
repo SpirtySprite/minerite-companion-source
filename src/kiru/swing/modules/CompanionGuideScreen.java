@@ -32,7 +32,7 @@ public final class CompanionGuideScreen extends SettingsScreen {
         info("Préférences des modules","Ouvrez Style pour renommer un module, afficher son icône ou l’épingler en favori.",()->"Style");
         info("Atelier de pioches","Modèle, aperçu avec votre skin, taille, position, animation et éclat",()->"Apparence");
         info("Textures des minerais","Réglez chaque minerai et son icône individuellement",()->"Apparence");
-        info("Garde-robe","Essayez les créations locales sur votre personnage. Le catalogue Cosmetica utilise son service en ligne.",()->"Cosmétiques");
+        info("Cosmétiques","Ouvrez le catalogue depuis le menu principal pour essayer et équiper les créations de Vector.",()->"Menu principal");
         info("Affichage en jeu","FPS, coordonnées, aperçu d’inventaire et compteurs du serveur",()->"Affichage");
         group("Menus du serveur");
         info("Actions du serveur","Les boutons utilisent les vrais objets et actions du menu ouvert",()->"Minerite");

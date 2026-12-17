@@ -13,7 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class UtilityHud {
     private static KeyMapping inventoryKey;
     public static void initialize(KeyMapping.Category category) {
-        inventoryKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.inventory_preview",com.mojang.blaze3d.platform.InputConstants.KEY_I,category));
+        inventoryKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.inventory_preview",com.mojang.blaze3d.platform.InputConstants.KEY_I,category));
     }
     public static String binding(){return inventoryKey==null?"I":inventoryKey.getTranslatedKeyMessage().getString();}
     private static boolean held(){
@@ -26,7 +26,7 @@ public final class UtilityHud {
             :kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),key.getValue());
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
-        var mc=Minecraft.getInstance();if(mc.player==null||!preview&&(mc.gui.hud.isHidden()||mc.gui.screen()!=null))return;
+        var mc=Minecraft.getInstance();if(mc.player==null||!preview&&(mc.gui.hud.isHidden()||!HudLayout.gameplay(mc.gui.screen())&&!WebHud.behindMenu()))return;
         boolean examples = preview && (!(mc.gui.screen() instanceof HudEditor editor) || editor.examples());
         boolean fps = kiru.swing.modules.RemoteModules.allowed("fps") && (preview ? HudLayout.previewWidget(HudLayout.Widget.FPS) : HudLayout.settings.fps.visible);
         boolean bps = kiru.swing.modules.RemoteModules.allowed("bps") && (preview ? HudLayout.previewWidget(HudLayout.Widget.BPS) : HudLayout.settings.bps.visible);
@@ -51,6 +51,7 @@ public final class UtilityHud {
             metric(g,HudLayout.Widget.BPS,value,"BPS",detail,10,nextY);
             if(!layout.positioned)nextY+=size.height()+3;
         }
+        StaffHud.draw(g,preview,nextY);
         if(kiru.swing.modules.RemoteModules.allowed("coordinates")&&(preview?HudLayout.previewWidget(HudLayout.Widget.COORDINATES):HudLayout.settings.coordinates.visible)){
             var player = mc.player;
             String[] axes = {UtilityRules.position(player.getX(), HudLayout.settings.coordinateDecimals),
@@ -104,8 +105,8 @@ public final class UtilityHud {
         boolean hasDetails = !angles.isEmpty() || !facing.isEmpty();
         // Reserve world-border coordinates without moving neighbouring widgets as the player walks.
         int horizontal = 67, vertical = 45;
-        int width = 10 + horizontal * 2 + vertical;
-        int height = hasDetails ? 43 : 32;
+        int width = WebHud.collecting() ? (hasDetails ? 142 : 98) : 10 + horizontal * 2 + vertical;
+        int height = WebHud.collecting() ? (hasDetails ? 80 : 62) : (hasDetails ? 43 : 32);
         var box = HudLayout.place(widget, g, width, height, x, y);
         if (WebHud.collecting()) {
             var html = new StringBuilder("<div class='coordinate telemetry-position'>");

@@ -131,6 +131,8 @@ public final class HudChecks {
                 require(composer + 16 <= sw && composer >= 220, "Composer doesn't fit viewport");
             }
         }
+        require(GoalProgress.fraction("1\u202f500 / 3\u202f000") == .5, "French narrow space grouping");
+        require(GoalProgress.fraction("1\u00a0500 / 3\u00a0000") == .5, "French nonbreaking space grouping");
         require(GoalProgress.fraction("Mine debris 109/250") == 109.0 / 250, "Goal counter parse failed");
         require(GoalProgress.fraction("Mine fragments 1,500 / 3,000") == .5, "Grouped objective numbers failed");
         require(GoalProgress.fraction("✓ Mine fragments") == 1 && GoalProgress.complete("  ✔ Complete"), "Completed objective not retained");
@@ -181,6 +183,15 @@ public final class HudChecks {
         }
         String serverCounters="\uf801\ua447 2,036,867\uf802 \ue01d 0\uf803 \ua437 0";
         var counters=ServerCounterRules.parse(serverCounters);
+        require(counters==ServerCounterRules.parse(new String(serverCounters)),"Unchanged counters were decoded twice");
+        require("22".equals(ServerCounterRules.parse("\ua447 22").get(ServerCounterRules.Counter.MONEY))
+            && "23".equals(ServerCounterRules.parse("\ua447 23").get(ServerCounterRules.Counter.MONEY)),"Counter update delayed");
+        String balance=ServerCounterRules.parse("\ua447 13,891,124,135").get(ServerCounterRules.Counter.MONEY);
+        require(balance.equals("13,891,124,135") && ServerCounterRules.displayBalance(balance).equals("13.89b"),"Compact balance or exact wallet lost");
+        require(ServerCounterRules.displayBalance("13\u202f895\u202f000\u202f000").equals("13.9b"),"Grouped balance rounding failed");
+        require(ServerCounterRules.displayBalance("999999").equals("1m"),"Rounded balance suffix failed");
+        for(String raw:java.util.List.of("·","999","1 234,50","2.75m"))
+            require(ServerCounterRules.displayBalance(raw).equals(raw),"Unexpected balance conversion: "+raw);
         String liveBoss="\ub001\uf800\ub009\uf800\ub005\uf800\ub002\uf813\uf801\ua419 2,058,050\uf83a \ub001\uf800\ub007\uf800\ub006\uf800\ub004\uf800\ub003\uf800\ub002\uf810\uf800\ua43b 0\uf837 \ub001\uf800\ub007\uf800\ub006\uf800\ub004\uf800\ub003\uf800\ub002\uf810\uf801\ua5ba 0\uf83a";
         var liveValues=ServerCounterRules.parse(liveBoss);
         require(liveValues.size()==3&&liveValues.get(ServerCounterRules.Counter.MONEY).equals("2,058,050")&&liveValues.get(ServerCounterRules.Counter.PRESTIGE).equals("0"),"Actual live Nameplates backgrounds prevent replacement");

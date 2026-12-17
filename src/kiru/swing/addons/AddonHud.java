@@ -10,7 +10,7 @@ import org.luaj.vm2.*;
 public final class AddonHud {
     public static void draw(GuiGraphicsExtractor g) {
         var mc = Minecraft.getInstance();
-        if (!AddonManager.allowed() || mc.player == null || mc.gui.hud.isHidden() || mc.gui.screen() != null) return;
+        if (!AddonManager.allowed() || mc.player == null || mc.gui.hud.isHidden() || !kiru.swing.hud.HudLayout.gameplay(mc.gui.screen())) return;
         JavaAddons.render(g);
         for (var item : AddonManager.installed()) if (item.runtime != null) item.runtime.render((kind, args) -> draw(g, kind, args), g.guiWidth(), g.guiHeight());
     }

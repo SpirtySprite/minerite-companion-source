@@ -6,10 +6,10 @@ import java.util.Map;
 
 public final class CosmeticSettings {
     enum Slot {
-        HAT("hat", "Coiffe", List.of("astrolabe_hat", "kitsune_hood")),
-        BANDANA("bandana", "Bandana", List.of("cinder_scarf", "tide_wrap")),
-        WRISTS("wrists", "Poignets", List.of("tide_cuff")),
-        ANKLES("ankles", "Chevilles", List.of("comet_spur"));
+        HAT("hat", "Coiffe", List.of("astrolabe_hat", "kitsune_hood", "hanami_hat", "elytrae_hat", "polar_hat", "umbra_hat", "glacier_hat")),
+        BANDANA("bandana", "Bandana", List.of("cinder_scarf", "tide_wrap", "hanami_bandana", "elytrae_bandana", "polar_bandana", "umbra_bandana", "glacier_bandana")),
+        WRISTS("wrists", "Poignets", List.of("tide_cuff", "hanami_wrist", "elytrae_wrist", "polar_wrist", "umbra_wrist", "glacier_wrist")),
+        ANKLES("ankles", "Chevilles", List.of("comet_spur", "hanami_ankle", "elytrae_ankle", "polar_ankle", "umbra_ankle", "glacier_ankle"));
 
         final String key, label;
         final List<String> styles;
@@ -20,14 +20,22 @@ public final class CosmeticSettings {
         }
     }
 
-    static final List<String> COMPANIONS = List.of("braise", "pelagia", "ember_fox");
-    static final List<String> BELTS = List.of("orrery", "lantern_belt");
+    static final List<String> COMPANIONS = List.of("braise", "pelagia", "ember_fox", "hanami_companion", "elytrae_companion", "polar_companion", "umbra_companion", "glacier_companion");
+    static final List<String> BELTS = List.of("orrery", "lantern_belt", "hanami_waist", "elytrae_waist", "polar_waist", "umbra_waist", "glacier_waist");
     enum WingStyle {
         CORBEAU("vitrail", "Corbeau de forge", "Des rémiges métalliques s’ouvrent autour d’une mécanique de précision"),
         ABYSSAL("abyssal", "Draconide des abysses", "De longues griffes tendent les membranes d’un dragon des profondeurs"),
         SERAPH("seraph", "Séraphin de l’éclipse", "Des ailes célestes encadrent une éclipse"),
         AUREOLE("aureole", "Auréole", "Des panneaux articulés forment une auréole dans le dos"),
-        NOCTURNE("nocturne", "Nocturne", "Des ailes sombres aux plumes étagées");
+        NOCTURNE("nocturne", "Nocturne", "Des ailes sombres aux plumes étagées"),
+        HANAMI("hanami_wings", "Éventails du printemps", "Éventails de soie et branches de cerisier en fleurs"),
+        ELYTRAE("elytrae_wings", "Machaon émeraude", "Des ocelles lumineux sur des ailes de jade"),
+        POLAR("polar_wings", "Réacteurs boréaux", "Deux paires de turbines et dix stabilisateurs mobiles"),
+        UMBRA("umbra_wings", "Nef des ombres", "Vitraux améthyste et pendentifs rubis"),
+        GLACIER("glacier_wings", "Éclat polaire", "Des rémiges de glace autour d’un astrolabe à double rotation"),
+        VESPERA("vespera_wings", "Vespera", "De fines nervures sombres tendent deux voiles écarlates parsemés de braises"),
+        ALCYON("alcyon_wings", "Alcyon", "Trois rangées de plumes blanches et deux étoiles suspendues à des chaînes d’or"),
+        IOLITE("iolite_wings", "Iolite", "Des prismes d’améthyste flottent autour de deux fermoirs en or rose");
 
         final String id;
         final String label;
@@ -77,6 +85,13 @@ public final class CosmeticSettings {
     void equipWing(WingStyle style) {
         wingStyle = style.id;
         nocturne = true;
+    }
+
+    boolean spreadWings(boolean flying, boolean crouching) {
+        if (!"auto".equals(wings)) return "open".equals(wings);
+        if (flying) return true;
+        return !crouching && (WingStyle.VESPERA.id.equals(wingStyle)
+                || WingStyle.ALCYON.id.equals(wingStyle) || WingStyle.IOLITE.id.equals(wingStyle));
     }
 
     void stepWing(int direction) {

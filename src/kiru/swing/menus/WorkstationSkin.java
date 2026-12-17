@@ -62,8 +62,8 @@ public final class WorkstationSkin extends SimpleTexture {
             int pixel=image.getPixel(x,y),alpha=pixel>>>24,r=(pixel>>16)&255,g=(pixel>>8)&255,b=pixel&255;
             if(alpha==0||Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>6)continue;
             int shade=(r+g+b)/3;
-            int light=shade>=230?91:shade>=180?35:shade>=115?25:shade>=60?56:69;
-            image.setPixel(x,y,(alpha<<24)|(light<<16)|((light+1)<<8)|(light+19));
+            int rgb=shade>=230?0x425977:shade>=180?0x142133:shade>=115?0x080f1c:shade>=60?0x22334b:0x6888ae;
+            image.setPixel(x,y,(alpha<<24)|rgb);
         }
         return contents;
     }

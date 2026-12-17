@@ -1,6 +1,6 @@
 package kiru.swing.cosmetics;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.Map;
 import kiru.swing.modules.ModuleSettings;
@@ -13,6 +13,8 @@ public final class LocalCosmetics {
     record Frame(CosmeticMesh mesh, float[] pose, Identifier texture, float x, float y, float z,
                  float scale, CosmeticAsset.Anchor anchor) {}
     private static final Map<String, CosmeticAsset> assets = new HashMap<>();
+    private static final Map<String, String> labels = new HashMap<>();
+    private static final HashSet<String> known = new HashSet<>(), missing = new HashSet<>();
     private static double petUntil, petStarted, nextCue;
     private static final WingMotion motion = new WingMotion();
     private static net.minecraft.client.player.LocalPlayer observedPlayer;
@@ -32,20 +34,11 @@ public final class LocalCosmetics {
     public static void initialize() {
         if (loaded) return;
         loaded = true;
-        var missing = new ArrayList<String>();
-        var pieces = new ArrayList<>(CosmeticSettings.COMPANIONS);
-        pieces.addAll(CosmeticSettings.BELTS);
-        for (var slot : CosmeticSettings.Slot.values()) pieces.addAll(slot.styles);
-        for (var wing : CosmeticSettings.WingStyle.values()) pieces.add(wing.id);
-        for (String id : pieces) {
-            try {
-                assets.put(id, CosmeticAsset.load(id));
-            } catch (Exception failure) {
-                missing.add(id);
-                System.getLogger("CompanionCosmetics").log(System.Logger.Level.ERROR, "Could not load " + id, failure);
-            }
-        }
-        if (!missing.isEmpty()) error = "Modèles indisponibles : " + String.join(", ", missing);
+        // Keep the allowlist, but leave unused geometry compressed in the jar.
+        known.addAll(CosmeticSettings.COMPANIONS);
+        known.addAll(CosmeticSettings.BELTS);
+        for (var slot : CosmeticSettings.Slot.values()) known.addAll(slot.styles);
+        for (var wing : CosmeticSettings.WingStyle.values()) known.add(wing.id);
         nextCue = clock() + 20;
     }
 
@@ -68,12 +61,18 @@ public final class LocalCosmetics {
         nextCue = petUntil + 20;
     }
 
+    static boolean petReactions(String id) {
+        var pet = asset(id);
+        return pet != null && pet.duration("sleep") > 0 && pet.duration("curious") > 0 && pet.duration("stretch") > 0;
+    }
+
     static Frame pet(double time) {
         initialize();
         var s = settings();
-        var asset = assets.get(s.companionStyle);
-        if (!s.braise || asset == null) return null;
-        if (!"braise".equals(s.companionStyle)) return asset.frame("idle", time, time, true, s.size);
+        if (!s.braise) return null;
+        var asset = asset(s.companionStyle);
+        if (asset == null) return null;
+        if (!petReactions(s.companionStyle)) return asset.frame("idle", time, time, true, s.size);
         if (time >= nextCue && !s.sleeping) {
             cue = !cue;
             startReaction(cue, time);
@@ -85,8 +84,9 @@ public final class LocalCosmetics {
 
     static Frame waist(double time, boolean walking) {
         initialize();
-        var asset = assets.get(settings().beltStyle);
-        if (!settings().orrery || asset == null) return null;
+        if (!settings().orrery) return null;
+        var asset = asset(settings().beltStyle);
+        if (asset == null) return null;
         // The belt has a fitted clasp around the segmented player's torso.
         return asset.frame(walking ? "walk" : "idle", time, time, true, 1);
     }
@@ -98,35 +98,57 @@ public final class LocalCosmetics {
     }
 
     static CosmeticAsset accessory(CosmeticSettings.Slot slot) {
-        return assets.get(settings().equipped(slot));
+        return asset(settings().equipped(slot));
     }
 
     static String label(String id) {
         if (id == null) return "Aucun";
         initialize();
-        var asset = assets.get(id);
-        return asset == null ? id : asset.label();
+        if (!known.contains(id)) return id;
+        return labels.computeIfAbsent(id, key -> {
+            try {
+                return CosmeticAsset.manifest(key).get("name").getAsString();
+            } catch (Exception failure) {
+                unavailable(key, failure);
+                return key;
+            }
+        });
+    }
+
+    private static void unavailable(String id, Exception failure) {
+        if (!missing.add(id)) return;
+        error = "Modèles indisponibles : " + String.join(", ", missing);
+        System.getLogger("CompanionCosmetics").log(System.Logger.Level.ERROR, "Could not load " + id, failure);
     }
 
     static CosmeticAsset asset(String id) {
+        if (id == null) return null;
         initialize();
-        return assets.get(id);
+        var cached = assets.get(id);
+        if (cached != null || !known.contains(id) || missing.contains(id)) return cached;
+        try {
+            var result = CosmeticAsset.load(id);
+            assets.put(id, result);
+            labels.put(id, result.label());
+            return result;
+        } catch (Exception failure) {
+            unavailable(id, failure);
+            return null;
+        }
     }
 
     static CosmeticAsset selectedWing() {
-        initialize();
-        return assets.get(settings().wingStyle);
-    }
-
-    private static boolean naturallyOpen(boolean flying) {
-        return "open".equals(settings().wings) || ("auto".equals(settings().wings) && flying);
+        return asset(settings().wingStyle);
     }
 
     private static CosmeticAsset advanceWings(double time, boolean flying) {
         var s = settings();
         var asset = s.enabled && s.nocturne ? selectedWing() : null;
         motion.select(asset == null ? null : asset.id(), time);
-        if (asset != null) motion.advance(time, naturallyOpen(flying), asset.duration("unfurl"));
+        if (asset != null) {
+            var player = Minecraft.getInstance().player;
+            motion.advance(time, s.spreadWings(flying, player != null && player.isCrouching()), asset.duration("unfurl"));
+        }
         return asset;
     }
 

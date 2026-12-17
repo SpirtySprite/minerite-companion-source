@@ -1,0 +1,1 @@
+{"id":"polar_ankle","name":"Patins ioniques","kind":"ankle","model":"model.mesh","texture":"polar_ankle.png","source":"art/prism/polar_ankle.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"right_leg","translation":[0,24,0],"scale":1},"animations":{"idle":"polar_ankle.idle","walk":"polar_ankle.walk"},"default_animation":"polar_ankle.idle"}

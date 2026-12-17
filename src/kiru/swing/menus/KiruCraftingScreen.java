@@ -23,7 +23,8 @@ import net.minecraft.world.item.crafting.display.*;
 
 
 public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMenu> {
-    private static final int GRID_TOP=78,PITCH=22,TILE=20;
+    private static final int GRID_TOP=78;
+    private int pitch=22,tile=20,columnPitch=22,cardWidth=20;
     private final ListScroll listScroll=new ListScroll();
     private ListScroll.Position beforeSearch,restoreAt;
     private int browserRows,browserCols;
@@ -61,8 +62,13 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         panelX=(width-panelWidth)/2;panelY=(height-panelHeight)/2;
         browserX=panelX+12;browserWidth=panelWidth-207;
         leftPos=panelX+panelWidth-186;topPos=panelY+48;
-        browserCols=Math.max(1,(browserWidth-8)/PITCH);
-        browserRows=Math.max(1,(panelHeight-GRID_TOP-37)/PITCH);
+        boolean gallery=browserWidth>=300&&panelHeight>=259;
+        pitch=gallery?(panelHeight-GRID_TOP-37)/2:22;
+        tile=pitch-(gallery?6:3);
+        browserCols=gallery?3:Math.max(1,(browserWidth-8)/pitch);
+        columnPitch=gallery?(browserWidth-4)/browserCols:pitch;
+        cardWidth=columnPitch-(gallery?6:3);
+        browserRows=Math.max(1,(panelHeight-GRID_TOP-37)/pitch);
         addRenderableWidget(new StatsScreen.FlatButton(panelX+panelWidth-33,panelY+8,23,"×",this::onClose));
         search=addRenderableWidget(new EditBox(font,browserX+9,panelY+55,browserWidth-18,13,Component.literal("Rechercher une recette")));
         search.setBordered(false);search.setTextShadow(false);search.setMaxLength(80);
@@ -197,7 +203,7 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
         batch.stop();return super.keyPressed(event);
     }
     private boolean overGrid(double mx,double my){
-        return mx>=browserX&&mx<browserX+browserWidth&&my>=panelY+GRID_TOP&&my<panelY+GRID_TOP+browserRows*PITCH;
+        return mx>=browserX&&mx<browserX+browserWidth&&my>=panelY+GRID_TOP&&my<panelY+GRID_TOP+browserRows*pitch;
     }
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){
         if(!overGrid(mx,my))return super.mouseScrolled(mx,my,dx,dy);
@@ -207,7 +213,7 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
         if(overGrid(event.x(),event.y())){
             if(event.button()==InputConstants.MOUSE_BUTTON_LEFT)for(var card:cards){
-                if(event.x()>=card.x()&&event.x()<card.x()+TILE&&event.y()>=card.y()&&event.y()<card.y()+TILE){
+                if(event.x()>=card.x()&&event.x()<card.x()+cardWidth&&event.y()>=card.y()&&event.y()<card.y()+tile){
                     select(card.recipe());break;
                 }
             }
@@ -223,9 +229,12 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){
         var ui=UiOptions.current;
         g.fill(0,0,width,height,UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
-        UiTheme.roundedRaw(g,panelX,panelY,panelWidth,panelHeight,ui.line(),9);
-        UiTheme.roundedRaw(g,panelX+1,panelY+1,panelWidth-2,panelHeight-2,ui.tint(ClientSkin.CANVAS),8);
-        RpgSurfaces.clientLabel(g,Component.literal("Fabrication"),panelX+13,panelY+11,panelWidth-60,1.4f,ui.text());
+        boolean web=kiru.swing.web.WebContainers.draw(g,"craft","FABRICATION",panelX,panelY,panelWidth,panelHeight,
+            leftPos-panelX-3,ui.accentColor(),1,menu,leftPos,topPos,mx,my);
+        if(!web)kiru.swing.ui.RpgSurfaces.window(g,panelX,panelY,panelWidth,panelHeight,ui.accentColor(),1);
+        if(!web)RpgSurfaces.landscape(g,leftPos-3,panelY+35,187,panelHeight-38,.32f);
+        kiru.swing.ui.ModuleIdentity.draw(g,"crafting",panelX+11,panelY+8,17);
+        if(!web)RpgSurfaces.clientLabel(g,Component.literal("FABRICATION"),panelX+35,panelY+11,panelWidth-82,1.18f,ui.text());
         g.fill(panelX+10,panelY+33,panelX+panelWidth-10,panelY+34,ui.line());
         g.fill(leftPos-4,panelY+40,leftPos-3,panelY+panelHeight-9,ui.line());
         boolean ready=resultReady(),room=ready&&space(),canFill=!ready&&craftable();
@@ -255,22 +264,39 @@ public final class KiruCraftingScreen extends AbstractContainerScreen<CraftingMe
             RpgSurfaces.clientLabel(g,name,panelX+114,panelY+15,panelWidth-162,.88f,ui.muted());
         }
         for(var slot:menu.slots){
-            kiru.swing.ui.RpgSurfaces.slot(g,leftPos+slot.x-1,topPos+slot.y-1,18,slot.getItem(),mx>=leftPos+slot.x&&mx<leftPos+slot.x+16&&my>=topPos+slot.y&&my<topPos+slot.y+16,ui.accentColor());
+            if(!web)kiru.swing.ui.RpgSurfaces.slot(g,leftPos+slot.x-1,topPos+slot.y-1,18,slot.getItem(),mx>=leftPos+slot.x&&mx<leftPos+slot.x+16&&my>=topPos+slot.y&&my<topPos+slot.y+16,ui.accentColor());
         }
         cards.clear();
-        int viewport=browserRows*PITCH,offset=listScroll.prepare(page,matching.size(),browserCols,PITCH,viewport);
+        int viewport=browserRows*pitch,offset=listScroll.prepare(page,matching.size(),browserCols,pitch,viewport);
         if(restoreAt!=null){page=listScroll.restore(restoreAt);offset=(int)Math.round(listScroll.motion.position());restoreAt=null;}
-        int first=offset/PITCH*browserCols,gridX=browserX+(browserWidth-browserCols*PITCH)/2;
+        int first=offset/pitch*browserCols,gridX=browserX+(browserWidth-browserCols*columnPitch)/2;
         int gridY=panelY+GRID_TOP;
         g.enableScissor(browserX,gridY,browserX+browserWidth,gridY+viewport);
         for(int i=first;i<Math.min(matching.size(),first+(browserRows+1)*browserCols);i++){
             var recipe=matching.get(i);
-            int x=gridX+(i%browserCols)*PITCH,y=gridY+(i/browserCols)*PITCH-offset;
-            boolean over=overGrid(mx,my)&&mx>=x&&mx<x+TILE&&my>=y&&my<y+TILE;
+            int x=gridX+(i%browserCols)*columnPitch,y=gridY+(i/browserCols)*pitch-offset;
+            boolean over=overGrid(mx,my)&&mx>=x&&mx<x+cardWidth&&my>=y&&my<y+tile;
             boolean chosen=selected!=null&&selected.entry().id().equals(recipe.entry().id());
-            UiTheme.roundedRaw(g,x,y,TILE,TILE,over||chosen?ui.accentColor():ui.tint(ClientSkin.PANEL),3);
-            if(over||chosen)UiTheme.roundedRaw(g,x+1,y+1,TILE-2,TILE-2,ui.tint(ClientSkin.RAISED),2);
-            g.item(recipe.output(),x+2,y+2);g.itemDecorations(font,recipe.output(),x+2,y+2);cards.add(new Card(x,y,recipe));
+            RpgSurfaces.card(g,x,y,cardWidth,tile,over,chosen,ui.accentColor());
+            if(tile>=60){
+                var name=recipe.output().getHoverName();
+                if(!recipe.output().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))
+                    name=kiru.swing.i18n.FrenchItemNames.localize(name);
+                var lines=font.split(RpgSurfaces.clientComponent(name),cardWidth-10);
+                for(int line=0;line<Math.min(lines.size(),2);line++){
+                    var row=lines.get(line);
+                    g.text(font,row,x+(cardWidth-font.width(row))/2,y+tile-(lines.size()>1?24:18)+line*font.lineHeight,ui.text(),false);
+                }
+                g.fill(x+2,y+tile-3,x+cardWidth-2,y+tile-1,chosen||over?ui.accentColor():ui.line());
+            }
+            g.pose().pushMatrix();
+            try{
+                float size=tile>=60?1.8f:1f;
+                g.pose().translate(x+(cardWidth-16*size)/2,y+(tile-(tile>=60?22:0)-16*size)/2);
+                g.pose().scale(size,size);
+                g.item(recipe.output(),0,0);g.itemDecorations(font,recipe.output(),0,0);
+            }finally{g.pose().popMatrix();}
+            cards.add(new Card(x,y,recipe));
             if(over)g.setTooltipForNextFrame(font,recipe.output(),mx,my);
         }
         g.disableScissor();listScroll.bar(g,browserX+browserWidth-2,gridY,viewport);

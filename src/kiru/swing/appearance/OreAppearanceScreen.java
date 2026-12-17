@@ -20,7 +20,7 @@ public final class OreAppearanceScreen extends Screen {
  public OreAppearanceScreen(){this(null);}
  public OreAppearanceScreen(Screen parent){super(kiru.swing.i18n.FrenchUI.component("Ore textures"));this.parent=parent;
         if(net.minecraft.client.Minecraft.getInstance().level==null)return;
-        BlockCatalog.rebuild();
+        BlockCatalog.ensureCurrent();
         var found = new LinkedHashMap<String, Row>();
         for (var entry : BlockCatalog.entries) {
             found.put(entry.key(), new Row(entry.key(), entry.name(), BlockCatalog.icon(entry), entry.custom() ? 1 : 2, originalTexture(entry)));

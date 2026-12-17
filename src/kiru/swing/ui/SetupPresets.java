@@ -4,8 +4,8 @@ import java.util.*;
 import kiru.swing.hud.HudLayout;
 
 public final class SetupPresets {
-    public static final Set<String> ESSENTIAL=Set.of("session","objectives","crafting","counters","inventoryStyle","servermenus","frontmenus","zoom");
-    public static final Set<String> COMFORT=Set.of("session","objectives","crafting","alerts","counters","fps","coordinates","inventoryStyle","servermenus","frontmenus","zoom","hotbar","playerstatus","chat","rarity","tab");
+    public static final Set<String> ESSENTIAL=Set.of("session","objectives","crafting","counters","inventoryStyle","servermenus","frontmenus","zoom","perspective");
+    public static final Set<String> COMFORT=Set.of("session","objectives","crafting","alerts","counters","fps","coordinates","inventoryStyle","servermenus","frontmenus","zoom","perspective","hotbar","playerstatus","chat","rarity","tab");
     public static final String[] HUD_NAMES={"Équilibré","Compact","Texte seul"};
     public static void hud(HudLayout.Settings settings,int preset){
         var panels=List.of(settings.session,settings.objectives,settings.craft,settings.alerts,settings.fps,settings.coordinates,settings.inventory,settings.balance,settings.gems,settings.prestige);

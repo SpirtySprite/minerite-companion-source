@@ -65,12 +65,27 @@ final class CosmeticCatalog {
         do {
             previous = items.size();
             for (var category : Category.values()) {
-                var ids = category.styles();
+                var ids = category.styles().stream()
+                    .sorted(java.util.Comparator.comparingInt(CosmeticCatalog::collectionOrder)).toList();
                 if (position < ids.size()) items.add(new Piece(ids.get(position), category));
             }
             position++;
         } while (items.size() > previous);
         return List.copyOf(items);
+    }
+
+    private static int collectionOrder(String id) {
+        return switch (id.split("_", 2)[0]) {
+            case "vespera" -> -3;
+            case "alcyon" -> -2;
+            case "iolite" -> -1;
+            case "glacier" -> 0;
+            case "hanami" -> 1;
+            case "elytrae" -> 2;
+            case "polar" -> 3;
+            case "umbra" -> 4;
+            default -> 5;
+        };
     }
 
     static List<Piece> matching(Category category, String query) {

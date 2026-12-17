@@ -1,0 +1,1 @@
+{"id":"polar_hat","name":"Visière Arctique","kind":"hat","model":"model.mesh","texture":"polar_hat.png","source":"art/prism/polar_hat.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"head","translation":[0,24,0],"scale":1},"animations":{"idle":"polar_hat.idle","walk":"polar_hat.walk"},"default_animation":"polar_hat.idle"}

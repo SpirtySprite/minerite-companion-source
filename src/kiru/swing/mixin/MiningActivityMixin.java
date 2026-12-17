@@ -18,6 +18,7 @@ public abstract class MiningActivityMixin {
         MiningStats.attempt(position);
         kiru.swing.hud.MiningRateHud.attempt(position);
         kiru.swing.modules.mining.MiningFeedback.attempt(position);
+        kiru.swing.modules.OreSweep.attempt(position);
         kiru.swing.alerts.OreAlerts.mining();
     }
 }

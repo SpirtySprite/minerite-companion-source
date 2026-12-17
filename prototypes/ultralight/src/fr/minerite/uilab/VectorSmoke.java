@@ -36,7 +36,7 @@ public final class VectorSmoke {
     }
     private static void next(){phase++;age=0;}
     public static void initialize(CompanionApi api){
-        output=Path.of(System.getProperty("companion.uilab.root")).resolve("build/vector-review/game-"+api.minecraftVersion()+"-"+api.client().getWindow().getWidth());
+        output=Path.of(System.getProperty("companion.uilab.root")).resolve("build/vector-design/game-"+api.minecraftVersion()+"-"+api.client().getWindow().getWidth());
         try{
             Files.createDirectories(output);
             Files.deleteIfExists(output.resolve("passed.txt"));Files.deleteIfExists(output.resolve("failure.txt"));
@@ -59,19 +59,29 @@ public final class VectorSmoke {
                     mc.gui.setScreen(new HubScreen());next();
                 }else if(phase==1&&age>35){
                     check(WebUi.active(mc.gui.screen()),"Embedded interface unavailable");
-                    check(evaluate("document.querySelectorAll('.vector-tile').length>=32").equals("true"),"Missing built-in module tiles");
-                    check(evaluate("Array.from(document.querySelectorAll('.vector-tile')).every(function(n){return n.querySelector('[data-action^=open]')&&n.querySelector('[data-action^=toggle]')})").equals("true"),"Module controls lost");
+                    var expected = new com.google.gson.Gson().toJson(ModuleCatalog.ORDER);
+                    check(evaluate(expected + ".every(id=>document.querySelector('.library-grid [data-action=\"open:'+id+'\"]'))").equals("true"),"Missing built-in module tiles");
+                    check(evaluate("Array.from(document.querySelectorAll('.library-grid .module-card')).every(function(n){return n.querySelector('[data-action^=open]')&&n.querySelector('[data-action^=toggle]')})").equals("true"),"Module controls lost");
                     capture(mc,"01-modules");Files.writeString(output.resolve("modules.json"),evaluate("JSON.stringify(current)"));
-                    evaluate("document.querySelector('[data-action=\"open:auto\"]').click()");next();
+                    evaluate("document.querySelector('[data-rename=new]').click();document.querySelector('.profile-dialog input').value='Minage';document.querySelector('.profile-dialog [type=submit]').click()");phase=100;age=0;
+                }else if(phase==100&&age>15){
+                    check(evaluate("current.hudProfiles.some(p=>p.active&&p.name==='Minage')").equals("true"),"New HUD profile missing");
+                    evaluate("document.querySelector('[data-action=\"profile:select:0\"]').click()");next();
+                }else if(phase==101&&age>15){
+                    check(evaluate("current.hudProfiles[0].active").equals("true"),"HUD profile not restored");
+                    evaluate("document.querySelector('[data-action=\"open:autotnt\"]').click()");next();
+                }else if(phase==102&&age>20){
+                    check(evaluate("Boolean(current.module&&current.module.id==='autotnt'&&document.querySelector('.module-profile .power'))").equals("true"),"Auto TNT settings missing");
+                    capture(mc,"01-autotnt");
+                    System.out.println("VECTOR_AUTO_TNT_PAGE_PASSED");
+                    mc.gui.setScreen(new HubScreen());next();
+                }else if(phase==103&&age>20){
+                    evaluate("document.querySelector('[data-action=\"open:auto\"]').click()");phase=2;age=0;
                 }else if(phase==2&&age>25){
                     check(evaluate("Boolean(current.module&&current.module.id==='auto')").equals("true"),"Module bridge opened the wrong page");
-                    check(evaluate("current.essentials.length>0&&current.essentials.length<=6&&document.querySelectorAll('.vector-essentials .setting-row').length===current.essentials.length").equals("true"),"Essential projection missing or too long");
+                    check(evaluate("current.sections.every(s=>Array.from(document.querySelectorAll('#vector-module-fields [data-section]')).some(b=>b.dataset.section===s.id))&&!!document.querySelector('.module-profile .power')").equals("true"),"Module navigation or power switch missing");
                     check(evaluate("!document.querySelector('select[data-vector-sibling]')&&Boolean(document.querySelector('[data-vector-switch]'))").equals("true"),"Old module dropdown remains");
-                    Files.writeString(output.resolve("automining.json"),evaluate("JSON.stringify(current)"));
-                    check(evaluate("current.sections.some(function(s){return s.advanced&&s.rows.filter(function(r){return r.type==='field'}).length===2})").equals("true"),"Manual angle controls were lost");
-                    evaluate("var s=document.getElementById('settings-search');s.value='horizontale';s.dispatchEvent(new Event('input',{bubbles:true}))");
-                    check(evaluate("Array.from(document.querySelectorAll('.setting-row')).some(function(r){return !r.hidden&&r.textContent.toLowerCase().indexOf('horizontale')>=0})").equals("true"),"Advanced settings search failed");
-                    evaluate("var s=document.getElementById('settings-search');s.value='';s.dispatchEvent(new Event('input',{bubbles:true}))");
+                    check(evaluate("!document.querySelector('[data-mining-group]')&&!current.sections.some(s=>s.rows.some(r=>r.role==='adaptive'))").equals("true"),"Obsolete adaptive settings remain");
                     capture(mc,"02-automining");Files.writeString(output.resolve("automining.json"),evaluate("JSON.stringify(current)"));
                     mc.gui.setScreen(new CompanionSettingsScreen(new HubScreen()));next();
                 }else if(phase==3&&age>25){
@@ -102,8 +112,8 @@ public final class VectorSmoke {
                     fixture.join();ModuleSettings.data.autoMining.adaptive=true;ModuleSettings.data.autoMining.forward=true;ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.applyAngles=false;
                     mc.gui.setScreen(new AutoMiningScreen());AutoMining.start();check(AutoMining.active(),"Adaptive mining failed to start");beforeX=mc.player.getX();next();
                 }else if(phase==8&&age>25){
-                    check(AutoMining.active()&&!AutoMining.mining()&&!AutoMining.input(mc.options.keyUp,false),"Adaptive input leaked into the settings screen");
-                    check(Math.abs(mc.player.getX()-beforeX)<.1,"Adaptive mining moved behind settings");mc.gui.setScreen(null);next();
+                    check(AutoMining.active()&&!AutoMining.input(mc.options.keyUp,false),"Adaptive input leaked into the settings screen");
+                    check(mc.player.getX()>beforeX+.1,"Tunnel stalled behind settings");mc.gui.setScreen(null);next();
                 }else if(phase==9&&age>120){
                     check(AutoMining.active(),"Adaptive mining stopped early: "+AutoMining.status());
                     check(mc.player.getX()>beforeX+.5,"Adaptive mining did not progress without configuration");
@@ -114,10 +124,10 @@ public final class VectorSmoke {
                     var hudEditor=new HudEditor();mc.gui.setScreen(hudEditor);
                     var examples=HudEditor.class.getDeclaredField("showExamples");examples.setAccessible(true);examples.setBoolean(hudEditor,true);next();
                 }else if(phase==10&&age>25){
-                    check(!AutoMining.mining(),"HUD editor did not pause adaptive mining");
+                    check(AutoMining.active()&&!AutoMining.input(mc.options.keyAttack,false),"HUD editor lost the route or received its attack input");
                     check(evaluate("Boolean(document.querySelector('.vector-hud-bottom'))").equals("true"),"HUD design missing");
                     check(hudEvaluate("document.querySelectorAll('section').length>=10&&Boolean(document.querySelector('.telemetry-icon svg'))").equals("true"),"Actual gameplay HUD icons or panels missing");
-                    check(hudEvaluate("getComputedStyle(document.getElementById('FPS'),'::before').borderLeftWidth==='3px'").equals("true"),"Old HUD skin overrides new panel identity");
+                    check(hudEvaluate("getComputedStyle(document.querySelector('#FPS .telemetry-metric strong')).fontSize==='15px'").equals("true"),"HUD FPS readout style missing");
                     check(hudEvaluate("['FPS','BPS','INVENTORY','BALANCE','GEMS','PRESTIGE'].every(function(id){var n=document.getElementById(id);return n&&n.scrollWidth<=n.clientWidth+1})").equals("true"),"HUD content clips horizontally");
                     Files.writeString(output.resolve("hud-model.json"),hudEvaluate("JSON.stringify({chrome:hudChrome,panels:Array.from(document.querySelectorAll('section')).map(function(n){return {id:n.id,html:n.innerHTML,w:n.offsetWidth,h:n.offsetHeight,accent:n.style.getPropertyValue('--widget-accent')}})})"));
                     capture(mc,"06-hud-editor");
@@ -134,16 +144,36 @@ public final class VectorSmoke {
                     check(panel.x==movedX&&panel.y==movedY,"HUD drag redo failed");
                     System.out.println("VECTOR_HUD_DRAG_UNDO_REDO_PASSED");
                     mc.gui.setScreen(null);AutoMining.input(mc.options.keyUp,true);check(!AutoMining.active(),"Manual movement did not stop adaptive mining");
+                    net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.right.shift"));
+                    next();
+                }else if(phase==11&&age>20){
+                    check(mc.gui.screen() instanceof HudEditor&&"true".equals(evaluate("!!document.querySelector('.play-hub')")),"Right Shift launcher missing");
+                    capture(mc,"07-launcher");
+                    evaluate("document.querySelector('.open-catalog').click()");
+                    next();
+                }else if(phase==12&&age>20){
+                    check(mc.gui.screen() instanceof HubScreen,"Launcher did not open module catalogue");
+                    capture(mc,"08-world-catalogue");
+                    evaluate("document.querySelector('[data-action=\"open:session\"]').click()");
+                    next();
+                }else if(phase==13&&age>20){
+                    check("session".equals(evaluate("current.module.id")),"Session settings missing");
+                    capture(mc,"09-session");
+                    evaluate("document.querySelector('[data-action=\"module:hud\"]').click()");
+                    next();
+                }else if(phase==14&&age>20){
+                    check("hud".equals(evaluate("current.module.view")),"HUD settings missing");
+                    capture(mc,"10-session-hud");
                     finish(mc);
                 }
             }catch(Throwable failure){failure.printStackTrace();try{Files.writeString(output.resolve("failure.txt"),failure.toString()+" phase="+phase);}catch(Exception ignored){}done=true;AutoMining.stop();mc.stop();}
         });
     }
     private static void finish(Minecraft mc)throws Exception{
-        AutoMining.stop();SmartMining.stop("Fin du test");
+        AutoMining.stop();
         ModuleSettings.data=new com.google.gson.Gson().fromJson(moduleSnapshot,ModuleSettings.Data.class);ModuleSettings.save();
         HudLayout.settings=new com.google.gson.Gson().fromJson(hudSnapshot,HudLayout.Settings.class);HudLayout.save();
-        Files.writeString(output.resolve("passed.txt"),"Fabric 26.2: 32 modules, option/toggle bridge, full manual controls, advanced search, web/native settings, no-configuration adaptive mining, GUI pause and HUD rendering passed.");
+        Files.writeString(output.resolve("passed.txt"),"Fabric 26.2: Auto TNT settings, module controls, web/native settings, tunnel mining and HUD rendering passed.");
         System.out.println("VECTOR_REDESIGN_SMOKE_PASSED "+output);done=true;mc.stop();
     }
     private VectorSmoke(){}

@@ -20,7 +20,7 @@ public final class UtilitySettingsScreen extends SettingsScreen {
             toggle("Facing direction","Show north, south, east or west",()->HudLayout.settings.coordinateFacing,()->{HudLayout.settings.coordinateFacing=!HudLayout.settings.coordinateFacing;HudLayout.save();});
         }
         if(widget==HudLayout.Widget.INVENTORY){
-            action("Maintenir pour afficher","Modifier cette touche dans le gestionnaire de raccourcis",UtilityHud::binding,()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this,"key.kiru.inventory_preview")));
+            action("Maintenir pour afficher","Modifier cette touche dans le gestionnaire de raccourcis",UtilityHud::binding,()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this,"key.vector.inventory_preview")));
             toggle("Include hotbar","Show the hotbar below the three inventory rows",()->HudLayout.settings.inventoryHotbar,()->{HudLayout.settings.inventoryHotbar=!HudLayout.settings.inventoryHotbar;HudLayout.save();});
         }
         action("Position and scale","Drag this widget or change its size",()->"Edit HUD",()->minecraft.gui.setScreen(new HudEditor(widget,this)));

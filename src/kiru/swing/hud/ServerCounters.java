@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class ServerCounters {
+    private static String lastBalance="", balanceText="";
     public static boolean enabled(){
         var server=Minecraft.getInstance().getCurrentServer();
         return kiru.swing.modules.RemoteModules.allowed("counters")&&HudLayout.settings.serverCounters&&server!=null&&server.ip.toLowerCase(Locale.ROOT).contains("minerite");
@@ -23,7 +24,7 @@ public final class ServerCounters {
     }
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();
-        if(mc.player==null||!preview&&(!enabled()||mc.gui.hud.isHidden()||mc.gui.screen()!=null))return;
+        if(mc.player==null||!preview&&(!enabled()||mc.gui.hud.isHidden()||!HudLayout.gameplay(mc.gui.screen())))return;
         boolean examples = preview && (!(mc.gui.screen() instanceof HudEditor editor) || editor.examples());
         var values=new EnumMap<ServerCounterRules.Counter,String>(ServerCounterRules.Counter.class);
         if(enabled()&&mc.gui.hud.getBossOverlay() instanceof ServerBossAccess access)
@@ -40,6 +41,13 @@ public final class ServerCounters {
             if(!preview&&(!HudLayout.panel(widget).visible||!values.containsKey(counter)))continue;
             String label=switch(counter){case MONEY->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";};
             String value=values.getOrDefault(counter,examples?switch(counter){case MONEY->"2,036,867";default->"0";}:"·");
+            if(counter==ServerCounterRules.Counter.MONEY){
+                if(!value.equals(lastBalance)){
+                    balanceText=ServerCounterRules.displayBalance(value);
+                    lastBalance=value;
+                }
+                value=balanceText;
+            }
             int[] automatic=ServerCounterRules.position(g.guiWidth(),cellWidth,cellHeight,counter.ordinal());
             var box=HudLayout.place(widget,g,width,height,automatic[0],(examples?82:8)+automatic[1]);
             String icon = switch (counter) { case MONEY -> "balance"; case GEMS -> "gems"; case PRESTIGE -> "prestige"; };

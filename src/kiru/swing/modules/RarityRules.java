@@ -24,6 +24,11 @@ public final class RarityRules {
         COLORS.put("eternal", 0x8DF5FF); COLORS.put("spectral", 0xB9A2FF); COLORS.put("pulsar", 0x6DE2FF); COLORS.put("void", 0xBD78EF);
         COLORS.put("excellyth", 0xFF9DD7); COLORS.put("astrallyth", 0xBCA2FF); COLORS.put("nebullyth", 0xCB7CFA);
     }
+    private static final String[] TOKENS=COLORS.keySet().stream().map(key->"_"+key+"_").toArray(String[]::new);
+    private record Match(String input,String rarity){}
+    // Bounded per-thread cache of plain text only. Stack data, language and live
+    // pack glyphs are still resolved by the caller before each lookup.
+    private static final ThreadLocal<Match[]> RECENT=ThreadLocal.withInitial(()->new Match[512]);
     public static String normalize(String text) {
         return SEPARATORS.matcher(MARKS.matcher(Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)).replaceAll("")).replaceAll("_");
     }
@@ -32,12 +37,18 @@ public final class RarityRules {
     }
     public static String match(String text) {
         if (text == null) { return ""; }
+        Match[] cache=RECENT.get();
+        int slot=text.hashCode()&(cache.length-1);
+        Match previous=cache[slot];
+        if(previous!=null&&previous.input.equals(text))return previous.rarity;
         String normalized = "_" + normalize(text) + "_";
         String best = ""; int last = -1;
+        int index=0;
         for (String rarity : COLORS.keySet()) {
-            int position = normalized.lastIndexOf("_" + rarity + "_");
+            int position = normalized.lastIndexOf(TOKENS[index++]);
             if (position >= 0 && (rarity.length() > best.length() || rarity.length() == best.length() && position > last)) { best = rarity; last = position; }
         }
+        if(text.length()<=256)cache[slot]=new Match(text,best);
         return best;
     }
 }

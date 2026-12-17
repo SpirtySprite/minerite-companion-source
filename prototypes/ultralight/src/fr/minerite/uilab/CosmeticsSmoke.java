@@ -223,7 +223,6 @@ public final class CosmeticsSmoke {
                     savedPauseOnLostFocus = mc.options.pauseOnLostFocus;
                     mc.options.pauseOnLostFocus = false;
                     kiru.swing.modules.AutoMining.stop();
-                    kiru.swing.modules.SmartMining.enabled(false);
                     outfit.enabled = true;
                     outfit.braise = true;
                     outfit.nocturne = true;

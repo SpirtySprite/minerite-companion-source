@@ -29,14 +29,23 @@ public final class RarityOutlines {
         if(s.rarityHoverCorners&&focus>.001f){int c=kiru.swing.hud.UiTheme.alpha(0xFF000000|color,focus*.85f);for(int dx:new int[]{0,13})for(int dy:new int[]{0,13}){g.fill(x+dx,y+dy,x+dx+3,y+dy+1,c);g.fill(x+dx+(dx==0?0:2),y+dy,x+dx+(dx==0?1:3),y+dy+3,c);}}
     }
     private static final Map<String, String> GLYPHS = new HashMap<>();
-    public static Map<String, String> glyphNames() { return java.util.Collections.unmodifiableMap(GLYPHS); }
+    private static final Map<String, String> VIEW = java.util.Collections.unmodifiableMap(GLYPHS);
+    private static Map<String, String> defaults = Map.of();
+    public static Map<String, String> glyphNames() { return VIEW; }
     public static void initialize() {
         try (var stream = RarityOutlines.class.getResourceAsStream("/assets/kiru/rarity-glyphs.json")) {
             if (stream != null) { JsonParser.parseReader(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().entrySet().forEach(entry -> GLYPHS.put(entry.getKey(), entry.getValue().getAsString())); }
         } catch (Exception ignored) { }
+        defaults=Map.copyOf(GLYPHS);
     }
-    public static void reloadFromPack() {
-        net.minecraft.client.Minecraft.getInstance().getResourceManager().listResources("font", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
+    public static void applyGlyphs(Map<String,String> glyphs) {
+        GLYPHS.clear();
+        GLYPHS.putAll(defaults);
+        GLYPHS.putAll(glyphs);
+    }
+    public static Map<String,String> readGlyphs(net.minecraft.server.packs.resources.ResourceManager resources) {
+        var glyphs=new HashMap<String,String>();
+        resources.listResources("font", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
             try (var reader = resource.openAsReader()) {
                 var root = JsonParser.parseReader(reader).getAsJsonObject();
                 if (!root.has("providers")) { return; }
@@ -48,11 +57,12 @@ public final class RarityOutlines {
                     String rarity = file.substring(file.lastIndexOf('/') + 1).replace(".png", "");
                     if (RarityRules.color(rarity) == 0) { continue; }
                     for (var row : provider.getAsJsonArray("chars")) {
-                        row.getAsString().codePoints().filter(point -> point != 0).forEach(point -> GLYPHS.put(new String(Character.toChars(point)), rarity));
+                        row.getAsString().codePoints().filter(point -> point != 0).forEach(point -> glyphs.put(new String(Character.toChars(point)), rarity));
                     }
                 }
             } catch (Exception ignored) { }
         });
+        return glyphs;
     }
     public static int color(ItemStack stack) {
         if (!ModuleSettings.data.rarityOutlines || stack.isEmpty()) { return 0; }

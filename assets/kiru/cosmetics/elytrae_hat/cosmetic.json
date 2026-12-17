@@ -1,0 +1,1 @@
+{"id":"elytrae_hat","name":"Couronne des lucioles","kind":"hat","model":"model.mesh","texture":"elytrae_hat.png","source":"art/prism/elytrae_hat.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"head","translation":[0,24,0],"scale":1},"animations":{"idle":"elytrae_hat.idle","walk":"elytrae_hat.walk"},"default_animation":"elytrae_hat.idle"}

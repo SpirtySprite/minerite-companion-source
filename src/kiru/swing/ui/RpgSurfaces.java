@@ -9,8 +9,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 public final class RpgSurfaces {
-    public static final int GOLD=0xFFC9AB75, INK=ClientSkin.TEXT, MUTED=ClientSkin.MUTED;
-    public static final int ENDER=0xFFB59AE0, STEEL=0xFF87AFAF;
+    public static final int GOLD=0xFFFFB072, INK=ClientSkin.TEXT, MUTED=ClientSkin.MUTED;
+    public static final int ENDER=0xFFB59AE0, STEEL=0xFF79C7F5;
     private static final FontDescription.Resource FONT=new FontDescription.Resource(Identifier.parse("kiru:ui"));
     private static final FontDescription.Resource DOSSIER_FONT=new FontDescription.Resource(Identifier.parse("kiru:dossier"));
     private static final Identifier DEFAULT_FONT=Identifier.parse("minecraft:default");
@@ -85,13 +85,33 @@ public final class RpgSurfaces {
         label(g,text,x,y,Math.max(1,g.guiWidth()-x-4),scale,color,scale>=1.1f);
     }
     private static boolean serverGlyph(int code){return Character.getType(code)==Character.PRIVATE_USE||code>=0xA000&&code<=0xAFFF;}
+    /** Native containers stay on Minecraft's slot grid. Only their surfaces move. */
+    public static void window(GuiGraphicsExtractor g,int x,int y,int w,int h,int accent,float opacity){
+        if(w<4||h<4||opacity<=0)return;
+        var ui=UiOptions.current;
+        float a=opacity*(float)ui.opacity;
+        int line=UiTheme.mix(ui.line(),accent,.24f);
+        UiTheme.roundedRaw(g,x-2,y+2,w+4,h+2,UiTheme.alpha(0xff000000,.32f*a),6);
+        UiTheme.roundedRaw(g,x,y,w,h,UiTheme.alpha(line,a),4);
+        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,UiTheme.alpha(ui.tint(ClientSkin.CANVAS),a),3);
+        g.fillGradient(x+2,y+2,x+w-2,y+Math.min(68,h-2),UiTheme.alpha(accent,.11f*a),UiTheme.alpha(accent,0));
+    }
+    public static void landscape(GuiGraphicsExtractor g,int x,int y,int w,int h,float opacity){
+        if(w<1||h<1||UiOptions.current.highContrast)return;
+        // Crop around the mountain pass, keeping the character silhouette out of the item area.
+        int sw=Math.min(1250,Math.max(1,941*w/h)),sh=Math.min(941,Math.max(1,sw*h/w));
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,Identifier.parse("kiru:web/summit.png"),
+            x,y,0,0,w,h,sw,sh,1672,941,UiTheme.alpha(0xffffffff,opacity));
+        int shade=UiOptions.current.tint(ClientSkin.CANVAS);
+        g.fillGradient(x,y,x+w,y+h,UiTheme.alpha(shade,.08f*opacity),UiTheme.alpha(shade,.95f*opacity));
+    }
     public static void frame(GuiGraphicsExtractor g,int x,int y,int w,int h,int accent,float opacity){
-        if(w<=0||h<=0||opacity<=0)return;
-        UiTheme.panel(g,x,y,w,h,opacity);
-        if(w>6 && h>6)g.fill(x+2,y+3,x+4,y+h-3,UiTheme.alpha(accent,.48f*opacity));
+        window(g,x,y,w,h,accent,opacity);
     }
     public static void screen(GuiGraphicsExtractor g,int x,int y,int w,int h,int accent){
-        UiTheme.screen(g,x,y,w,h);
+        MenuTransitions.bounds(x,y,w,h);
+        g.fill(0,0,g.guiWidth(),g.guiHeight(),UiTheme.alpha(0xff020712,(float)UiOptions.current.dim));
+        window(g,x,y,w,h,accent,1);
     }
     public static void rule(GuiGraphicsExtractor g,int x,int y,int width,int accent){
         UiTheme.rule(g,x,y,width);
@@ -103,15 +123,21 @@ public final class RpgSurfaces {
             SurfacePainter.draw(g,x,y,w,h,style,accent,hovered?1:0,selected,1);
             return;
         }
-        int edge=selected?accent:hovered?UiTheme.mix(UiTheme.LINE,accent,.45f):UiTheme.LINE;
-        int fill=UiOptions.current.tint(hovered||selected?ClientSkin.RAISED:ClientSkin.PANEL);
-        UiTheme.roundedRaw(g,x,y,w,h,edge);
-        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,selected?UiTheme.mix(fill,accent,.13f):fill);
-        if(selected && h>8)g.fill(x+2,y+4,x+4,y+h-4,accent);
+        float opacity=(float)UiOptions.current.opacity;
+        if(w<3||h<3)return;
+        var ui=UiOptions.current;
+        int base=ui.tint(ClientSkin.PANEL);
+        int edge=selected?accent:hovered?UiTheme.mix(ui.line(),accent,.7f):ui.line();
+        int fill=UiTheme.mix(base,accent,selected?.24f:hovered?.14f:.018f);
+        int r=Math.min(4,Math.min(w,h)/3);
+        UiTheme.roundedRaw(g,x,y,w,h,UiTheme.alpha(edge,opacity),r);
+        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,UiTheme.alpha(fill,opacity),Math.max(1,r-1));
+        if(selected&&h>=18)g.fill(x+1,y+4,x+3,y+h-4,accent);
     }
     public static void medallion(GuiGraphicsExtractor g,int x,int y,int size,int accent){
-        if(UiOptions.current.cardStyle!=SurfaceStyle.TEXT)
-            UiTheme.roundedRaw(g,x,y,size,size,UiTheme.mix(UiOptions.current.tint(ClientSkin.RAISED),accent,.08f));
+        if(UiOptions.current.cardStyle==SurfaceStyle.TEXT)return;
+        g.fillGradient(x,y,x+size,y+size,UiTheme.alpha(accent,.18f),UiTheme.alpha(accent,.03f));
+        g.fill(x,y+size-1,x+size,y+size,accent);
     }
     public static void showcase(GuiGraphicsExtractor g,ItemStack stack,int x,int y,int width,int height,int accent){
         g.fillGradient(x,y,x+width,y+height,UiTheme.mix(UiOptions.current.tint(ClientSkin.RAISED),accent,.05f),UiOptions.current.tint(ClientSkin.CANVAS));
@@ -120,11 +146,14 @@ public final class RpgSurfaces {
         g.pose().pushMatrix();g.pose().translate(x+(width-16*scale)/2,y+(height-16*scale)/2-3);g.pose().scale(scale,scale);g.item(stack,0,0);g.pose().popMatrix();
     }
     public static void slot(GuiGraphicsExtractor g,int x,int y,int size,ItemStack stack,boolean hovered,int accent){
-        int rarity=stack.isEmpty()?accent:accent(stack);
-        g.fill(x,y,x+size,y+size,hovered?UiTheme.mix(UiTheme.LINE,rarity,.65f):UiTheme.LINE);
-        g.fill(x+1,y+1,x+size-1,y+size-1,UiOptions.current.tint(hovered?ClientSkin.RAISED:ClientSkin.CANVAS));
-        if(!stack.isEmpty()&&kiru.swing.modules.RarityOutlines.color(stack)!=0)
-            g.fill(x+3,y+size-2,x+size-3,y+size-1,UiTheme.alpha(rarity,.65f));
+        var ui=UiOptions.current;
+        int rarity=stack.isEmpty()?0:kiru.swing.modules.RarityOutlines.color(stack);
+        int key=rarity==0?accent:rarity;
+        int well=ui.tint(stack.isEmpty()?ClientSkin.PANEL:ClientSkin.RAISED);
+        int line=hovered?key:UiTheme.mix(well,ui.line(),.6f);
+        UiTheme.roundedRaw(g,x,y,size,size,line,2);
+        g.fillGradient(x+1,y+1,x+size-1,y+size-1,UiTheme.mix(well,key,hovered?.34f:.04f),ui.tint(ClientSkin.CANVAS));
+        if(rarity!=0)g.fill(x+3,y+size-2,x+size-3,y+size-1,rarity);
     }
     private RpgSurfaces(){}
 }

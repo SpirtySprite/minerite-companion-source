@@ -1,0 +1,1 @@
+{"id":"hanami_waist","name":"Obi des vœux","kind":"waist","model":"model.mesh","texture":"hanami_waist.png","source":"art/prism/hanami_waist.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"body","translation":[0,12,0],"scale":1},"animations":{"idle":"hanami_waist.idle","walk":"hanami_waist.walk"},"default_animation":"hanami_waist.idle"}

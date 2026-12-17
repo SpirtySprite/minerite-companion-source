@@ -1,0 +1,289 @@
+/* The binding editor shares the client window, crest and navigation with Mods. */
+#root .binding-board {
+  --key-edge:#ffffff1a; --key-face:#343842; --key-text:#f2f4fa; --key-base:#171a22;
+  --key-muted:#aab1c0; --key-blue:#87b7ff; --key-gold:#ffcc77;
+  background:linear-gradient(115deg,#1618216b,#10121d85),var(--fog);
+}
+#root .binding-board svg {display:block;width:16px;height:16px;flex:none;}
+#root .binding-board .command .crest svg {width:36px;height:34px;}
+#root .bind-layout {display:flex;flex:1;min-height:0;min-width:0;}
+#root .bind-browser {
+  display:flex;flex-direction:column;flex:0 0 32%;min-width:0;min-height:0;
+  background:var(--strip);border-right:1px solid var(--edge);
+}
+#root .bind-find {
+  flex:none;display:flex;align-items:center;gap:8px;margin:17px 15px 11px;padding:0 10px;height:35px;
+  color:var(--sub);background:#ffffff0d;border:1px solid var(--edge);border-radius:6px;
+}
+#root .bind-find:focus-within {border-color:var(--blue);}
+#root .bind-find svg {width:14px;height:14px;color:var(--sub)!important;}
+#root .bind-find input {
+  flex:1;background:none;margin:0;padding:0;min-width:0;width:100%;height:100%;
+  color:var(--copy);font-size:13px;border:0;outline:0;box-shadow:none;
+}
+#root .bind-find input::placeholder {color:var(--sub);}
+#root .bind-find button {background:none;border:0;box-shadow:none;padding:0;color:var(--sub);font:20px/1 Arial;}
+#root .binding-board kbd {
+  background:var(--frost);border-radius:4px;padding:4px 6px;color:var(--sub);
+  font:600 10px Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 0 var(--edge);
+}
+#root .bind-filters {display:flex;gap:3px;flex:none;padding:0 14px 12px;border-bottom:1px solid var(--edge);}
+#root .bind-filters button {
+  display:flex;justify-content:center;align-items:center;gap:5px;flex:1 0 auto;padding:6px 3px;
+  white-space:nowrap;font-size:11px;letter-spacing:0;color:var(--sub);border:1px solid transparent;
+  background:transparent;box-shadow:none;
+}
+#root .bind-filters button b {font:600 10px Arial,sans-serif;opacity:.78;}
+#root .bind-filters [aria-pressed=true] {color:#ebf4ff;background:#477cc147;border-color:#76aeff70;}
+#root .shortcut-list,#root .bind-body {flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;padding:0;min-width:0;scrollbar-width:thin;}
+#root .shortcut-list {margin:3px 4px 6px 0;padding:0 6px 12px 10px;}
+#root .binding-board .scroll::-webkit-scrollbar {width:4px;}
+#root .binding-board .scroll::-webkit-scrollbar-thumb {background:#9eacc145;border-radius:4px;}
+#root .shortcut-list h3 {margin:16px 9px 5px;color:var(--sub);opacity:.83;text-transform:uppercase;letter-spacing:2px;font:700 10px Arial,sans-serif;}
+#root .bind-line {display:flex;align-items:center;min-height:40px;padding:0 7px 0 0;gap:7px;border-radius:6px;border:1px solid transparent;}
+#root .bind-line:hover {background:#ffffff0a;}
+#root .bind-line[data-active=true] {background:linear-gradient(90deg,#397dde46,#548be025);border-color:#6fa7ec66;}
+#root .bind-line .bind-select {
+  display:flex;align-items:center;gap:9px;min-width:0;flex:1;align-self:stretch;
+  height:auto;white-space:normal;text-align:left;background:none;border:0;box-shadow:none;
+  font-size:12px;line-height:1.28;color:var(--copy);padding:7px 0 7px 9px;
+}
+#root .bind-line .bind-select:hover:enabled {background:none;border-color:transparent;}
+#root .bind-line .bind-select svg {width:17px;height:17px;}
+#root .bind-line .bind-small-key {
+  padding:4px 6px;min-width:36px;max-width:31%;white-space:normal;overflow-wrap:anywhere;
+  border:1px solid var(--edge);color:var(--copy);background:#ffffff0e;box-shadow:0 2px 0 #0003;
+  font:600 11px/1.1 Arial,sans-serif;letter-spacing:0;
+}
+#root .bind-line .bind-small-key.free {border-style:dashed;box-shadow:none;background:none;color:var(--sub);}
+#root .bind-dot {width:6px;height:6px;flex:none;border-radius:50%;background:var(--key-gold);}
+#root .bind-browser footer,#root .bind-tools {
+  display:flex;align-items:center;flex:none;gap:8px;min-height:63px;
+  padding:9px 17px;border-top:1px solid var(--edge);
+}
+#root .bind-browser footer {justify-content:space-between;font-size:11px;color:var(--sub);}
+#root .bind-browser footer button,#root .bind-tools button,#root .bind-cover button {
+  display:flex;align-items:center;justify-content:center;gap:7px;color:var(--copy);background:#ffffff09;
+  font-weight:500;letter-spacing:0;font-size:12px;padding:9px 12px;border-radius:5px;
+}
+#root .bind-browser footer button {padding:6px 0;border:none;box-shadow:none;background:none;color:var(--sub);}
+#root .bind-browser footer button:hover:enabled {background:none;color:var(--copy);}
+#root .bind-browser footer svg,#root .bind-tools svg {width:15px;height:15px;}
+#root .bind-detail {display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;}
+#root .bind-body {display:flex;flex-direction:column;align-items:stretch;padding:22px 24px 12px;}
+#root .bind-body>* {flex:none;}
+#root .bind-title {display:flex;align-items:center;gap:13px;}
+#root .bind-title>div {flex:1;min-width:0;}
+#root .bind-glyph,#root .bind-listen {
+  display:flex;align-items:center;justify-content:center;background:#739ff51a;border:1px solid #90b4ff38;
+  width:48px;height:48px;flex:none;border-radius:10px;color:var(--key-blue);
+}
+#root .bind-glyph svg {width:28px;height:28px;}
+#root .bind-title h2,#root .bind-cover h2,#root .bind-blank h2 {margin:0;color:var(--copy);font-size:22px;line-height:1.22;font-weight:600;letter-spacing:0;}
+#root .binding-board p {font-size:12px;line-height:1.45;color:var(--sub);margin:4px 0 0;overflow-wrap:anywhere;}
+#root .bind-title .bind-keycap {
+  min-width:70px;max-width:25%;padding:11px 15px;white-space:normal;overflow-wrap:anywhere;letter-spacing:0;
+  font:700 16px Arial,sans-serif;color:#d9ecff;background:#37649b75;border:1px solid #79b2fa9e;
+  border-radius:7px;box-shadow:0 3px 0 #11294a,0 4px 0 #93c6ff78;
+}
+#root .bind-title .bind-keycap.free {background:var(--frost);border-color:var(--edge);color:var(--sub);font-size:12px;}
+#root .bind-map {margin:25px 0 13px;}
+#root .map-legend {display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;font-size:11px;color:var(--sub);margin:0 0 10px;}
+#root .map-legend span {display:flex;align-items:center;gap:6px;}
+#root .map-legend span:before {content:"";width:8px;height:8px;border-radius:2px;background:#8190a8;}
+#root .map-legend .is-current:before {background:#73b2ff;}
+#root .map-legend .is-client:before {background:#58d4b8;}
+#root .map-legend .is-shared:before {background:var(--key-gold);}
+#root .map-legend .map-toggle {
+  margin-left:auto;border-radius:4px;padding:3px 7px;font:inherit;letter-spacing:0;
+  color:var(--copy);border:1px solid var(--key-edge);background:var(--frost);
+}
+#root .map-legend .map-toggle:hover {border-color:var(--blue);}
+#root .map-row .map-space {flex:1 0 0%;}
+#root .key-deck {display:flex;align-items:center;gap:14px;background:#090c154d;border-radius:10px;padding:14px;border:1px solid #ffffff0f;}
+#root .key-map {display:flex;flex-direction:column;flex:1;min-width:0;gap:5px;}
+#root .map-row {display:flex;align-items:stretch;gap:4px;min-width:0;height:30px;}
+#root .map-row.row-0 {height:24px;margin-bottom:5px;}
+#root .row-0 .map-key:nth-child(4n+2) {margin-left:8px;}
+#root .binding-board .map-key {
+  display:flex;justify-content:center;align-items:center;min-width:0;border:1px solid #ffffff13;
+  border-radius:5px;font:600 11px/1 Arial,sans-serif;color:var(--key-muted);padding:0;letter-spacing:0;
+  background:linear-gradient(#2c303a,#242834);box-shadow:0 2px 0 #0b0e16,inset 0 1px 0 #ffffff08;
+}
+#root .binding-board .map-key span {overflow:hidden;white-space:nowrap;text-overflow:clip;line-height:1.35;}
+#root .binding-board .map-key small {margin-right:3px;font-size:9px;color:inherit;opacity:.72;}
+#root .binding-board .map-key[data-state=taken] {color:var(--key-text);background:linear-gradient(#485162,#394353);border-color:#8491a336;}
+#root .binding-board .map-key[data-state=client] {color:#a7f8e6;background:linear-gradient(#2f655e,#1c4d48);border-color:#5acfb979;}
+#root .binding-board .map-key[data-state=shared] {color:#ffe3aa;background:linear-gradient(#785128,#543a20);border-color:#ffbc5f9e;}
+#root .binding-board .map-key[data-state=current],#root .binding-board .map-key[data-state=preview] {
+  color:white;background:linear-gradient(#64a4ff,#3c76cf);border-color:#b3d3ff;box-shadow:0 2px 0 #275297,0 0 12px #498fff66;
+}
+#root .binding-board .map-key[data-state=preview] {outline:1px dashed #bbd5ff;outline-offset:1px;}
+#root .binding-board .map-key:hover:enabled {border-color:#d6e6ff;color:white;background:#5478ab;}
+#root .binding-board .map-key:active:enabled {transform:translateY(1px);box-shadow:none;}
+#root .binding-board .map-key:disabled {opacity:.68;}
+#root .mouse-dock {flex:none;width:70px;display:flex;justify-content:flex-end;align-items:center;}
+#root .mouse-shell {
+  width:61px;height:111px;border-radius:32px 32px 28px 28px;position:relative;
+  border:1px solid #8593a569;background:linear-gradient(135deg,#31394b,#1a1e2b 82%);
+  box-shadow:inset 0 -5px 0 #0003,0 4px 5px #0005;
+}
+#root .binding-board .mouse-zone {position:absolute;font-size:10px;}
+#root .binding-board .zone-0,#root .binding-board .zone-1 {top:2px;height:50px;width:46%;}
+#root .binding-board .zone-0 {left:2px;border-radius:32px 3px 4px 5px;text-align:left;padding-right:3px;}
+#root .binding-board .zone-1 {right:2px;border-radius:3px 32px 5px 4px;padding-left:4px;}
+#root .binding-board .zone-2 {left:50%;margin-left:-6px;top:11px;width:12px;height:24px;border-radius:7px;box-shadow:0 0 0 2px #141924;}
+#root .binding-board .zone-2:before {content:"";width:5px;height:4px;border-top:1px solid #cad4e8;border-bottom:1px solid #cad4e8;}
+#root .binding-board .zone-3,#root .binding-board .zone-4 {left:-9px;width:15px;height:19px;border-radius:4px;}
+#root .binding-board .zone-3 {top:62px;}
+#root .binding-board .zone-4 {top:40px;}
+#root .mouse-shell i {display:block;width:12px;height:12px;position:absolute;left:50%;bottom:18px;border:solid #a6c5ed69;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg);}
+#root .bind-hover {height:26px;margin:6px 0 0;font-size:11px;color:var(--sub);line-height:1.3;text-align:center;}
+#root .bind-hover span {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px 1px;}
+#root .bind-status {display:flex;align-items:center;gap:10px;margin:auto 0 0;min-height:48px;border-top:1px solid var(--key-edge);padding:10px 0 0;}
+#root .bind-status svg {color:#6ed1b4;width:19px;height:19px;}
+#root .bind-status.shared svg {color:var(--key-gold);}
+#root .bind-status strong {font-weight:600;color:var(--copy);font-size:13px;}
+#root .bind-status p {font-size:11px;margin:2px 0 0;}
+#root .bind-tools {padding:11px 22px;background:#0001;}
+#root .bind-tools span {flex:1;min-width:0;color:var(--sub);font-size:12px;overflow-wrap:anywhere;}
+#root .bind-tools button:last-child {margin-left:auto;}
+#root .binding-board button.bind-primary {color:#fff;border-color:#86b9ff9e;background:#386fc1;padding:10px 17px;font-weight:600;}
+#root .binding-board button.bind-primary:hover:enabled {color:white;background:#4789eb;}
+#root .bind-cover,#root .bind-blank {display:flex;align-items:center;justify-content:center;text-align:center;}
+#root .bind-cover {position:absolute;inset:0;background:#060910b8;z-index:122;padding:15px;}
+#root .bind-cover>section {
+  padding:25px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);box-shadow:0 12px 48px #0007;
+  width:410px;max-width:100%;max-height:100%;overflow:auto;
+}
+#root .bind-cover section>div {display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--sub);margin:19px auto 0;}
+#root .bind-cover section .bind-listen {margin:0 auto 17px;color:var(--key-blue);width:54px;height:54px;}
+#root .bind-listen svg {width:30px;height:30px;}
+#root .bind-cover kbd:last-child {margin-left:10px;}
+#root .bind-blank {flex:1;flex-direction:column;gap:6px;padding:20px;}
+#root .bind-blank svg {width:42px;height:42px;}
+#root .bind-blank button {font-size:13px;margin:12px 0 0;padding:8px 14px;}
+#root .bind-empty {padding:18px;}
+body.light #root .binding-board {background:var(--fog);}
+body.light #root .bind-filters [aria-pressed=true] {color:#163d76;}
+body.light #root .bind-title .bind-keycap {color:#18355e;background:#cbe1ff;}
+body.light #root .key-deck {background:#28395523;}
+body.light #root .bind-status.shared svg,body.light #root .bind-dot {color:#aa5f00;}
+body.high-contrast #root .binding-board {background:var(--fog);}
+@media(max-width:1030px),(max-height:680px){
+ #root .binding-board .command .crest svg {width:26px;height:26px;}
+ #root .bind-body {padding:15px 16px 10px;}
+ #root .bind-title h2 {font-size:19px;}
+ #root .bind-glyph {width:41px;height:41px;}
+ #root .bind-map {margin:14px 0 0;}
+ #root .bind-browser footer,#root .bind-tools {min-height:54px;padding:8px 13px;}
+ #root .bind-find {margin:12px 10px 8px;height:30px;}
+ #root .bind-filters {padding:0 7px 8px;}
+ #root .bind-filters button {font-size:10px;gap:3px;}
+ #root .bind-line {gap:4px;}
+ #root .bind-line .bind-select {font-size:11px;gap:6px;padding-left:6px;}
+ #root .bind-line .bind-small-key {font-size:10px;padding:4px;min-width:30px;}
+ #root .key-deck {padding:10px;gap:10px;}
+ #root .map-row {height:27px;}
+ #root .mouse-dock {width:62px;}
+ #root .mouse-shell {width:54px;height:102px;}
+ #root .bind-status {padding-top:7px;min-height:40px;}
+}
+@media(max-width:850px){
+ #root .binding-board .map-key small {display:none;}
+ #root .bind-browser {flex-basis:33%;}
+ #root .bind-title .bind-keycap {font-size:13px;padding:9px;min-width:50px;}
+ #root .map-row {gap:2px;height:24px;}
+ #root .binding-board .map-key {font-size:9px;border-radius:4px;}
+ #root .map-legend {font-size:10px;gap:5px 10px;}
+ #root .key-deck {padding:9px;}
+ #root .bind-filters button b,#root .bind-browser footer span,#root .bind-find kbd {display:none;}
+ #root .bind-tools button,#root .binding-board .bind-tools button.bind-primary {font-size:11px;padding:8px;}
+ #root .bind-title {gap:9px;}
+ #root .bind-title h2 {font-size:17px;}
+ #root .binding-board p {font-size:11px;}
+}
+@media(max-height:595px){
+ #root .client-window.binding-board {height:calc(100% - 24px);}
+ #root .bind-body {padding:10px 13px;}
+ #root .bind-tools,#root .bind-browser footer {min-height:46px;padding:6px 12px;}
+ #root .bind-map {margin-top:11px;}
+ #root .map-row {height:23px;}
+ #root .map-row.row-0 {height:19px;margin-bottom:3px;}
+ #root .bind-title h2 {font-size:17px;}
+ #root .bind-title p {font-size:11px;}
+ #root .bind-status {margin-top:6px;}
+ #root .key-map {gap:4px;}
+ #root .bind-line {min-height:34px;}
+}
+@media(max-width:720px){
+ #root .bind-browser {flex-basis:36%;}
+ #root .bind-body {padding:10px;}
+ #root .key-deck {flex-direction:column;align-items:stretch;gap:9px;}
+ #root .mouse-dock {width:100%;margin:1px 0;}
+ #root .mouse-shell {display:flex;flex-direction:row;width:100%;height:auto;border:none;gap:3px;box-shadow:none;background:none;}
+ #root .binding-board .map-key.mouse-zone {position:static;flex:1;margin:0;padding:0;width:auto;height:23px;border-radius:4px;box-shadow:0 2px 0 #0005;}
+ #root .mouse-zone:before {content:"M";margin-right:2px;}
+ #root .mouse-shell i,#root .bind-glyph,#root .bind-tools svg {display:none;}
+ #root .binding-board .zone-2:before {content:"Molette";width:auto;height:auto;border:0;}
+ #root .bind-title {flex-wrap:wrap;}
+ #root .bind-title>div {flex-basis:68%;}
+ #root .bind-tools {flex-wrap:wrap;gap:4px;}
+ #root .bind-tools button,#root .binding-board .bind-tools button.bind-primary {font-size:10px;padding:7px;}
+ #root .bind-filters {flex-wrap:wrap;}
+ #root .bind-filters button {padding:4px 2px;font-size:10px;}
+ #root .shortcut-list {padding-left:4px;padding-right:2px;}
+ #root .bind-line {padding:0 3px;}
+ #root .bind-line .bind-select svg {display:none;}
+ #root .bind-line .bind-select {font-size:11px;}
+}
+@media(max-width:565px){
+ #root .client-window.binding-board {height:calc(100% - 14px);width:calc(100% - 14px);}
+ #root .binding-board .command .crest {display:none;}
+ #root .binding-board .command nav {left:6px;transform:none;gap:2px;}
+ #root .binding-board .command .leave {margin-left:auto;}
+ #root .binding-board .command nav button {font-size:9px;letter-spacing:.5px;padding:6px 5px;}
+ #root .bind-layout {flex-direction:column;}
+ #root .bind-browser {flex-basis:40%;border:0;border-bottom:1px solid var(--edge);position:relative;}
+ #root .bind-find {margin:6px 112px 4px 6px;height:26px;}
+ #root .bind-filters {padding-bottom:3px;flex-wrap:nowrap;}
+ #root .bind-filters button b {display:inline;}
+ #root .bind-browser footer {position:absolute;top:6px;right:5px;min-height:0;border:0;padding:0;}
+ #root .bind-browser footer button {font-size:11px;}
+ #root .bind-line {min-height:30px;}
+ #root .bind-line .bind-select svg {display:block;}
+ #root .bind-line .bind-select {padding:4px 5px;}
+ #root .bind-tools {min-height:38px;}
+ #root .bind-title h2 {font-size:15px;}
+ #root .bind-detail .bind-body {display:block;}
+ #root .bind-status {padding:8px 0;}
+}
+@media(max-width:390px){
+ #root .binding-board .map-key {font-size:8px;}
+ #root .bind-tools {padding-left:5px;padding-right:5px;}
+ #root .bind-tools button,#root .binding-board .bind-tools button.bind-primary {padding:6px 5px;}
+ #root .key-deck {padding:5px;}
+}
+@media(min-width:566px) and (max-height:430px){
+ #root .binding-board .command {height:38px;}
+ #root .bind-body {padding:8px 11px;}
+ #root .bind-title h2 {font-size:15px;}
+ #root .bind-title .bind-keycap {font-size:11px;padding:5px 8px;box-shadow:none;}
+ #root .bind-title p,#root .bind-glyph {display:none;}
+ #root .bind-map {margin-top:7px;}
+ #root .map-legend {font-size:9px;gap:7px;margin-bottom:5px;}
+ #root .map-legend .map-toggle {padding:1px 5px;}
+ #root .map-legend span:before {width:6px;height:6px;}
+ #root .key-deck {padding:6px;gap:6px;}
+ #root .map-row,#root .map-row.row-0 {height:15px;margin-bottom:0;}
+ #root .key-map {gap:3px;}
+ #root .binding-board .map-key {font-size:9px;border-radius:3px;}
+ #root .binding-board .map-key.mouse-zone {height:17px;}
+ #root .bind-hover {height:18px;margin:2px 0 0;font-size:10px;}
+ #root .bind-hover span {padding:2px 0;}
+ #root .bind-status {padding:4px 0 0;min-height:22px;margin-top:3px;}
+ #root .bind-status svg {height:14px;width:14px;}
+ #root .bind-status strong,#root .bind-status p {display:inline;font-size:10px;margin-right:6px;}
+ #root .bind-tools,#root .bind-browser footer {min-height:36px;padding:5px 8px;}
+ #root .bind-tools button,#root .binding-board .bind-tools button.bind-primary {font-size:10px;padding:6px;}
+}

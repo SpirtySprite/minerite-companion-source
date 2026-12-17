@@ -1,0 +1,36 @@
+// Optional, local-only client profile. The launcher fetches the pinned releases from Modrinth.
+// No personal profile files, configuration, tokens, saves or downloaded mods are copied.
+def pinned = file("gradle/performance/${minecraft_version}.json")
+def index = layout.buildDirectory.file('performance-profile/modrinth.index.json')
+def metadata = tasks.register('performanceIndex') {
+    inputs.file(pinned)
+    inputs.property('version', project.version.toString())
+    inputs.property('loader', loader_version)
+    inputs.property('fabricApi', fabric_api_version)
+    outputs.file(index)
+    doLast {
+        def files = new groovy.json.JsonSlurper().parse(pinned)
+        if (!files.any { it.path == "mods/fabric-api-${fabric_api_version}.jar" }) {
+            throw new GradleException('Update the pinned Fabric API entry to match the tested version.')
+        }
+        def manifest = [formatVersion: 1, game: 'minecraft', name: "Vector Performance ${minecraft_version}",
+            versionId: project.version.toString(), files: files,
+            dependencies: [minecraft: minecraft_version, 'fabric-loader': loader_version]]
+        def dest = index.get().asFile
+        dest.parentFile.mkdirs()
+        dest.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + '\n', 'UTF-8')
+    }
+}
+
+tasks.register('performancePack', Zip) {
+    group = 'build'
+    description = 'Assemble a separate Modrinth client profile with pinned performance mods.'
+    dependsOn metadata, 'jar'
+    from(index)
+    from(tasks.named('jar').flatMap { it.archiveFile }) { into 'overrides/mods' }
+    archiveFileName = "vector-performance-${project.version}+${minecraft_version}.mrpack"
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    entryCompression = ZipEntryCompression.STORED
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

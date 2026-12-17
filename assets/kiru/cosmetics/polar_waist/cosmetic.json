@@ -1,0 +1,1 @@
+{"id":"polar_waist","name":"Batterie de vol","kind":"waist","model":"model.mesh","texture":"polar_waist.png","source":"art/prism/polar_waist.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"body","translation":[0,12,0],"scale":1},"animations":{"idle":"polar_waist.idle","walk":"polar_waist.walk"},"default_animation":"polar_waist.idle"}

@@ -4,11 +4,14 @@
   "provides": [
     "kiru_pickaxe_swing"
   ],
-  "version": "1.46.1-major-beta.67",
+  "version": "2.0.23",
   "name": "Vector",
   "description": "Interface de jeu, suivi du minage et outils pour Minerite.",
   "environment": "client",
   "entrypoints": {
+    "preLaunch": [
+      "kiru.swing.imports.ImportSnapshots"
+    ],
     "client": [
       "kiru.swing.MineriteCompanion"
     ]
@@ -26,11 +29,6 @@
     "fabric-key-mapping-api-v1": "*",
     "fabric-lifecycle-events-v1": "*"
   },
-  "jars": [
-    {
-      "file": "META-INF/jars/cosmetica-fabric-2.0.1-26.2.jar"
-    }
-  ],
   "icon": "assets/kiru/textures/ui/vector.png",
   "contact": {
     "issues": "https://github.com/SpirtySprite/minerite-companion/issues",

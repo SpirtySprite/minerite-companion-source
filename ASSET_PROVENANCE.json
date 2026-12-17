@@ -328,8 +328,6 @@
   ],
   "server_icon": "assets/kiru/textures/ui/minerite.png",
   "known_notices": [
-    "third-party/cosmetica/LICENSE",
-    "third-party/cosmetica/NOTICE",
     "third-party/inter/OFL.txt",
     "third-party/inter/SOURCE.txt"
   ],

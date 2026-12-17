@@ -66,7 +66,7 @@ Minerite Companion est un mod client communautaire qui rassemble les outils de m
 - Bordures de rareté : réglez séparément les contours, leur intensité, les coins au survol et le fond de sélection des objets.
 - Surbrillance des blocs : adaptez les contours et couleurs du bloc visé. Le studio de viseur propose forme, écart, épaisseur, contour et couleur, avec des réglages distincts selon la cible.
 - Zoom progressif : maintenez C pour zoomer et utilisez la molette pendant le zoom pour ajuster le grossissement. Relâchez la touche pour revenir progressivement à la vue normale.
-- Garde-robe : Cosmetica est inclus pour l’accès aux cosmétiques. La disponibilité du catalogue et des apparences dépend aussi de son service et des données des joueurs.
+- Choisissez Cosmétiques dans le menu principal ou le menu de pause pour essayer et équiper les accessoires de Vector. La tenue est visible sur votre client.
 
 ## Thèmes, dispositions et navigation
 
@@ -80,8 +80,7 @@ Minerite Companion est un mod client communautaire qui rassemble les outils de m
 
 - Raccourcis par défaut : Maj droite ouvre les modules ; F8 ouvre les sessions de minage ; F9 les alertes de minerais ; F10 l’éditeur du HUD ; C active le zoom tant que la touche reste enfoncée. F8 a une fonction de présentation dans certains menus serveur.
 - Roue de commandes : configurez huit raccourcis pour lancer vos commandes habituelles sans les retaper. Sa touche et le contenu de chaque entrée sont modifiables.
-- Angles enregistrés : mémorisez une orientation et une inclinaison, puis retrouvez-les avec le raccourci associé.
-- Marche et minage automatiques : le module peut maintenir l’avancée et/ou le minage, avec une orientation de départ facultative. J l’active ou l’arrête par défaut ; ses actions et sa touche sont configurables.
+- Dans Modules → Minage, choisissez Minage automatique. Tenez votre pioche et visez la rangée à creuser. La touche J démarre ou arrête la session si le raccourci est activé.
 - Consultez Raccourcis pour connaître les touches réellement affectées dans votre profil, les modifier et repérer les conflits. Une ancienne configuration conserve ses propres affectations.
 
 ## Mises à jour, notes de version et sources
@@ -98,7 +97,7 @@ Minerite Companion est un mod client communautaire qui rassemble les outils de m
 - Correction des petits boutons et de l’état des pings du navigateur, ainsi que du rechargement de ressources déclenché pendant la fermeture après observation d’un crash natif FreeType.
 - Cette stable reprend les corrections des bêtas sur les compteurs de minage, les sauvegardes, les stockages mémorisés, la pagination, les téléchargements et les performances.
 - Validation : 24 programmes de vérification automatisés, compilation GitHub réussie et essais en jeu sur Minerite. Les achats réels, la fabrication maximale sur le serveur et le maintien prolongé de Maj dans les aperçus n’ont pas été entièrement validés manuellement.
-- À petite résolution, des panneaux HUD déjà placés peuvent se chevaucher : ajustez leur taille et leur position dans l’éditeur. Des avertissements liés à un ancien pack local et à des signatures de textures Cosmetica ont été observés ; le détail de la validation figure dans RELEASE_READINESS.md.
+- À petite résolution, des panneaux HUD déjà placés peuvent se chevaucher : ajustez leur taille et leur position dans l’éditeur. Consultez RELEASE_READINESS.md pour le détail des tests.
 
 [Journal des versions](https://spirtysprite.github.io/minerite-companion/) · Minecraft 26.2 · Fabric · Java 25
 

@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AutoInputMixin {
     @Inject(method = "isDown", at = @At("RETURN"), cancellable = true)
     private void kiru$heldInput(CallbackInfoReturnable<Boolean> callback) {
-        callback.setReturnValue(kiru.swing.modules.MiningAutomation.input((KeyMapping) (Object) this, callback.getReturnValue()));
+        callback.setReturnValue(kiru.swing.modules.AutoMining.input((KeyMapping) (Object) this, callback.getReturnValue()));
     }
 }

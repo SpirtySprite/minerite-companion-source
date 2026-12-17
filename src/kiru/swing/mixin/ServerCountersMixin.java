@@ -20,8 +20,13 @@ public abstract class ServerCountersMixin implements ServerBossAccess {
     public Collection<LerpingBossEvent> companion$events(){return events.values();}
     @Redirect(method="extractRenderState",at=@At(value="INVOKE",target="Ljava/util/Map;values()Ljava/util/Collection;"))
     private Collection<LerpingBossEvent> companion$replaceCounters(Map<UUID,LerpingBossEvent> source){
-        if(!ServerCounters.enabled())return source.values();
-
-        return source.values().stream().filter(e->ServerCounterRules.parse(e.getName().getString()).isEmpty()).toList();
+        if(source.isEmpty()||!ServerCounters.enabled())return source.values();
+        java.util.ArrayList<LerpingBossEvent> visible=null;
+        for(var event:source.values()){
+            if(!ServerCounterRules.parse(event.getName().getString()).isEmpty())continue;
+            if(visible==null)visible=new java.util.ArrayList<>(source.size());
+            visible.add(event);
+        }
+        return visible==null?java.util.List.of():visible;
     }
 }

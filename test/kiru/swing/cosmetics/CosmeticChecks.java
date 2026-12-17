@@ -31,6 +31,20 @@ public final class CosmeticChecks {
         var raven = articulatedWings("vitrail");
         var abyssal = articulatedWings("abyssal");
         var seraph = articulatedWings("seraph");
+        for (String family : new String[]{"hanami", "elytrae", "polar", "umbra", "glacier"}) {
+            if (!family.equals("glacier")) articulatedWings(family + "_wings");
+            toolRig(family + "_pickaxe");
+            authored(family + "_companion", "idle", "sleep", "curious", "stretch");
+            authored(family + "_waist", "idle", "walk");
+        }
+        aetherWings();
+        var ice = articulatedWings("glacier_wings");
+        checkVertices(ice,ice.sample("glacier_wings.open_idle",.73,true),true);
+        checkVertices(braise,braise.rest,false);
+        require(ice.parts.stream().allMatch(CosmeticMesh.Part::quads) && ice.parts.stream().anyMatch(CosmeticMesh.Part::emissive),
+            "Éclat polaire lost its illuminated quads");
+        near(ice.sample("glacier_wings.fold", 0, false),ice.sample("glacier_wings.open_idle", 0, false),.0001f,"Fold start");
+        near(ice.sample("glacier_wings.fold", 3, false),ice.sample("glacier_wings.folded_idle", 0, false),.0001f,"Fold end");
         var orrery = authored("orrery", "idle", "walk");
         var pelagia = authored("pelagia", "idle");
         authored("lantern_belt", "idle", "walk");
@@ -86,6 +100,36 @@ public final class CosmeticChecks {
         return mesh;
     }
 
+    private static void aetherWings() throws IOException {
+        var settings = new CosmeticSettings();
+        require(!settings.spreadWings(false, false) && settings.spreadWings(true, false),
+            "The original wings should still rest folded");
+        var items = CosmeticCatalog.matching(CosmeticCatalog.Category.WINGS, "");
+        int index = 0;
+        for (String id : new String[]{"vespera_wings", "alcyon_wings", "iolite_wings"}) {
+            var item = items.get(index++);
+            require(item.id().equals(id), "Missing new wing in first wardrobe row: " + id);
+            item.wear(settings, true);
+            settings.wings = "auto";
+            require(settings.spreadWings(false, false) && !settings.spreadWings(false, true)
+                    && settings.spreadWings(true, true), "Auto deployment for " + id);
+            settings.wings = "folded";
+            require(!settings.spreadWings(true, false), "Forced fold for " + id);
+            settings.wings = "open";
+            require(settings.spreadWings(false, true), "Forced spread for " + id);
+
+            var mesh = articulatedWings(id);
+            require(mesh.parts.stream().allMatch(CosmeticMesh.Part::quads)
+                    && mesh.parts.stream().anyMatch(CosmeticMesh.Part::emissive), "Missing light or quads for " + id);
+            checkVertices(mesh, mesh.sample(id + ".open_idle", .73, true), true);
+            String fold = id + ".fold";
+            require(mesh.duration(fold) > 0, "Missing fold animation for " + id);
+            near(mesh.sample(fold, 0, false), mesh.sample(id + ".open_idle", 0, false), .0001f, id + " fold start");
+            near(mesh.sample(fold, mesh.duration(fold), false), mesh.sample(id + ".folded_idle", 0, false),
+                 .0001f, id + " fold end");
+        }
+    }
+
     private static void wingMotion() {
         var motion = new WingMotion();
         motion.select("vitrail", 0);
@@ -121,6 +165,26 @@ public final class CosmeticChecks {
         require(!motion.takeoff(true, false, false, -.1), "Walking off an edge triggered a jump");
         motion.select("nocturne", 20);
         require(!motion.trigger(20, 2, 0, false), "A legacy style played a missing signature");
+    }
+
+    private static void toolRig(String id) throws IOException {
+        var root = "/assets/kiru/pickaxes/" + id + "/";
+        var mesh = CosmeticMesh.read(CosmeticChecks.class.getResourceAsStream(root+"model.mesh"));
+        var clip = id + ".idle";
+        var length = mesh.duration(clip);
+        require(length>0 && mesh.parts.stream().anyMatch(CosmeticMesh.Part::emissive), "Tool lighting or animation missing " + id);
+        var start=mesh.sample(clip,0,false);
+        require(maxDisplacement(mesh,start,mesh.sample(clip,length,false))<.001f, "Tool loop jumps " + id);
+        require(maxDisplacement(mesh,start,mesh.sample(clip,length*.31,false))>.005f, "Tool has no animation " + id);
+        for(int i=0;i<32;i++) {
+            var frame = mesh.sample(clip,i*length/32.0,false);
+            near(Arrays.copyOfRange(start,0,10),Arrays.copyOfRange(frame,0,10),.00001f,"Hand pivot drift " + id);
+        }
+        try(var png=CosmeticChecks.class.getResourceAsStream(root+"materials.png")){
+            require(png!=null && javax.imageio.ImageIO.read(png)!=null,"Tool atlas " + id);
+        }
+        require(CosmeticChecks.class.getResource("/assets/kiru/textures/gui/wardrobe/"+id+".png")!=null, "Tool portrait " + id);
+        require(CosmeticChecks.class.getResource("/assets/kiru_library/items/skins/"+id+".json")!=null, "Tool item " + id);
     }
 
     private static CosmeticMesh authored(String id, String... clips) throws IOException {
@@ -228,6 +292,41 @@ public final class CosmeticChecks {
             require(persisted.currentWing() == style, "Preview did not return to selected style");
         }
     }
+
+    /** Check the batched path against the original two-step bone + player transforms. */
+    private static void checkVertices(CosmeticMesh mesh,float[] transforms,boolean reverse){
+        var pose=new com.mojang.blaze3d.vertex.PoseStack.Pose();
+        pose.translate(.32f,-.5f,-3.2f);
+        pose.rotate(new org.joml.Quaternionf().rotateXYZ(.4f,-.16f,.31f));
+        pose.scale(.8f,reverse?-.93f:.93f,1.1f);
+        var bones=mesh.matrices(transforms);
+        int[] cursor={0,0};
+        var consumer=com.mojang.blaze3d.vertex.VertexConsumer.class;
+        var sink=(com.mojang.blaze3d.vertex.VertexConsumer)java.lang.reflect.Proxy.newProxyInstance(
+            consumer.getClassLoader(),new Class<?>[]{consumer},(instance,method,args)->{
+                require(method.getName().equals("addVertex")&&args.length==11,"Unexpected vertex layout");
+                var part=mesh.parts.get(cursor[0]);
+                int stride=part.quads()?4:3;
+                int face=cursor[1]/4,corner=Math.min(stride-1,cursor[1]%4);
+                int k=part.indices()[face*stride+(reverse?stride-1-corner:corner)]*8;
+                var data=part.vertices();
+                var bone=bones[part.node()];
+                var expected=bone.transformPosition(new Vector3f(data[k],data[k+1],data[k+2]));
+                pose.pose().transformPosition(expected);
+                var normal=new org.joml.Matrix3f(bone).invert().transpose().transform(
+                    new Vector3f(data[k+3],data[k+4],data[k+5])).normalize();
+                pose.transformNormal(normal,normal);
+                require(expected.distance((float)args[0],(float)args[1],(float)args[2])<.0001f,"Skinned position");
+                require(normal.distance((float)args[8],(float)args[9],(float)args[10])<.0001f,"Skinned normal");
+                require((int)args[3]==-1&&(float)args[4]==data[k+6]&&(float)args[5]==data[k+7],"Vertex color or UV");
+                require((int)args[6]==17&&(int)args[7]==(part.emissive()?0xf000f0:37),"Light or overlay");
+                if(++cursor[1]==part.indices().length/stride*4){cursor[0]++;cursor[1]=0;}
+                return null;
+            });
+        mesh.emit(bones,pose,sink,37,17,reverse);
+        require(cursor[0]==mesh.parts.size()&&cursor[1]==0,"Dropped geometry");
+    }
+
     private static Path path(String id){return Path.of("assets/kiru/cosmetics",id,"model.mesh");}
     private static CosmeticMesh read(String id)throws IOException{return CosmeticMesh.read(Files.newInputStream(path(id)));}
     private static void near(float[] a,float[] b,float epsilon,String message){require(a.length==b.length,message);for(int i=0;i<a.length;i++)require(Math.abs(a[i]-b[i])<=epsilon,message+" at "+i+" "+a[i]+" / "+b[i]);}

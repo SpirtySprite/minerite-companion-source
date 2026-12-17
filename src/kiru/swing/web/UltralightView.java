@@ -8,10 +8,33 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class UltralightView implements AutoCloseable {
-    private static final int[] STRAIGHT_ALPHA=straightAlpha();
+    private boolean external;
+    private List<kiru.swing.modules.TextRules.Rule> displayedRules=List.of();
+    private static class TextScript {
+        static final String source=read();
+        static String read(){
+            try(var in=UltralightView.class.getResourceAsStream("/assets/kiru/web/text-rules.js")){
+                return new String(in.readAllBytes(),StandardCharsets.UTF_8);
+            } catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+        }
+    }
+    private void updateText(){
+        if(external)return;
+        var rules=kiru.swing.modules.TextRules.visible();
+        if(displayedRules==rules || (rules.isEmpty() && displayedRules.isEmpty()) || loading())return;
+        var atlas=rules.stream().anyMatch(rule->rule.look()>0)?kiru.swing.modules.PackGlyphs.webAtlas():"null";
+        if("ok".equals(evaluate(TextScript.source+"("+new com.google.gson.Gson().toJson(rules)+","+atlas+")")))displayedRules=rules;
+    }
+    public long textPollNanos(){
+        return kiru.swing.modules.TextRules.animated()?33_333_333L:250_000_000L;
+    }
+    private static final class Alpha { private static final int[] TABLE = straightAlpha(); }
     private static int[] straightAlpha(){var table=new int[65536];for(int alpha=1;alpha<256;alpha++)for(int channel=0;channel<256;channel++)table[(alpha<<8)|channel]=Math.min(255,channel*255/alpha);return table;}
     private static final ValueLayout.OfInt INT = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
     private final Arena arena = Arena.ofConfined();
+    private final SegmentAllocator rectStorage = SegmentAllocator.prefixAllocator(arena.allocate(16, 8));
+    private final MemorySegment exception = arena.allocate(ValueLayout.ADDRESS);
+    private final MemorySegment shortString = arena.allocate(3L * 4096 + 1);
     private final Linker linker = Linker.nativeLinker();
     private final List<SymbolLookup> libraries = new ArrayList<>();
     private final Map<String,MethodHandle> functions = new HashMap<>();
@@ -28,6 +51,7 @@ public final class UltralightView implements AutoCloseable {
     public long paints, renderNanos;
     public long copiedPixels,lastUpdateNanos,lastRasterNanos,lastTransferNanos;
     private java.nio.ByteBuffer uploadBuffer;
+    private MemorySegment destination;
     private int[] transferRow;
     private MethodHandle dirtyBounds;
     public record Upload(int x,int y,int width,int height,java.nio.ByteBuffer bytes){}
@@ -36,6 +60,7 @@ public final class UltralightView implements AutoCloseable {
         this(sdk,width,height,scale,html,false);
     }
     public UltralightView(Path sdk, int width, int height, double scale, String html, boolean isolated) {
+        external=isolated;
         this.width=width;this.height=height;this.scale=scale;
         try {
             checkExistingLibraries(sdk);
@@ -89,34 +114,57 @@ public final class UltralightView implements AutoCloseable {
     private Object invoke(String name,MemoryLayout result,Object...args) {
         if(closed||Thread.currentThread()!=owner)throw new IllegalStateException("Native view thread or lifecycle violation");
         try {
-            var handle=functions.computeIfAbsent(name,key->{
+            var handle=functions.get(name);
+            if(handle==null){
                 var layouts=Arrays.stream(args).map(value->(MemoryLayout)(value instanceof MemorySegment?ValueLayout.ADDRESS:value instanceof Integer?ValueLayout.JAVA_INT:value instanceof Long?ValueLayout.JAVA_LONG:value instanceof Double?ValueLayout.JAVA_DOUBLE:ValueLayout.JAVA_BOOLEAN)).toArray(MemoryLayout[]::new);
-                var symbol=libraries.stream().map(lib->lib.find(key)).flatMap(Optional::stream).findFirst().orElseThrow(()->new IllegalStateException("Missing native symbol "+key));
-                return linker.downcallHandle(symbol,result==null?FunctionDescriptor.ofVoid(layouts):FunctionDescriptor.of(result,layouts));
-            });
-            return handle.invokeWithArguments(args);
+                var symbol=libraries.stream().map(lib->lib.find(name)).flatMap(Optional::stream).findFirst().orElseThrow(()->new IllegalStateException("Missing native symbol "+name));
+                // Adapt the native signature once per symbol, including void and zero-argument calls.
+                handle=linker.downcallHandle(symbol,result==null?FunctionDescriptor.ofVoid(layouts):FunctionDescriptor.of(result,layouts))
+                    .asSpreader(Object[].class,args.length)
+                    .asType(java.lang.invoke.MethodType.methodType(Object.class,Object[].class));
+                functions.put(name,handle);
+            }
+            return handle.invokeExact(args);
         } catch(RuntimeException|Error failure){throw failure;}catch(Throwable failure){throw new IllegalStateException("Native call failed: "+name,failure);}
     }
     private MemorySegment pointer(String name,Object...args){return (MemorySegment)invoke(name,ValueLayout.ADDRESS,args);}
     private int integer(String name,Object...args){return (int)invoke(name,ValueLayout.JAVA_INT,args);}
-    private void withString(String text,java.util.function.Consumer<MemorySegment> action) {
+    private MemorySegment createString(String text) {
+        if (text.length() <= 4096) {
+            byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+            MemorySegment.copy(utf8, 0, shortString, ValueLayout.JAVA_BYTE, 0, utf8.length);
+            shortString.set(ValueLayout.JAVA_BYTE, utf8.length, (byte) 0);
+            return pointer("ulCreateStringUTF8", shortString, (long) utf8.length);
+        }
         try(var temporary=Arena.ofConfined()) {
-            byte[] bytes=text.getBytes(StandardCharsets.UTF_8);
-            var string=pointer("ulCreateStringUTF8",temporary.allocateFrom(text), (long)bytes.length);
-            try{action.accept(string);}finally{invoke("ulDestroyString",null,string);}
+            var utf8=temporary.allocateFrom(text,StandardCharsets.UTF_8);
+            return pointer("ulCreateStringUTF8",utf8,utf8.byteSize()-1);
         }
     }
+    private void withString(String text,java.util.function.Consumer<MemorySegment> action) {
+        var string=createString(text);
+        try{action.accept(string);}finally{invoke("ulDestroyString",null,string);}
+    }
     public String evaluate(String script) {
-        String[] result={""};withString(script,s->{
-            try(var temporary=Arena.ofConfined()) {
-                var exception=temporary.allocate(ValueLayout.ADDRESS);exception.set(ValueLayout.ADDRESS,0,MemorySegment.NULL);
-                var value=pointer("ulViewEvaluateScript",view,s,exception);
-                var error=exception.get(ValueLayout.ADDRESS,0);
-                String message=error.address()==0?"":string(error);
-                if(!message.isEmpty())throw new IllegalStateException("Web script failed: "+message);
-                result[0]=string(value);
+        var source = createString(script);
+        try {
+            exception.set(ValueLayout.ADDRESS,0,MemorySegment.NULL);
+            var value=pointer("ulViewEvaluateScript",view,source,exception);
+            var error=exception.get(ValueLayout.ADDRESS,0);
+            String message=error.address()==0?"":string(error);
+            if(!message.isEmpty())throw new IllegalStateException("Web script failed: "+message);
+            return string(value);
+        } finally { invoke("ulDestroyString",null,source); }
+    }
+    private MemorySegment dirtyRect(MemorySegment surface) {
+        try {
+            if (dirtyBounds == null) {
+                var layout=MemoryLayout.structLayout(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT);
+                var symbol=libraries.stream().map(lib -> lib.find("ulSurfaceGetDirtyBounds")).flatMap(Optional::stream).findFirst().orElseThrow();
+                dirtyBounds=linker.downcallHandle(symbol,FunctionDescriptor.of(layout,ValueLayout.ADDRESS));
             }
-        });return result[0];
+            return (MemorySegment)dirtyBounds.invokeExact(rectStorage,surface);
+        } catch(Throwable failure) { throw new IllegalStateException("Surface bounds unavailable",failure); }
     }
     private String string(MemorySegment value) {
         if(value.address()==0)return "";long size=(long)invoke("ulStringGetLength",ValueLayout.JAVA_LONG,value);
@@ -124,16 +172,11 @@ public final class UltralightView implements AutoCloseable {
         return new String(pointer("ulStringGetData",value).reinterpret(size).toArray(ValueLayout.JAVA_BYTE),StandardCharsets.UTF_8);
     }
     public int[] render() {
+        updateText();
         long start=System.nanoTime();invoke("ulUpdate",null,renderer);invoke("ulRefreshDisplay",null,renderer,0);invoke("ulRender",null,renderer);
         var surface=pointer("ulViewGetSurface",view);if(surface.address()==0)throw new IllegalStateException("Software surface unavailable");
-        var rectLayout=MemoryLayout.structLayout(ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT);
-        boolean dirty;
-        try(var temporary=Arena.ofConfined()) {
-            var symbol=libraries.stream().map(lib->lib.find("ulSurfaceGetDirtyBounds")).flatMap(Optional::stream).findFirst().orElseThrow();
-            var rect=(MemorySegment)linker.downcallHandle(symbol,FunctionDescriptor.of(rectLayout,ValueLayout.ADDRESS)).invokeWithArguments(temporary,surface);
-            dirty=rect.get(INT,8)>rect.get(INT,0)&&rect.get(INT,12)>rect.get(INT,4);
-        } catch(Throwable failure){throw new IllegalStateException("Surface bounds unavailable",failure);}
-        if(!dirty)return null;
+        var rect = dirtyRect(surface);
+        if(rect.get(INT,8)<=rect.get(INT,0)||rect.get(INT,12)<=rect.get(INT,4))return null;
         int stride=integer("ulSurfaceGetRowBytes",surface);
         if(stride<width*4||integer("ulSurfaceGetWidth",surface)!=width||integer("ulSurfaceGetHeight",surface)!=height)throw new IllegalStateException("Unexpected surface dimensions");
         var data=pointer("ulSurfaceLockPixels",surface).reinterpret((long)stride*height);
@@ -157,26 +200,58 @@ public final class UltralightView implements AutoCloseable {
     public Upload renderUpload(boolean force,boolean update){return renderUpload(force,update,false);}
     public Upload renderPremultipliedUpload(boolean force,boolean update){return renderUpload(force,update,true);}
     private Upload renderUpload(boolean force,boolean update,boolean premultiplied){
+        updateText();
         long start=System.nanoTime();if(update)update();long rasterStart=System.nanoTime();invoke("ulRender",null,renderer);lastRasterNanos=System.nanoTime()-rasterStart;lastTransferNanos=0;long transferStart=System.nanoTime();
         var surface=pointer("ulViewGetSurface",view);if(surface.address()==0)throw new IllegalStateException("Software surface unavailable");
-        int left,top,right,bottom;
-        try(var temporary=Arena.ofConfined()){
-            if(dirtyBounds==null){var layout=MemoryLayout.structLayout(ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT,ValueLayout.JAVA_INT);var symbol=libraries.stream().map(lib->lib.find("ulSurfaceGetDirtyBounds")).flatMap(Optional::stream).findFirst().orElseThrow();dirtyBounds=linker.downcallHandle(symbol,FunctionDescriptor.of(layout,ValueLayout.ADDRESS));}
-            var bounds=(MemorySegment)dirtyBounds.invokeWithArguments(temporary,surface);left=Math.clamp(bounds.get(INT,0),0,width);top=Math.clamp(bounds.get(INT,4),0,height);right=Math.clamp(bounds.get(INT,8),left,width);bottom=Math.clamp(bounds.get(INT,12),top,height);
-        }catch(Throwable failure){throw new IllegalStateException("Surface bounds unavailable",failure);}
-        if(force){left=0;top=0;right=width;bottom=height;}if(right==left||bottom==top)return null;
-        int stride=integer("ulSurfaceGetRowBytes",surface);if(stride<width*4||integer("ulSurfaceGetWidth",surface)!=width||integer("ulSurfaceGetHeight",surface)!=height)throw new IllegalStateException("Unexpected surface dimensions");
+        int left=0,top=0,right=width,bottom=height;
+        if(!force){
+            var bounds=dirtyRect(surface);
+            left=Math.clamp(bounds.get(INT,0),0,width);
+            top=Math.clamp(bounds.get(INT,4),0,height);
+            right=Math.clamp(bounds.get(INT,8),left,width);
+            bottom=Math.clamp(bounds.get(INT,12),top,height);
+            if(right==left||bottom==top)return null;
+        }
+        int stride=integer("ulSurfaceGetRowBytes",surface);
+        if(stride<width*4||integer("ulSurfaceGetWidth",surface)!=width||integer("ulSurfaceGetHeight",surface)!=height)
+            throw new IllegalStateException("Unexpected surface dimensions");
         int span=right-left,rows=bottom-top,length=Math.multiplyExact(Math.multiplyExact(span,rows),4);
-        if(uploadBuffer==null||uploadBuffer.capacity()<length)uploadBuffer=java.nio.ByteBuffer.allocateDirect(length).order(ByteOrder.LITTLE_ENDIAN);
-        uploadBuffer.clear().limit(length);var destination=MemorySegment.ofBuffer(uploadBuffer);if(transferRow==null||transferRow.length<span)transferRow=new int[span];
-        var pointer=pointer("ulSurfaceLockPixels",surface);if(pointer.address()==0)throw new IllegalStateException("Surface lock unavailable");var source=pointer.reinterpret((long)stride*height);
-        try{for(int y=0;y<rows;y++){
-            MemorySegment.copy(source,INT,(long)(top+y)*stride+left*4L,transferRow,0,span);
-            if(premultiplied){for(int x=0;x<span;x++){int color=transferRow[x];transferRow[x]=(color&0xFF00FF00)|(color&255)<<16|(color>>>16&255);}}else for(int x=0;x<span;x++){int color=transferRow[x],alpha=color>>>24;if(alpha==255)transferRow[x]=(color&0xFF00FF00)|(color&255)<<16|(color>>>16&255);else if(alpha==0)transferRow[x]=0;else{int base=alpha<<8;transferRow[x]=alpha<<24|STRAIGHT_ALPHA[base|(color&255)]<<16|STRAIGHT_ALPHA[base|(color>>>8&255)]<<8|STRAIGHT_ALPHA[base|(color>>>16&255)];}}
-            MemorySegment.copy(transferRow,0,destination,INT,(long)y*span*4,span);
-        }}finally{invoke("ulSurfaceUnlockPixels",null,surface);}
+        if(uploadBuffer==null||uploadBuffer.capacity()<length){
+            uploadBuffer=java.nio.ByteBuffer.allocateDirect(length).order(ByteOrder.LITTLE_ENDIAN);
+            destination=MemorySegment.ofBuffer(uploadBuffer);
+        }
+        uploadBuffer.clear().limit(length);
+        if(transferRow==null||transferRow.length<span)transferRow=new int[span];
+        var pointer=pointer("ulSurfaceLockPixels",surface);
+        if(pointer.address()==0)throw new IllegalStateException("Surface lock unavailable");
+        try{
+            var source=pointer.reinterpret((long)stride*height);
+            for(int y=0;y<rows;y++){
+                MemorySegment.copy(source,INT,(long)(top+y)*stride+left*4L,transferRow,0,span);
+                convertRow(transferRow,span,premultiplied);
+                MemorySegment.copy(transferRow,0,destination,INT,(long)y*span*4,span);
+            }
+        }finally{invoke("ulSurfaceUnlockPixels",null,surface);}
         invoke("ulSurfaceClearDirtyBounds",null,surface);lastTransferNanos=System.nanoTime()-transferStart;copiedPixels+=(long)span*rows;paints++;renderNanos+=System.nanoTime()-start;return new Upload(left,top,span,rows,uploadBuffer);
     }
+    static void convertRow(int[] pixels, int length, boolean premultiplied) {
+        if (premultiplied) {
+            // Little endian BGRA -> RGBA. Keep the loop independent for vectorization.
+            for (int i=0;i<length;i++) pixels[i]=Integer.rotateRight(Integer.reverseBytes(pixels[i]),8);
+            return;
+        }
+        for (int i=0;i<length;i++) {
+            int color=pixels[i],alpha=color>>>24;
+            if (alpha==255) pixels[i]=Integer.rotateRight(Integer.reverseBytes(color),8);
+            else if (alpha==0) pixels[i]=0;
+            else {
+                int base=alpha<<8;
+                pixels[i]=alpha<<24 | Alpha.TABLE[base|(color&255)]<<16 |
+                    Alpha.TABLE[base|(color>>>8&255)]<<8 | Alpha.TABLE[base|(color>>>16&255)];
+            }
+        }
+    }
+
     public void key(int type,int key,int modifiers) {
         withString("",empty->{var event=pointer("ulCreateKeyEvent",type,modifiers,key,key,empty,empty,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});
         if(type==2&&key==13)character("\n");
@@ -186,6 +261,7 @@ public final class UltralightView implements AutoCloseable {
         withString(text,value->{var event=pointer("ulCreateKeyEvent",3,0,0,0,value,value,false,false,false);try{invoke("ulViewFireKeyEvent",null,view,event);}finally{invoke("ulDestroyKeyEvent",null,event);}});
     }
     public void loadUrl(String url){
+        external=true;
         var address=java.net.URI.create(url);
         if(!"https".equalsIgnoreCase(address.getScheme())||address.getHost()==null||address.getRawUserInfo()!=null||url.length()>4096)throw new IllegalArgumentException("Invalid website address");
         withString(url,value->invoke("ulViewLoadURL",null,view,value));

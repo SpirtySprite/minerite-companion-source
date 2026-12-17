@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "vector.nightfall.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["PackRepositoryMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

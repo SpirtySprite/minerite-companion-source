@@ -11,20 +11,27 @@ public final class ModuleHub {
     public static void initialize() {
         kiru.swing.craft.CraftingTracker.initialize();
         ModuleSettings.load(); RarityOutlines.initialize(); PickaxeLibrary.initialize();
+        AutoNoel.initialize();
+        NoelLabels.initialize();
         kiru.swing.cosmetics.LocalCosmetics.initialize();
-        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "modules"));
-        hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.module_hub", com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT, category));
-        wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.command_wheel", com.mojang.blaze3d.platform.InputConstants.KEY_GRAVE, category));
-        LookAngles.initialize(category);
+        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("vector", "modules"));
+        hub = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.module_hub", com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT, category));
+        wheel = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.command_wheel", com.mojang.blaze3d.platform.InputConstants.KEY_GRAVE, category));
         kiru.swing.weapons.ButterflyKnife.initialize(category);
         SmoothZoom.initialize(category);
-        AutoMining.initialize(category);SmartMining.initialize(category);CameraLock.initialize(category);
+        Perspective.initialize(category);
+        kiru.swing.ui.ShulkerBinding.initialize(category);
+        AutoTnt.initialize(category);AutoMining.initialize(category);OreSweep.initialize(category);CameraLock.initialize(category);
         BlockOverlay.initialize(category);
+        CrateAura.initialize(category);
+        ChunkAtlas.init(category);
         kiru.swing.hud.UtilityHud.initialize(category);
 
 
     }
     public static void tick() {
+        Perspective.tick();
+        StaffWatch.tick();
         kiru.swing.hud.MiningRateHud.tick();
         kiru.swing.modules.RemoteModules.enforce();
         kiru.swing.addons.AddonManager.tick();
@@ -34,15 +41,15 @@ public final class ModuleHub {
         kiru.swing.craft.CraftingTracker.tick();
         BlockOverlay.tick();
         NoelCalendar.tick();
+        CrateAura.tick();
+        ChunkAtlas.tick();
+        PetStudio.tick();
 
-        CosmeticsBridge.tick();
         kiru.swing.cosmetics.LocalCosmetics.tick();
-        PickaxeLibrary.tick();
         kiru.swing.weapons.ButterflyKnife.tick();
         kiru.swing.imports.PersonalHandSkin.tick();
-        LookAngles.tick();
         var mc = Minecraft.getInstance();
-        while (hub != null && hub.consumeClick()) { if (mc.player != null && mc.gui.screen() == null) { mc.gui.setScreen(new HubScreen()); } }
+        while (hub != null && hub.consumeClick()) { if (mc.player != null && mc.gui.screen() == null) { mc.gui.setScreen(kiru.swing.hud.HudEditor.playMenu()); } }
         while (wheel != null && wheel.consumeClick()) { if (mc.player != null && mc.gui.screen() == null && kiru.swing.modules.RemoteModules.allowed("wheel") && ModuleSettings.data.commandWheel) { mc.gui.setScreen(new CommandWheelScreen()); } }
     }
     public static boolean wheelHeld() {

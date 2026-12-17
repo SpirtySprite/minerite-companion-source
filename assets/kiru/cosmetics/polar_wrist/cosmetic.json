@@ -1,0 +1,1 @@
+{"id":"polar_wrist","name":"Pulseur","kind":"wrist","model":"model.mesh","texture":"polar_wrist.png","source":"art/prism/polar_wrist.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"right_arm","translation":[0,24,0],"scale":1},"animations":{"idle":"polar_wrist.idle","walk":"polar_wrist.walk"},"default_animation":"polar_wrist.idle"}

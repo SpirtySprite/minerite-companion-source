@@ -113,6 +113,7 @@ public abstract class SettingsScreen extends Screen {
         if(inWorkbench()&&!workbench.allowed())workbench.action("module:catalog",moduleView);
     }
     protected String defaultStatus() { return "Saved as you edit"; }
+    protected boolean glyphPicker(){return false;}
     protected void group(String title) { group(title,"",false); }
     protected void group(String title,String help) { group(title,help,false); }
     protected void advancedGroup(String title,String help) { group(title,help,true); }
@@ -129,6 +130,7 @@ public abstract class SettingsScreen extends Screen {
         choices.put(item,new ChoiceSpec(translated,selected,change));row(item);
     }
     protected void field(String name,String help,Supplier<String> value,Consumer<String> edit) { row(new Row(name,help,null,null,value,edit,null,null,0,0,"",false)); }
+    protected boolean submitTextField() { return false; }
     protected void slider(String name,String help,DoubleSupplier value,double min,double max,String suffix,DoubleConsumer change) { row(new Row(name,help,null,null,null,null,value,change,min,max,suffix,false)); }
     protected void preciseSlider(String name,String help,DoubleSupplier value,double min,double max,String suffix,DoubleConsumer change) { row(new Row(name,help,null,null,null,null,value,change,min,max,suffix,true)); }
     @Override protected void init() {
@@ -143,7 +145,7 @@ public abstract class SettingsScreen extends Screen {
         search=addRenderableWidget(new EditBox(font,m.x()+m.width()-searchWidth-16,m.y()+9,searchWidth,20,
             Component.literal("Rechercher un réglage")));
         search.setMaxLength(80);
-        search.setHint(kiru.swing.front.FrontTheme.type("Rechercher un réglage…",false));
+        search.setHint(kiru.swing.front.FrontTheme.type(glyphPicker()?"Rechercher un glyphe…":"Rechercher un réglage…",false));
         search.setValue(query);
         search.setResponder(this::searchChanged);
         if(inWorkbench()){
@@ -245,6 +247,7 @@ public abstract class SettingsScreen extends Screen {
         for(var section:groups)for(var item:section.rows()){
             all.add(item);descriptors.add(new kiru.swing.ui.ModuleSettingsPresentation.Setting(item.label(),item.action()==null&&item.state()==null&&item.number()==null&&item.edit()==null,section.advanced()));
         }
+        if (scopedModule().equals("textrules") || scopedModule().equals("crates")) return all;
         var preferred=kiru.swing.ui.ModuleSettingsPresentation.preferred(inWorkbench()?workbench.id():"").stream().map(kiru.swing.i18n.FrenchUI::text).toList();
         return kiru.swing.ui.ModuleSettingsPresentation.choose(descriptors,preferred).stream().map(all::get).toList();
     }
@@ -261,6 +264,18 @@ public abstract class SettingsScreen extends Screen {
     }
     private com.google.gson.JsonObject webModel(){
         var model=kiru.swing.web.WebUi.page("settings",getTitle().getString(),subtitle);
+        if(glyphPicker()){
+            model.addProperty("glyphPicker",true);
+            model.addProperty("status",defaultStatus());
+            var items=new com.google.gson.JsonArray();
+            var rows=groups.getFirst().rows();
+            for(int j=0;j<rows.size();j++)items.add(webRow(rows.get(j),0,j));
+            model.add("rows",items);
+            var footer=new com.google.gson.JsonArray();
+            footer.add(kiru.swing.web.WebUi.object("id","back","label","Retour"));
+            model.add("footer",footer);
+            return model;
+        }
         String moduleId=customizationModule();
         if(moduleId!=null)model.addProperty("customizationModule",moduleId);
         var navigation=new com.google.gson.JsonArray();var sections=new com.google.gson.JsonArray();
@@ -271,9 +286,13 @@ public abstract class SettingsScreen extends Screen {
             model.add("essentials",basic);
             addWebState(model);
         }
+        HudProfiles.describe(model);
         if(inWorkbench())model.add("module",workbench.model(moduleView));model.add("navigation",navigation);model.add("sections",sections);var preview=webPreview();if(preview!=null)model.add("preview",preview);model.addProperty("section",groups.get(group).title());model.addProperty("status",kiru.swing.i18n.FrenchUI.text(message.isEmpty()?defaultStatus():message));model.add("footer",new com.google.gson.Gson().toJsonTree(java.util.List.of(kiru.swing.web.WebUi.object("id","back","label",kiru.swing.i18n.FrenchUI.text(inWorkbench()?"Retour":backLabel())))));return model;
     }
     private void webAction(String id,String value){
+        if(HudProfiles.handle(id,value))return;
+        if(id.equals("client:shortcuts")){minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this));return;}
+        if(id.equals("client:settings")){minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this));return;}
         if(id.equals("client:modules")){minecraft.gui.setScreen(new HubScreen());return;}
         if(id.equals("client:hud")){minecraft.gui.setScreen(new HudEditor(null,this));return;}
         if(id.equals("back")){onClose();return;}if(inWorkbench()&&id.startsWith("module:")){moduleAction(id);return;}if(inWorkbench()&&!workbench.allowed())return;if(id.startsWith("group:")){int next=Integer.parseInt(id.substring(6));if(next!=group&&next>=0&&next<groups.size()){group=next;page=0;rebuildWidgets();}return;}
@@ -337,6 +356,12 @@ public abstract class SettingsScreen extends Screen {
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         if(inWorkbench()&&!workbench.allowed()){minecraft.gui.setScreen(workbenchBack());return true;}
         if(kiru.swing.ui.NativeSearch.shortcut(this,event,search))return true;
+        if(getFocused() instanceof EditBox field && field!=search &&
+                (event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)
+                && submitTextField()){
+            if(minecraft.gui.screen()==this)rebuildWidgets();
+            return true;
+        }
         if(event.isEscape()&&search.isFocused()&&!query.isEmpty()){search.setValue("");return true;}
         return super.keyPressed(event);
     }

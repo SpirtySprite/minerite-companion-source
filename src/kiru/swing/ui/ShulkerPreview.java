@@ -1,10 +1,12 @@
 package kiru.swing.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import kiru.swing.hud.UiTheme;
 import kiru.swing.hud.PlayUiSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.*;
@@ -32,7 +34,6 @@ public final class ShulkerPreview {
         return false;
     }
     private static void clearOffer(){offered=ItemStack.EMPTY;offeredScreen=null;offeredAt=0;}
-    private static boolean shift(){var mc=Minecraft.getInstance();return kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)||kiru.swing.compat.NativeInput.keyDown(mc.getWindow(),com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);}
     public static boolean active(Screen screen){return session.active(screen);}
     public static boolean suppressTooltip(){return session.active()&&!childTooltip;}
     public static boolean suppressRegistration(){return session.active()&&!drawing;}
@@ -50,22 +51,33 @@ public final class ShulkerPreview {
         geometry=null;source=ItemStack.EMPTY;contents=NonNullList.withSize(27,ItemStack.EMPTY);childTooltip=false;clearOffer();
         if(original!=null&&mc.isWindowActive()&&!mc.mouseHandler.isMouseGrabbed())warp(original.x(),original.y());
     }
-    public static void changed(Screen screen){if(session.active()&&!session.active(screen))close(false);capturedButtons.clear();clearOffer();}
-    public static boolean click(Screen screen,int button){if(!capture(screen))return false;capturedButtons.add(button);return true;}
+    public static void changed(Screen screen){if(session.active()&&!session.active(screen))close(false);ShulkerBinding.reset();capturedButtons.clear();clearOffer();}
+    public static boolean click(Screen screen,int button){
+        boolean was=session.active(screen);
+        update(screen,ShulkerBinding.mouse(button));
+        if(!was&&!session.active(screen))return false;
+        capturedButtons.add(button);return true;
+    }
     public static boolean mouseRelease(Screen screen,int button){boolean held=capturedButtons.remove(button);return capture(screen)||held;}
     public static boolean drag(Screen screen){return capture(screen)||!capturedButtons.isEmpty();}
     public static boolean capture(Screen screen){
         boolean was=session.active(screen);update(screen,false);return was||session.active(screen);
     }
-    public static boolean key(Screen screen,int key){
-        boolean was=session.active(screen);update(screen,key==com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT||key==com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
-        if(session.active(screen)&&key==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){session.dismiss();close(true);}
+    public static boolean release(Screen screen,KeyEvent event){
+        ShulkerBinding.release(event);return capture(screen);
+    }
+    public static boolean key(Screen screen,KeyEvent event){
+        boolean was=session.active(screen);update(screen,ShulkerBinding.press(event));
+        if(session.active(screen)&&event.key()==InputConstants.KEY_ESCAPE){session.dismiss();close(true);}
         return was||session.active(screen);
     }
     public static void frame(Screen screen){update(screen,true);childTooltip=false;}
     private static void update(Screen screen,boolean allowOpen){
-        var mc=Minecraft.getInstance();boolean held=shift();
-        if(!held)session.shiftReleased();
+        if(!session.active()&&!session.blocked()&&(!allowOpen||offeredScreen!=screen))return;
+        var mc=Minecraft.getInstance();
+        if(!mc.isWindowActive())ShulkerBinding.reset();
+        boolean held=ShulkerBinding.held(mc.getWindow());
+        if(!held)session.modifierReleased();
         if(session.active()){
             if(!session.active(screen)||mc.level==null||!PlayUiSettings.get().shulkerPreview||!mc.isWindowActive()){close(false);return;}
             if(!held){close(true);return;}
@@ -95,7 +107,7 @@ public final class ShulkerPreview {
                 var item=contents.get(i);if(item.isEmpty())continue;float scale=Math.min(1,(b.cell()-4)/16f);g.pose().pushMatrix();try{g.pose().translate(x+2,y+2);g.pose().scale(scale,scale);g.item(item,0,0);g.itemDecorations(mc.font,item,0,0);}finally{g.pose().popMatrix();}
             }
             if(!known){UiTheme.rounded(g,b.x()+6,b.y()+38,b.width()-12,38,UiTheme.alpha(ClientSkin.PANEL,.96f));UiTheme.label(g,"Contenu non transmis",b.x()+12,b.y()+44,b.width()-24,.9f,UiTheme.TEXT,true);UiTheme.label(g,"par le serveur",b.x()+12,b.y()+59,b.width()-24,.8f,UiTheme.MUTED,false);}
-            UiTheme.label(g,"Relâchez Maj pour fermer",b.x()+9,b.y()+b.height()-15,b.width()-18,.8f,UiTheme.MUTED,false);
+            UiTheme.label(g,"Relâchez "+ShulkerBinding.label()+" pour fermer",b.x()+9,b.y()+b.height()-15,b.width()-18,.8f,UiTheme.MUTED,false);
             if(known&&slot>=0&&!contents.get(slot).isEmpty()){
                 childTooltip=true;TooltipPainter.anchor(b.slotX(slot),b.slotY(slot),b.cell(),b.cell());g.setTooltipForNextFrame(mc.font,contents.get(slot),mx,my);
             }

@@ -32,7 +32,7 @@ public final class FirstLaunchScreen extends Screen {
         super(Component.literal("Configurer " + ClientBrand.name()));
         this.parent = parent;
         if(FirstLaunch.pending()) selected.addAll(SetupPresets.ESSENTIAL);
-        else for(String id:ModuleCatalog.ORDER) if(ModuleControls.enabled(id))selected.add(id);
+        else for(String id:ModuleCatalog.ORDER) if(id.equals("auto")?ModuleSettings.data.autoMiningEnabled:ModuleControls.enabled(id))selected.add(id);
         original = ModuleSettings.data.interfaceUi;
         var gson = new Gson();
         draft = gson.fromJson(gson.toJson(original),UiOptions.class);
@@ -75,6 +75,7 @@ public final class FirstLaunchScreen extends Screen {
             }
         } else {
             for(String id:ModuleCatalog.ORDER){
+                if(id.equals("oresweep"))continue;
                 labels.add((selected.contains(id)?"✓ ":"")+ModuleCatalog.name(id));ids.add("module:"+id);
             }
         }
@@ -123,6 +124,7 @@ public final class FirstLaunchScreen extends Screen {
         } else if(step==1)for(int i=0;i<3;i++){
             cards.add(WebUi.object("id","hud:"+i,"label",SetupPresets.HUD_NAMES[i],"selected",hud==i,"mode",List.of("STANDARD","COMPACT","LIST").get(i)));
         } else for(String id:ModuleCatalog.ORDER){
+            if(id.equals("oresweep"))continue;
             cards.add(WebUi.object("id","module:"+id,"label",ModuleCatalog.name(id),"selected",selected.contains(id),"disabled",!RemoteModules.allowed(id)));
         }
         model.add("cards",cards);
@@ -152,8 +154,10 @@ public final class FirstLaunchScreen extends Screen {
     }
     private void apply(){
         if(FirstLaunch.pending()||hudChanged)SetupPresets.hud(HudLayout.settings,hud);
-        for(String id:ModuleCatalog.ORDER)if(RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
-        if(FirstLaunch.pending()){ModuleSettings.data.autoMiningEnabled=false;AutoMining.stop();}
+        for(String id:ModuleCatalog.ORDER)if(!id.equals("auto")&&!id.equals("autotnt")&&!id.equals("oresweep")&&RemoteModules.allowed(id)&&ModuleControls.enabled(id)!=selected.contains(id))ModuleControls.toggle(id);
+        ModuleSettings.data.autoMiningEnabled=!FirstLaunch.pending()&&selected.contains("auto")&&RemoteModules.allowed("auto");
+        if(!ModuleSettings.data.autoMiningEnabled)AutoMining.stop();
+        ModuleSettings.save();
         HudLayout.save();InterfaceTheme.save();FirstLaunch.finish();finished=true;minecraft.gui.setScreen(parent);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){

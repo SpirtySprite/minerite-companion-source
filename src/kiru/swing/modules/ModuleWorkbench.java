@@ -24,9 +24,15 @@ public final class ModuleWorkbench {
     public static void open(String id, Screen catalogue) {open(id,catalogue,"options");}
     public static void open(String id, Screen catalogue,String view) {
         if (!RemoteModules.allowed(id)) return;
+        if (view.equals("options") && WebUi.enabled()) {
+            if (id.equals("studio")) {
+                Minecraft.getInstance().gui.setScreen(new AppearanceScreen(catalogue));
+                return;
+            }
+        }
         var scope = new ModuleWorkbench(id, catalogue);
         var primary = switch (id) {
-            case "session", "crafting", "alerts", "textures", "clicker" -> new ModuleOptionsScreen(id, catalogue, ModuleOptionsScreen.Page.TOOL);
+            case "session", "crafting", "alerts", "textures" -> new ModuleOptionsScreen(id, catalogue, ModuleOptionsScreen.Page.TOOL);
             case "studio" -> new PickaxeSettingsScreen(0);
             default -> ModuleControls.editor(id, catalogue);
         };
@@ -55,6 +61,7 @@ public final class ModuleWorkbench {
         var model=WebUi.object("id", id, "label", label(), "category", ModuleCatalog.category(id), "view", view,
             "enabled", enabled(), "favourite", favourite(), "allowed", allowed(), "hasHud", hasHud(),
             "canCustomize", true, "options", true);
+        if (catalogue instanceof HubScreen hub) model.addProperty("description", hub.descriptionFor(id));
         var siblings=new com.google.gson.JsonArray();
         if(catalogue instanceof HubScreen hub)for(String mod:hub.editorIds()){
             var pref=UiOptions.current.modules.get(mod);

@@ -14,7 +14,7 @@ public abstract class PickaxeGlintMixin {
     @Inject(method = "hasFoil", at = @At("HEAD"), cancellable = true)
     private void kiru$glint(CallbackInfoReturnable<Boolean> callback) {
         var appearance = ModuleSettings.data.appearance;
-        if (appearance != null && appearance.enabled && kiru.swing.modules.RemoteModules.allowed("studio") && PickaxeLibrary.pickaxe((ItemStack) (Object) this)) {
+        if (appearance != null && appearance.enabled && PickaxeLibrary.pickaxe((ItemStack) (Object) this) && kiru.swing.modules.RemoteModules.allowed("studio")) {
             callback.setReturnValue(appearance.glint);
         }
     }

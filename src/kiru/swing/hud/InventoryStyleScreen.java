@@ -5,7 +5,9 @@ public final class InventoryStyleScreen extends SettingsScreen {
     private PlayUiSettings s(){return PlayUiSettings.get();}
     @Override protected void describe(){
         group("Apparence");
-        toggle("Aperçu interactif des shulkers","Maintenez Maj sur une shulker pour inspecter son contenu ; relâchez pour revenir",()->s().shulkerPreview,()->{s().shulkerPreview=!s().shulkerPreview;PlayUiSettings.save();});
+        toggle("Aperçu interactif des shulkers","Survolez une shulker et maintenez le raccourci pour examiner son contenu.",()->s().shulkerPreview,()->{s().shulkerPreview=!s().shulkerPreview;PlayUiSettings.save();});
+        action("Raccourci des shulkers","Par défaut, Ctrl gauche et Ctrl droit ouvrent l’aperçu.",kiru.swing.ui.ShulkerBinding::label,
+            ()->minecraft.gui.setScreen(new kiru.swing.modules.KeybindScreen(this,kiru.swing.ui.ShulkerBinding.NAME)));
         action("Boutons d’inventaire","Placez des raccourcis avec vos icônes, styles et commandes",()->"Personnaliser",()->minecraft.gui.setScreen(new kiru.swing.menus.InventoryButtonsSettingsScreen(this)));
         toggle("Catalogue de recettes","Recettes connues du client et de Minerite, avec recherche par nom ou raret\u00e9",()->s().recipeSidebar,()->{s().recipeSidebar=!s().recipeSidebar;PlayUiSettings.save();});
         toggle("Inventaire personnalisé","Désactivez pour retrouver l’inventaire de Minecraft",()->s().inventory,()->{s().inventory=!s().inventory;PlayUiSettings.save();});

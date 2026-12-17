@@ -20,7 +20,6 @@ The baseline is the workspace at the start of this redesign, including its exist
 | Appearance and cosmetics → module hub / wardrobe | Live pickaxe studio and preview, ores, colour picker, gallery, hats, bandanas, wings, waist accessories, pets, wrists and ankles, outfit and equipment controls | Shared controls and stage chrome around the actual player, item and accessory previews. Bundled art, animations and third-party credits are retained. |
 | Player tools → module and command wheel | Wheel, wheel settings, key assignment and conflict, look angles, camera lock, mining controls, zoom, block selection and rarity settings | Common controls, navigation, focus and selected/disabled states. Individual effects and key mappings remain under their existing settings. |
 | Tracking and reference → module hub / shortcuts | Mining statistics, drop rates, history, alerts, storage references, crafting calculator, recipe and material details, pickaxe/objective setup, wiki and offline pages | Shared collection and detail views with paging or search as appropriate. The online wiki retains the publisher's content. |
-| Mine de poche → `ClickerScreen` | Mine, upgrades, camp and progression, collections, inventory, pack opening, reset/confirmation and save states | Game-specific art and interaction remain inside shared navigation and control treatments. |
 | Help and maintenance → settings / hub | Guide, patch notes, update checker and download consent, extension catalogue, permission prompts, add-on pages and errors | Shared library, form and dialog controls. The updater displays the installed/candidate version and supports a retry after failure. |
 | Bundled presentation assets | Window title, Fabric display name/icon, key category and names, French UI copy, both embedded HTML surfaces, HUD/editor icons, fonts, logo, content packs, game and outfit artwork | `fabric.mod.json` supplies the display name for Java, the embedded documents and the packaged translations. `assets/kiru/textures/ui/client.png` is the client mark. The server artwork, glyph fonts, item icons, licences, third-party notices and historical release notes keep their attribution and identity. |
 
@@ -31,7 +30,6 @@ The following inventory covers every named screen source, the HUD editor and gen
 - **addons** — `AddonContentScreen`, `AddonsScreen`, `JavaAddonScreen`, `JavaAddons`, `NativeAddonsScreen`.
 - **alerts** — `OreAlertsScreen`.
 - **appearance** — `ColourPickerScreen`, `OreAppearanceScreen`, `OreStyleScreen`.
-- **clicker** — `ClickerScreen`.
 - **cosmetics** — `CosmeticCatalogScreen`, `WardrobePreviewScreen`, `WardrobeScreen`.
 - **craft** — `CraftScreen`, `ExtraOwnedScreen`, `StorageScreen`.
 - **front** — `CompanionServersScreen`, `FrontActionsScreen`, `FrontSettingsScreen`.

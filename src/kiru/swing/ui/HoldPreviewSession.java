@@ -15,5 +15,10 @@ public final class HoldPreviewSession {
         Point point=restore&&active(screen)?original(sw,sh):null;owner=null;return point;
     }
     public void dismiss(){blocked=true;}
-    public void shiftReleased(){blocked=false;}
+    static boolean trigger(int key){
+        return key==com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL
+            || key==com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL;
+    }
+    boolean blocked(){return blocked;}
+    public void modifierReleased(){blocked=false;}
 }

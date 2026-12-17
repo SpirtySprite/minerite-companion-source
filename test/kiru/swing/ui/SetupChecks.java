@@ -2,7 +2,8 @@ package kiru.swing.ui;
 public final class SetupChecks {
  public static void main(String[] args){
   for(var preset:java.util.List.of(SetupPresets.ESSENTIAL,SetupPresets.COMFORT)){
-   if(preset.contains("auto")||preset.contains("angles")||!kiru.swing.modules.ModuleCatalog.ORDER.containsAll(preset))throw new AssertionError("Unsafe or unknown default module");
+   if(!preset.contains("perspective")||preset.contains("motionblur"))throw new AssertionError("Unexpected camera defaults");
+   if(preset.contains("oresweep")||preset.contains("auto")||preset.contains("angles")||!kiru.swing.modules.ModuleCatalog.ORDER.containsAll(preset))throw new AssertionError("Unsafe or unknown default module");
   }
   for(int i=0;i<3;i++){
    var s=new kiru.swing.hud.HudLayout.Settings();s.session.visible=false;SetupPresets.hud(s,i);

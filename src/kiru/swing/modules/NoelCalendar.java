@@ -20,10 +20,16 @@ import net.minecraft.world.phys.Vec3;
 public final class NoelCalendar {
     public static final class Settings {
         public boolean enabled=true;
+        public boolean autoRedeem=true;
         public Map<String,Map<Integer,String>> calendars=new LinkedHashMap<>();
     }
     private static Object world;
     private static final NoelSightings sightings=new NoelSightings();
+    private static final NoelHolograms.Scanner scanner=new NoelHolograms.Scanner();
+    private static final ArrayList<NoelHolograms.Line> lines = new ArrayList<>();
+    private static final Label[] labels = new Label[25];
+    private static Map<Integer,String> savedCodes = Map.of();
+    private record Label(String code,int distance,boolean remembered,Component text) {}
     private static int ticks,menuId=-1,noticeTicks;
     private static final NoelDiscoveries discoveries=new NoelDiscoveries();
     private static long pendingUntil;
@@ -33,7 +39,18 @@ public final class NoelCalendar {
         return ModuleSettings.data.noel;
     }
     public static boolean enabled(){return RemoteModules.allowed("noel")&&settings().enabled;}
-    public static void enabled(boolean value){settings().enabled=value;sightings.clear();discoveries.clear();noticeTicks=0;ModuleSettings.save();}
+    private static void resetMarkers(){
+        NoelLabels.in(null);
+        sightings.clear();
+        discoveries.clear();
+        scanner.clear();
+        lines.clear();
+        java.util.Arrays.fill(labels,null);
+        savedCodes=Map.of();
+        noticeTicks=0;
+        ticks=0;
+    }
+    public static void enabled(boolean value){settings().enabled=value;resetMarkers();ModuleSettings.save();}
     public static String calendarKey(){
         var server=Minecraft.getInstance().getCurrentServer();
         var date=LocalDate.now(ZoneId.of("Europe/Paris"));
@@ -41,8 +58,19 @@ public final class NoelCalendar {
         return (server==null?"local":server.ip.toLowerCase(Locale.ROOT))+"|"+year;
     }
     public static Map<Integer,String> codes(){
-        var codes=settings().calendars.get(calendarKey());
-        return codes==null?Map.of():codes;
+        String key=calendarKey();
+        var stored=settings().calendars.getOrDefault(key,Map.of());
+        if(!key.endsWith("|2026")||!minerite())return stored;
+        if(stored.isEmpty())return NoelRedeem.CODES;
+        var result=new LinkedHashMap<>(stored);
+        result.putAll(NoelRedeem.CODES);
+        return result;
+    }
+    static boolean minerite(){
+        var server=Minecraft.getInstance().getCurrentServer();
+        if(server==null)return Boolean.getBoolean("companion.uilab.noelRedeemSmoke")&&Boolean.getBoolean("companion.uilab.disposable");
+        String host=server.ip.toLowerCase(Locale.ROOT).split(":",2)[0];
+        return host.equals("minerite.fr")||host.endsWith(".minerite.fr");
     }
     public static void command(String command){
         String normalized=command.strip().replaceFirst("^/", "");
@@ -60,8 +88,9 @@ public final class NoelCalendar {
     public static boolean openFor(int id){return id>=0&&id==menuId&&enabled();}
     public static void tick(){
         var mc=Minecraft.getInstance();
-        if(mc.level!=world){world=mc.level;sightings.clear();discoveries.clear();noticeTicks=0;ticks=0;closed();pendingUntil=0;}
-        if(!enabled()||mc.level==null||mc.player==null){sightings.clear();discoveries.clear();noticeTicks=0;return;}
+        if(mc.level!=world){world=mc.level;resetMarkers();closed();pendingUntil=0;NoelRedeem.cancel();}
+        NoelRedeem.tick(mc);
+        if(!enabled()||mc.level==null||mc.player==null){if(ticks!=0)resetMarkers();return;}
         if(noticeTicks>0)noticeTicks--;
         if(noticeTicks==0&&mc.gui.screen()==null){
             var discovery=discoveries.poll();
@@ -74,36 +103,57 @@ public final class NoelCalendar {
             }
         }
         if(ticks++%2!=0)return;
-        var lines=new ArrayList<NoelHolograms.Line>();
+        lines.clear();
         // Loaded entities include holograms behind opaque blocks; no visibility raycast is used.
-        for(var entity:mc.level.entitiesForRendering()){
-            String text;
-            if(entity instanceof Display.TextDisplay display)text=display.getText().getString();
-            else if(entity.getCustomName()!=null)text=entity.getCustomName().getString();
-            else continue;
-            if(!text.isBlank())lines.add(new NoelHolograms.Line(text,entity.getX(),entity.getY(),entity.getZ()));
+        for(var entity:NoelLabels.in(mc.level)){
+            String text=entity instanceof Display.TextDisplay display?display.getText().getString():"";
+            if(entity instanceof Display.TextDisplay display && !text.isBlank()){
+                var state=display.renderState();
+                if(state==null)continue; // Wait for the first synchronized transform.
+                var offset=state.transformation().get(1f).translation();
+                var camera=mc.gameRenderer.mainCamera();
+                var billboard=state.billboardConstraints();
+                boolean facesCamera=billboard==Display.BillboardConstraints.CENTER;
+                float yaw=facesCamera||billboard==Display.BillboardConstraints.VERTICAL?camera.yRot()-180:display.getYRot();
+                float pitch=facesCamera||billboard==Display.BillboardConstraints.HORIZONTAL?-camera.xRot():display.getXRot();
+                var translated=new org.joml.Vector3f(offset)
+                    .rotateX((float)Math.toRadians(pitch)).rotateY((float)Math.toRadians(-yaw));
+                lines.add(new NoelHolograms.Line(text,entity.getX()+translated.x,
+                    entity.getY()+translated.y,entity.getZ()+translated.z));
+            }else if(entity.hasCustomName()){
+                lines.add(new NoelHolograms.Line(entity.getCustomName().getString(),entity.getX(),entity.getY(),entity.getZ()));
+            }
         }
-        var detected=NoelHolograms.detect(lines);
-        sightings.update(NoelHolograms.headers(lines),detected);
+        var scan=scanner.scan(lines);
+        var detected=scan.codes();
+        sightings.update(scan.headers(),detected);
         if(!detected.isEmpty()){
             var stored=settings().calendars.computeIfAbsent(calendarKey(),key->new LinkedHashMap<>());
             if(discoveries.record(stored,detected))ModuleSettings.save();
         }
+        if(!sightings.markers().isEmpty())savedCodes=codes();
     }
     public static void submit(PoseStack pose,LevelRenderState level,SubmitNodeCollector collector){
         if(!enabled()||Minecraft.getInstance().level!=world)return;
+        var markers=sightings.markers();
+        if(markers.isEmpty())return;
         var camera=level.cameraRenderState;
-        var saved=codes();
-        for(var marker:sightings.markers()){
+        for(var marker:markers){
             var found=marker.found();
-            String code=found.code().isEmpty()?saved.getOrDefault(found.day(),"Code à découvrir"):found.code();
-            var position=new Vec3(found.x(),found.y()+.5,found.z());
-            int distance=(int)Math.sqrt(position.distanceToSqr(camera.pos));
+            String code=found.code().isEmpty()?savedCodes.getOrDefault(found.day(),"Code à découvrir"):found.code();
+            double x=found.x()-camera.pos.x,y=found.y()+.5-camera.pos.y,z=found.z()-camera.pos.z;
+            int distance=(int)Math.sqrt(x*x+y*y+z*z);
+            var label=labels[found.day()];
+            if(label==null||label.distance!=distance||label.remembered!=marker.remembered()||!label.code.equals(code)){
+                var text=Component.literal("Jour "+found.day()+" : "+code+" · "+distance+" m"+(marker.remembered()?" · mémorisé":""));
+                labels[found.day()]=label=new Label(code,distance,marker.remembered(),text);
+            }
             pose.pushPose();
             try{
-                pose.translate(position.x-camera.pos.x,position.y-camera.pos.y,position.z-camera.pos.z);
-                collector.submitNameTag(pose,Vec3.ZERO,0,
-                    Component.literal("Jour "+found.day()+" : "+code+" · "+distance+" m"+(marker.remembered()?" · mémorisé":"")),true,0xF000F0,camera);
+                pose.translate(x,y,z);
+                float scale=Math.clamp(distance/18f,1f,5f);
+                pose.scale(scale,scale,scale);
+                collector.submitNameTag(pose,Vec3.ZERO,0,label.text,true,0xF000F0,camera);
             }finally{pose.popPose();}
         }
     }

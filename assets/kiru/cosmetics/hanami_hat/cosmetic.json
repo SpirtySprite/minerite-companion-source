@@ -1,0 +1,1 @@
+{"id":"hanami_hat","name":"Diadème des cerisiers","kind":"hat","model":"model.mesh","texture":"hanami_hat.png","source":"art/prism/hanami_hat.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"head","translation":[0,24,0],"scale":1},"animations":{"idle":"hanami_hat.idle","walk":"hanami_hat.walk"},"default_animation":"hanami_hat.idle"}

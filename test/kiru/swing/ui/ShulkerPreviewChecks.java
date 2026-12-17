@@ -18,7 +18,11 @@ public final class ShulkerPreviewChecks {
         require(state.release(owner,400,300,true)==null,"Release returned a stale cursor point");
         state.open(owner,10,20,400,300);require(state.release(other,400,300,true)==null&&!state.active(),"Screen replacement restored cursor into a different menu");
         state.open(owner,10,20,400,300);state.dismiss();state.release(owner,400,300,true);
-        require(!state.open(owner,10,20,400,300),"Escape reopened the preview before Shift was released");state.shiftReleased();require(state.open(owner,10,20,400,300),"Preview stayed blocked after Shift release");
+        require(HoldPreviewSession.trigger(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL)
+            &&HoldPreviewSession.trigger(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL),"Both Ctrl keys should inspect a shulker");
+        require(!HoldPreviewSession.trigger(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)
+            &&!HoldPreviewSession.trigger(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT),"Shift must remain available for quick move");
+        require(!state.open(owner,10,20,400,300),"Escape reopened the preview before Ctrl was released");state.modifierReleased();require(state.open(owner,10,20,400,300),"Preview stayed blocked after Ctrl release");
         require(state.release(owner,400,300,false)==null&&!state.active(),"Focus loss retained cursor capture");
         System.out.println("SHULKER_PREVIEW_CHECKS_PASSED "+layouts+" layouts, 27-slot hover mapping, confinement, cursor restoration, resize, focus loss and screen replacement");
     }

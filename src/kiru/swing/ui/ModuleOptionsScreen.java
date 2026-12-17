@@ -25,7 +25,7 @@ public final class ModuleOptionsScreen extends SettingsScreen {
         if(page==Page.PANELS){panelRows();return;}
         if(page==Page.ALL){
         group("Fonctionnement");
-        toggle(id.equals("cosmetics")?"Afficher les accessoires 3D":"Activer le module","Utilise le même réglage que l’interrupteur du hub",()->kiru.swing.modules.ModuleControls.enabled(id),()->kiru.swing.modules.ModuleControls.toggle(id));
+        toggle("Activer le module","Utilise le même réglage que l’interrupteur du hub",()->kiru.swing.modules.ModuleControls.enabled(id),()->kiru.swing.modules.ModuleControls.toggle(id));
         if(minecraft.player!=null)action("Options détaillées","Réglages propres à cet outil et aperçu en jeu",()->"Ouvrir",()->kiru.swing.modules.ModuleControls.open(id));
         else info("Options détaillées","Les écrans liés au monde et au serveur sont disponibles en partie",()->"En jeu");
         }
@@ -66,6 +66,7 @@ public final class ModuleOptionsScreen extends SettingsScreen {
             }
             case "crafting" -> {
                 group("Fabrication");
+                action("Prochain prestige","Ressources manquantes et évolutions de la pioche",()->"Planifier",()->minecraft.gui.setScreen(new kiru.swing.craft.PrestigeScreen(this)));
                 action("Calculer une recette","Choisir un objet à fabriquer et épingler sa quantité",()->"Recettes",()->kiru.swing.modules.ModuleControls.open(id));
                 action("Stockages mémorisés","Inclure ou exclure des coffres dans le total disponible",()->"Stockages",()->minecraft.gui.setScreen(new kiru.swing.craft.StorageScreen(this)));
                 var profile=kiru.swing.craft.CraftingTracker.profile();
@@ -95,15 +96,6 @@ public final class ModuleOptionsScreen extends SettingsScreen {
                         });
                     }
                 }else info("Textures du serveur","Rejoignez une partie pour charger les blocs et les icônes du pack.",()->"En jeu");
-            }
-            case "clicker" -> {
-                group("Mine de poche");
-                action("Ouvrir la mine","Reprendre la partie, changer de zone ou gérer la production",()->"Jouer",()->kiru.swing.modules.ModuleControls.open(id));
-                for(String[] target:new String[][]{{"crew","Équipe"},{"expeditions","Expéditions"},{"collection","Collection"}}){
-                    action(target[1],"Ouvrir cet espace de la mine de poche",()->"Ouvrir",()->{
-                        var game=new kiru.swing.clicker.ClickerScreen(this);minecraft.gui.setScreen(game);game.action("clicker:tab",target[0]);
-                    });
-                }
             }
         }
         if(!ModuleCatalog.widgets(id).isEmpty()){

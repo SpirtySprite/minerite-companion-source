@@ -121,6 +121,11 @@ public final class JavaAddons {
         for (var module : modules()) if (module.active()) result.putAll(module.hudLayout);
         return Map.copyOf(result);
     }
+    public static boolean hasHudLayout() {
+        var all=modules();
+        for(int i=0;i<all.size();i++)if(!all.get(i).hudLayout.isEmpty())return true;
+        return false;
+    }
     public static kiru.swing.hud.PanelLayout hudPanel(kiru.swing.hud.HudLayout.Widget widget, kiru.swing.hud.PanelLayout base) {
         CompanionApi.HudPlacement placement = null;
         var key = CompanionApi.HudWidget.valueOf(widget.name());

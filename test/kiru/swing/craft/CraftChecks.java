@@ -2,7 +2,37 @@ package kiru.swing.craft;
 import java.util.*;
 import com.google.gson.Gson;
 public final class CraftChecks {
-    public static void main(String[] args){
+    public static void main(String[] args)throws Exception{
+        var positions=new WorldStorageIndex();
+        var saved=List.of("world:server:a:-42","world:server:b:-42","world:server:a:0","ender","world:server:a:invalid");
+        positions.rebuild(saved,"server:a");
+        require(positions.remove(42)==null&&saved.get(0).equals(positions.remove(-42))&&positions.remove(-42)==null,
+            "Shulker lookup must be exact and evict a mined box once");
+        require(saved.get(2).equals(positions.remove(0)),"Origin shulker was not indexed");
+        positions.rebuild(saved,"server:b");
+        require(saved.get(1).equals(positions.remove(-42))&&positions.remove(0)==null,"Dimension swap left stale shulker data");
+        positions.rebuild(saved,null);
+        require(positions.remove(-42)==null,"Disconnected world still indexed");
+        try(var reader=java.nio.file.Files.newBufferedReader(java.nio.file.Path.of("assets/kiru/wiki.json"))){
+            require(CraftRecipes.namedResource("Lingot de Netherite \ua593",Map.of("\ua593","mythique")).equals("mythique_ingot"),"Glyph ingot");
+            require(CraftRecipes.namedResource("Fragment d’Astrallyth",Map.of()).equals("astrallyth_fragment"),"Astrallyth fragment");
+            require(PrestigePlan.coins("\ua447 2,500,000")==2500000&&PrestigePlan.coins("\ua447 2.5M")==-1,"Exact money only");
+            require(PrestigePlan.progress("Miner 250 / 1 000").endsWith("(reste 750)"),"Lore counter");
+            var planner=new PrestigePlan(kiru.swing.wiki.WikiCatalog.read(reader));
+            require(PrestigePlan.rank("\ua437 4")==4&&PrestigePlan.rank("Prestige : 10")==10&&PrestigePlan.rank("Être prestige 2")==-1,"Prestige detection");
+            require(planner.pickaxe("nexo:mythique_pickaxe","")==11&&planner.pickaxe("","Pioche Peu Commun")==3&&planner.pickaxe("","Pioche")==-1,"Pickaxe detection");
+            for(int rank=0;rank<10;rank++)for(int tier=0;tier<20;tier++){
+                var plan=planner.next(rank,tier,Map.of());
+                require(plan.xp()==100*(rank+1)&&plan.steps().size()==1+Math.max(0,Math.min(13+rank,19)-tier),"Wrong route or level");
+            }
+            var plan=planner.next(0,13,Map.of("astrallyth_ingot",31L,"astrallyth_fragment",4L,"primordial_ingot",1L));
+            require(plan.coins()==10000000&&plan.rows().stream().mapToLong(CraftPlanner.Row::missing).sum()==6,"Final hand-in after stock");
+            var fromLegend=planner.next(0,8,Map.of("mythique_ingot",1L));
+            require(fromLegend.rows().stream().anyMatch(r->r.id().equals("mythique_ingot")&&r.required()==10&&r.missing()==9),"Mythic cost or shared stock");
+            var late=planner.next(6,19,Map.of("spectral_ingot",1L,"nebullyth_fragment",740L));
+            require(late.rows().stream().anyMatch(r->r.id().equals("nebullyth_fragment")&&r.missing()==10),"Spectral credit");
+            require(planner.next(9,19,Map.of()).rows().size()==1,"Prestige ten must not request another Void ingot");
+        }
         require(CraftRecipes.identify("minecraft:paper","nexo:legendaire_ingot").equals("legendaire_ingot"),"Real Nexo ingot not matched");
         require(CraftRecipes.identify("minecraft:paper","nexo:legendaire_fragment").equals("legendaire_fragment"),"Real Nexo fragment not matched");
         require(CraftRecipes.identify("minecraft:paper","other:legendaire_ingot").isEmpty(),"Unrelated custom item falsely matched");

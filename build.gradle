@@ -15,24 +15,29 @@ def targetApi = modernMinecraft ? '0.164.0+26.3' : fabric_api_version
 def versionSourceRoot = file("versions/${minecraft_version}/src")
 def overrides = fileTree(versionSourceRoot).files.collect { versionSourceRoot.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
 def apiRenames = modernMinecraft ? [
+    'getVanillaPackResources().getResource(': 'getVanillaPackResources().fullResources().getResource(',
     'com.mojang.blaze3d.textures.': 'com.mojang.renderpearl.api.textures.',
     'com/mojang/blaze3d/textures/': 'com/mojang/renderpearl/api/textures/',
     'com.mojang.blaze3d.pipeline.RenderPipeline': 'com.mojang.renderpearl.api.pipeline.RenderPipeline',
+    'com.mojang.blaze3d.buffers.GpuBuffer': 'com.mojang.renderpearl.api.buffers.GpuBuffer',
     'com/mojang/blaze3d/pipeline/RenderPipeline': 'com/mojang/renderpearl/api/pipeline/RenderPipeline',
     'com.mojang.blaze3d.systems.CommandEncoder': 'com.mojang.renderpearl.api.commands.CommandEncoder',
     'poses.mulPose(Axis.': 'poses.rotate(Axis.'
 ] : [:]
+def originalInput = providers.gradleProperty('originalInput').orElse('false').get().toBoolean()
 def targetConstants = tasks.register('writeMinecraftTarget') {
     def target = layout.buildDirectory.dir('generated/target')
     inputs.property('minecraft', minecraft_version)
+    inputs.property('originalInput', originalInput)
     outputs.dir(target)
     doLast {
         def source = target.get().file('kiru/swing/MinecraftTarget.java').asFile
         source.parentFile.mkdirs()
-        source.setText('package kiru.swing;\npublic final class MinecraftTarget { public static final String VERSION="' + minecraft_version + '"; private MinecraftTarget(){} }\n', 'UTF-8')
+        source.setText('package kiru.swing;\npublic final class MinecraftTarget { public static final String VERSION="' + minecraft_version + '"; public static final boolean ORIGINAL_INPUT=' + originalInput + '; private MinecraftTarget(){} }\n', 'UTF-8')
     }
 }
 def versionSources = tasks.register('prepareVersionSources', Sync) {
+    inputs.property('apiRenames', apiRenames)
     dependsOn targetConstants
     into layout.buildDirectory.dir('generated/sources/minecraft')
     filteringCharset = 'UTF-8'
@@ -45,6 +50,7 @@ def versionSources = tasks.register('prepareVersionSources', Sync) {
     from(targetConstants)
 }
 def versionTests = tasks.register('prepareVersionTests', Sync) {
+    inputs.property('apiRenames', apiRenames)
     into layout.buildDirectory.dir('generated/tests/minecraft')
     filteringCharset = 'UTF-8'
     from('test') {
@@ -54,11 +60,6 @@ def versionTests = tasks.register('prepareVersionTests', Sync) {
 
 repositories {
     mavenCentral()
-    maven { url = 'https://api.modrinth.com/maven' }
-}
-
-configurations {
-    embeddedMods
 }
 
 dependencies {
@@ -66,7 +67,6 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${targetApi}"
-    if (!modernMinecraft) embeddedMods('maven.modrinth:cosmetica:2.0.1-26.2-fabric') { transitive = false }
 }
 
 sourceSets {
@@ -74,6 +74,10 @@ sourceSets {
         java.srcDirs = [layout.buildDirectory.dir('generated/sources/minecraft')]
         resources {
             srcDirs = ['.']
+            // The import owns the referenced sprites. These exporter leftovers are byte-identical.
+            exclude 'assets/kiru_library/textures/ours/astrea/item/pickaxes/eternal_ascendant_core.png',
+                    'assets/kiru_library/textures/ours/astrea/item/pickaxes/eternal_ascendant_core.png.mcmeta',
+                    'assets/kiru_library/textures/ours/astrea/item/pickaxes/eternal_ascendant_materials.png'
             include 'assets/**', 'third-party/**', 'fabric.mod.json', 'minerite-companion.mixins.json', 'THIRD_PARTY_NOTICES.txt'
         }
     }
@@ -184,7 +188,11 @@ if (providers.gradleProperty('javaApiSmoke').isPresent()) {
         doFirst { copy { from(javaProbeJar.flatMap { it.archiveFile }); into 'run/mods' } }
     }
 }
-tasks.named('sourcesJar') { dependsOn versionSources }
+tasks.named('sourcesJar') {
+    dependsOn versionSources
+    // Fabric would otherwise try to run preLaunch from a JAR containing only source files.
+    exclude 'fabric.mod.json'
+}
 tasks.named('compileTestJava') { dependsOn versionTests }
 
 tasks.named('processResources') {
@@ -200,7 +208,6 @@ tasks.named('processResources') {
         }
         metadata.depends.minecraft = minecraft_version
         if (modernMinecraft) {
-            metadata.remove('jars')
             metadata.depends.fabricloader = '>=0.19.5'
         }
         new File(destinationDir, 'fabric.mod.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
@@ -209,18 +216,19 @@ tasks.named('processResources') {
         if (modernMinecraft) {
             mixins.client.remove('BorderlessWindowMixin')
             mixins.client.add('HeldItemMetadataMixin')
+        } else {
+            mixins.client.add('ChunkViewMixin')
+            // 26.3 stores ItemQuads directly and no longer allocates a quad list here.
+            mixins.client.addAll(['ItemLayerAccessor', 'DenseItemModelMixin', 'DenseItemSubmitMixin', 'DenseItemRendererMixin', 'DensePoseAccessor'])
         }
         new File(destinationDir, 'minerite-companion.mixins.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins)), 'UTF-8')
-    }
-
-    from(configurations.embeddedMods) {
-        into 'META-INF/jars'
-        rename { 'cosmetica-fabric-2.0.1-26.2.jar' }
     }
 }
 
 tasks.named('jar') {
+    includeEmptyDirs = false
     archiveVersion = "${project.version}+${minecraft_version}"
+    if (originalInput) archiveClassifier = "original-input"
 }
 
 def checks = [
@@ -241,14 +249,8 @@ def checks = [
     'kiru.swing.hud.HudChecks',
     'kiru.swing.modules.ModuleChecks',
     'kiru.swing.modules.NoelChecks',
-    'kiru.swing.modules.SmartMiningChecks',
-    'kiru.swing.clicker.ClickerChecks',
-    'kiru.swing.clicker.ClickerAdventureChecks',
-    'kiru.swing.clicker.ClickerBalanceChecks',
-    'kiru.swing.clicker.ClickerPackChecks',
-    'kiru.swing.clicker.ClickerLegacyChecks',
-    'kiru.swing.clicker.ClickerNumericChecks',
-    'kiru.swing.clicker.ClickerStoreChecks',
+    'kiru.swing.modules.AutoMiningChecks',
+    'kiru.swing.modules.OreSweepChecks',
     'kiru.swing.modules.SettingsWriterChecks',
     'kiru.swing.modules.ModulePolicyChecks',
     'kiru.swing.ui.UiChecks',
@@ -265,7 +267,13 @@ def checks = [
     'kiru.swing.ui.DossierChecks',
     'kiru.swing.cosmetics.CosmeticChecks',
     'kiru.swing.stats.MiningRateChecks',
-    'kiru.swing.weapons.KnifeChecks'
+    'kiru.swing.weapons.KnifeChecks',
+    'kiru.swing.imports.ResourceSpeedChecks',
+    'kiru.swing.modules.StaffPresenceChecks',
+    'kiru.swing.NightfallChecks',
+    'kiru.swing.web.HudDocumentChecks',
+    'kiru.swing.modules.CameraChecks',
+    'kiru.swing.modules.ShortcutChecks'
 ]
 
 checks.eachWithIndex { entrypoint, index ->
@@ -298,12 +306,12 @@ tasks.register('writeReleaseNotes') {
         if (release == null) throw new GradleException("Missing patch notes for ${releaseVersion}")
         def beta = releaseVersion.contains('-') && !(releaseVersion ==~ /[0-9]+\.[0-9]+\.[0-9]+-(minor|major)-stable/)
         if ((release.channel == 'beta') != beta) throw new GradleException('Release channel does not match version')
-        def text = "# ${release.title}\n\n**${release.version} Â· ${beta ? 'BÃªta' : 'Stable'} Â· ${release.date}**\n\n${release.summary}\n"
+        def text = "# ${release.title}\n\n**${release.version} · ${beta ? 'Bêta' : 'Stable'} · ${release.date}**\n\n${release.summary}\n"
         release.sections.each { section ->
             text += "\n## ${section.title}\n\n"
             section.items.each { item -> text += "- ${item}\n" }
         }
-        text += '\n[Journal des versions](https://plugins.voidwake.fr/minerite-companion/) Â· Minecraft 26.2 et 26.3 Â· Fabric Â· Java 25\n'
+        text += '\n[Journal des versions](https://plugins.voidwake.fr/minerite-companion/) · Minecraft 26.2 et 26.3 · Fabric · Java 25\n'
         output.get().asFile.parentFile.mkdirs()
         output.get().asFile.setText(text, 'UTF-8')
     }
@@ -321,16 +329,7 @@ tasks.register('preparePatchNotesSite', Copy) {
 tasks.named('build') {
     dependsOn 'writeReleaseNotes', 'preparePatchNotesSite'
 }
+if (minecraft_version == '26.2') apply from: 'gradle/performance/pack.gradle'
 if (providers.gradleProperty('ultralightPrototype').isPresent()) {
     apply from: 'prototypes/ultralight/prototype.gradle'
-}
-
-
-tasks.named('jar') {
-    exclude { entry ->
-        def assetPath = entry.path
-        assetPath.startsWith('assets/kiru/web/clicker-art/') &&
-            (assetPath.endsWith('.svg') ||
-             (assetPath.endsWith('.png') && file(assetPath.substring(0, assetPath.length() - 4) + '.webp').isFile()))
-    }
 }

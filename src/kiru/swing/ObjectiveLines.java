@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 public final class ObjectiveLines {
     private static final Pattern FORMATTING = Pattern.compile("§.");
-    private static final Pattern COUNTER = Pattern.compile("[\\d., \\u00a0]+\\s*/\\s*[\\d., \\u00a0]+");
+    private static final Pattern COUNTER = Pattern.compile("[\\d.,\\h]+\\s*/\\s*[\\d.,\\h]+");
     private static final Pattern OBJECTIVE = Pattern.compile("^(?:[✓✔☑✅✗✘×✕✖x]\\s*|(?:miner|posseder|atteindre|recolter|obtenir|mine|hold|reach|collect|own)\\b).*");
 
     public static List<Integer> select(List<String> lines) {

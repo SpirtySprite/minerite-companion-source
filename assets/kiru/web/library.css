@@ -1,0 +1,19 @@
+#root .library-grid .module-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;min-height:226px;gap:0;min-width:0;padding:0;border:2px solid #ffffff25;border-radius:11px;background:#ffffff05;box-shadow:none;overflow:hidden;}
+#root .library-grid .module-card:hover{background:#ffffff12;border-color:#ffffff4d;}
+#root .library-grid .module-card>button[aria-pressed]{position:absolute;top:6px;right:6px;padding:4px;color:var(--sub);background:none;border:0;box-shadow:none;opacity:.4;z-index:1;}
+#root .library-grid .module-card:hover>button[aria-pressed],#root .library-grid .module-card>button[aria-pressed=true]{opacity:1;}
+#root .library-grid .module-card>button[aria-pressed] svg{width:17px;height:17px;}
+#root .module-card [aria-pressed=true] .pin-head{fill:#ffce55;stroke:#ffce55;}
+#root .library-grid .tile-name{display:flex;flex-direction:column;justify-content:center;align-items:center;flex:1;gap:16px;padding:16px 8px 9px;white-space:normal;font-size:19px;font-weight:400;color:var(--sub);border:0;box-shadow:none;background:none;text-align:center;line-height:1.14;overflow-wrap:anywhere;}
+#root .library-grid .tile-name svg{width:52px;height:52px;flex:none;color:var(--library-icon,var(--copy))!important;stroke-width:2.25;}
+#root .tile-options{display:flex;align-items:stretch;}
+#root .library-grid .tile-options button,#root .library-grid .tile-identity{border-radius:0;background:#ffffff1f;border-color:#ffffff26;display:flex;align-items:center;justify-content:center;color:white;height:39px;padding:0;width:auto;box-shadow:none;}
+#root .library-grid .tile-options button:first-child{flex:1;}
+#root .library-grid .tile-options button:last-child{width:40px;}
+#root .tile-options svg{width:17px;height:17px;}
+#root .library-grid .tile-identity{background:#ae4244e8;}
+#root .library-grid .tile-identity[aria-checked=true]{background:#269e61ef;}
+#root .library-grid .tile-identity:hover:not(:disabled){background:#db5155;}
+#root .library-grid .tile-identity[aria-checked=true]:hover:not(:disabled){background:#37ba77;}
+#root .library-grid .module-state{color:inherit;font:inherit;letter-spacing:inherit;}
+#root .module-card p{padding:0 10px;margin:0 0 10px;color:var(--sub);font-size:12px;text-align:center;}

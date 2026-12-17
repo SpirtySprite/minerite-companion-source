@@ -67,6 +67,11 @@ public final class UiChecks {
         options.hudScale=.8;options.hudScaling=UiOptions.ScaleMode.FIXED;
         require(Math.abs(UiScaling.hud(1600,800,options)*2-UiScaling.hud(1600,400,options)*4)<.00001,"Fixed HUD size changed with Minecraft scale");
         options.menuScale=.8;options.menuScaling=UiOptions.ScaleMode.FIXED;
+        var smallRaster=UiScaling.raster(1918,1055,.72);
+        require(smallRaster.scale()==1&&smallRaster.width()==2663&&smallRaster.height()==1465,"Sub-unit software raster clips the viewport");
+        var largeRaster=UiScaling.raster(3840,2160,.4);
+        require(largeRaster.scale()==1&&(long)largeRaster.width()*largeRaster.height()<=16777216&&largeRaster.width()<=8192,"Scaled surface exceeds the renderer budget");
+        require(UiScaling.raster(1920,1080,1.5).equals(new UiScaling.Raster(1920,1080,1.5)),"High DPI raster changed");
         require(UiScaling.menu(1600,800,options)==.8&&UiScaling.menu(1600,400,options)==.8,"Fixed menu size changed with Minecraft scale");
         options.menuScaling=UiOptions.ScaleMode.MINECRAFT;
         require(UiScaling.menu(2560,1280,options)==1.6&&UiScaling.menu(2560,640,options)==3.2,"Minecraft menu scale was not followed");

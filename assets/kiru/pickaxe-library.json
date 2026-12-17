@@ -6,6 +6,36 @@
     "source": "kiru:weapons/vesper/model.mesh"
   },
   {
+    "id": "kiru_library:skins/glacier_pickaxe",
+    "name": "Zéro absolu",
+    "group": "Skins",
+    "source": "kiru:pickaxes/glacier_pickaxe/model.mesh"
+  },
+  {
+    "id": "kiru_library:skins/hanami_pickaxe",
+    "name": "Mille pétales",
+    "group": "Skins",
+    "source": "kiru:pickaxes/hanami_pickaxe/model.mesh"
+  },
+  {
+    "id": "kiru_library:skins/elytrae_pickaxe",
+    "name": "Chrysalide",
+    "group": "Skins",
+    "source": "kiru:pickaxes/elytrae_pickaxe/model.mesh"
+  },
+  {
+    "id": "kiru_library:skins/polar_pickaxe",
+    "name": "Brise-glace",
+    "group": "Skins",
+    "source": "kiru:pickaxes/polar_pickaxe/model.mesh"
+  },
+  {
+    "id": "kiru_library:skins/umbra_pickaxe",
+    "name": "Lune pourpre",
+    "group": "Skins",
+    "source": "kiru:pickaxes/umbra_pickaxe/model.mesh"
+  },
+  {
     "id": "kiru_library:skins/vitrail",
     "name": "Vitrail des Astres",
     "group": "Skins",

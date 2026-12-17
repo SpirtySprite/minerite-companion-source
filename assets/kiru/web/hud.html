@@ -22,4 +22,26 @@ function patchHud(target,source){
   return target;
 }
 function updateHud(m){var chrome=JSON.stringify([m.brand,m.theme,m.light,m.contrast,m.accent,m.ink,m.muted,m.panel,m.raised,m.line,m.radius,m.motion]);if(chrome!==hudChrome){hudChrome=chrome;document.body.className='theme-'+(m.theme||'VECTOR')+' '+(m.light?'light ':'')+(m.contrast?'high-contrast ':'')+(m.motion===false?'no-motion':'');if(m.brand)document.title='HUD · '+m.brand;var s=document.body.style;s.setProperty('--accent',m.accent);s.setProperty('--ink',m.ink);s.setProperty('--muted',m.muted);if(m.panel)s.setProperty('--panel',m.panel);if(m.raised)s.setProperty('--raised',m.raised);if(m.line)s.setProperty('--line',m.line);s.setProperty('--radius',Math.min(9,m.radius)+'px')}var keep={};m.panels.forEach(function(p){var n=document.getElementById(p.id);if(!n){n=document.createElement('section');n.id=p.id;document.body.appendChild(n)}keep[p.id]=true;var geometry=JSON.stringify([p.x,p.y,p.w,p.h,p.style,p.background,p.opacity,p.border,p.rounded,p.accent]);if(hudGeometry[p.id]!==geometry){hudGeometry[p.id]=geometry;hudDebug.geometryWrites++;n.className=p.style+(!p.background?' no-bg':'')+(!p.border?' no-border':'')+(!p.rounded?' square':'');n.style.cssText='left:'+p.x+'px;top:'+p.y+'px;width:'+p.w+'px;height:'+p.h+'px;--opacity:'+p.opacity+';--widget-accent:'+(p.accent||m.accent)}if(hudHtml[p.id]!==p.html){hudHtml[p.id]=p.html;var source=document.createElement('div');source.innerHTML=p.html;for(var i=0;i<source.childNodes.length;i++){if(!n.childNodes[i])n.appendChild(source.childNodes[i].cloneNode(true));else patchHud(n.childNodes[i],source.childNodes[i])}while(n.childNodes.length>source.childNodes.length)n.lastChild.remove()}});Array.from(document.querySelectorAll('section')).forEach(function(n){if(!keep[n.id]){delete hudGeometry[n.id];delete hudHtml[n.id];n.remove()}})}
+// Return native anchors and panel measurements in one trip across the Java bridge.
+// Include panel bounds so re-packing a panel also invalidates its relative anchors.
+var lastHudMetrics='';
+function measureHud(force){
+  var panels=[], icons=[];
+  document.querySelectorAll('section').forEach(function(n){
+    var rect=n.getBoundingClientRect(), bottom=0;
+    for(var i=0;i<n.children.length;i++){
+      var c=n.children[i];
+      bottom=Math.max(bottom,c.getBoundingClientRect().bottom-rect.top+parseFloat(getComputedStyle(c).marginBottom||0));
+    }
+    panels.push([n.id,Math.ceil(bottom+parseFloat(getComputedStyle(n).paddingBottom||0)),rect.left,rect.top,rect.width,rect.height]);
+  });
+  document.querySelectorAll('[data-native]').forEach(function(n){
+    var rect=n.getBoundingClientRect();
+    icons.push([+n.dataset.native,rect.left,rect.top]);
+  });
+  var value=JSON.stringify([panels,icons]);
+  if(!force&&value===lastHudMetrics)return '';
+  lastHudMetrics=value;
+  return value;
+}
 </script></body></html>

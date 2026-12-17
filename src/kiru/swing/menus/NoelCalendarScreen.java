@@ -124,9 +124,9 @@ public final class NoelCalendarScreen extends ContainerScreen {
         var ui=UiOptions.current;
         MenuTransitions.bounds(x,y,w,h);
         g.fill(0,0,width,height,UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
-        UiTheme.roundedRaw(g,x,y,w,h,ui.line(),9);
-        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,ui.tint(ClientSkin.CANVAS),8);
-        UiTheme.roundedRaw(g,x+2,y+2,journalWidth-2,h-4,ui.tint(ClientSkin.PANEL),7);
+        boolean web=kiru.swing.web.WebContainers.draw(g,"calendar","",x,y,w,h,journalWidth,ui.accentColor(),1,null,0,0,0,0);
+        if(!web)kiru.swing.ui.RpgSurfaces.window(g,x,y,w,h,ui.accentColor(),1);
+        if(!web)kiru.swing.ui.RpgSurfaces.landscape(g,x+2,y+2,journalWidth-2,h-4,.48f);
         var known=NoelCalendar.codes();
         int count=0;for(int i=1;i<=24;i++)if(known.get(i)!=null&&!known.get(i).isBlank())count++;
         int left=x+pad,area=inner();
@@ -194,7 +194,10 @@ public final class NoelCalendarScreen extends ContainerScreen {
             if(inside(mx,my,x,y,journalWidth,h)){
                 if(event.button()==0){
                     int next=dayAt(mx,my);
-                    if(next!=0)select(next);
+                    if(next!=0){
+                        select(next);
+                        kiru.swing.modules.NoelRedeem.select(menu,next);
+                    }
                     else if(inside(mx,my,x+pad+inner()-47,rowTop(4)+1,47,16))copy();
                 }
                 return true;

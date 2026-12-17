@@ -12,9 +12,8 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.*;
 public final class AutomationSmoke {
- private static boolean started,done;private static int ticks,age,phase,index;private static double beforeZ;private static String settings;private static boolean oldPause;
+ private static boolean started,done;private static int ticks,age,phase,index;private static double beforeZ;private static long beforeMined;private static String settings;private static boolean oldPause;
  private static java.util.concurrent.CompletableFuture<Void> setup;
- private static BlockPos resumeTarget;
  private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
  private static void policies(Map<String,String> value)throws Exception{var f=RemoteModules.class.getDeclaredField("disabled");f.setAccessible(true);f.set(null,value);}
  private static void restore(Minecraft mc){AutoMining.stop();CameraLock.reset();if(settings!=null){ModuleSettings.data=new com.google.gson.Gson().fromJson(settings,ModuleSettings.Data.class);ModuleSettings.save();mc.options.pauseOnLostFocus=oldPause;}}
@@ -31,39 +30,50 @@ public final class AutomationSmoke {
  try{var worker=RemoteModules.class.getDeclaredField("worker");worker.setAccessible(true);((java.util.concurrent.ScheduledExecutorService)worker.get(null)).shutdownNow();}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
 net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc->{if(done||mc.gui.overlay()!=null)return;try{
   if(++ticks>2000)throw new AssertionError("Automation test timed out phase="+phase);
-  if(!started){if(!(mc.gui.screen() instanceof TitleScreen))return;started=true;settings=new com.google.gson.Gson().toJson(ModuleSettings.data);oldPause=mc.options.pauseOnLostFocus;mc.options.pauseOnLostFocus=false;TestWorld.open(api);return;}
+  if(!started){
+   if(Boolean.getBoolean("companion.uilab.disposable"))ModuleSettings.data.setupVersion=1;
+   if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}
+   started=true;settings=new com.google.gson.Gson().toJson(ModuleSettings.data);oldPause=mc.options.pauseOnLostFocus;mc.options.pauseOnLostFocus=false;TestWorld.open(api);return;}
   TestWorld.tick(api);if(mc.level==null||mc.player==null)return;
   policies(Map.of());var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
   if(phase==0){
-   mc.gui.setScreen(null);ModuleSettings.data.autoMiningEnabled=true;ModuleSettings.data.autoMining.forward=true;ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.applyAngles=false;ModuleSettings.data.autoMining.optimiseBps=false;CameraLock.settings().enabled=false;
+   if(mc.gui.screen() instanceof LevelLoadingScreen)return;
+   mc.gui.setScreen(null);ModuleSettings.data.autoMiningEnabled=true;CameraLock.settings().enabled=false;
    var server=mc.getSingleplayerServer();var dimension=mc.level.dimension();
    setup=java.util.concurrent.CompletableFuture.runAsync(()->{
     var level=server.getLevel(dimension);
-    for(int x=-3;x<=3;x++)for(int z=-2;z<=64;z++){level.setBlockAndUpdate(new BlockPos(x,63,z),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(new BlockPos(x,64,z),Blocks.STONE.defaultBlockState());for(int y=65;y<=68;y++)level.setBlockAndUpdate(new BlockPos(x,y,z),z>=3&&x>=-1&&x<=1&&y==66?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());}
+    for(int x=-3;x<=3;x++)for(int z=-2;z<=120;z++){level.setBlockAndUpdate(new BlockPos(x,63,z),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(new BlockPos(x,64,z),Blocks.STONE.defaultBlockState());for(int y=65;y<=68;y++)level.setBlockAndUpdate(new BlockPos(x,y,z),z>=3&&x>=-1&&x<=1&&y==66?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState());}
     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"gamemode creative @a");
+    server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"item replace entity @a weapon.mainhand with minecraft:netherite_pickaxe");
     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"tp @a 0.5 65 0.5 0 0");
    },server);phase=1;age=0;
   }else if(phase==1&&setup.isDone()&&++age>60&&mc.level.hasChunkAt(new BlockPos(0,65,48))&&mc.level.getBlockState(new BlockPos(0,64,0)).is(Blocks.STONE)&&Math.abs(mc.player.getX()-.5)<.1&&Math.abs(mc.player.getZ()-.5)<.1){
    setup.join();mc.gui.setScreen(null);KeyMapping.click(InputConstants.getKey("key.keyboard.j"));phase=2;age=0;
   }else if(phase==2&&++age>4){
-   check(AutoMining.active(),"Automine did not start");beforeZ=mc.player.getZ();mc.gui.setScreen(screen(mc,index));phase=3;age=0;
-  }else if(phase==3&&++age>22){
+   check(AutoMining.active(),"Automine did not start");openMenu(mc);
+  }else if(phase==3&&++age>30){
+   check(mc.gui.screen()!=null&&!mc.mouseHandler.isMouseGrabbed(),"Menu lost cursor or closed: "+index);
+   if(index==7)check(mc.player.containerMenu!=mc.player.inventoryMenu,"Server container closed during mining");
+   check(mc.player.getZ()>beforeZ+.15,"No movement with menu open: "+index+" "+AutoMining.status());
+   long mined=kiru.swing.modules.mining.MiningFeedback.total()-beforeMined;
+   check(mined>0,"No server-confirmed break with menu open: "+index);
+   if(mc.gui.screen() instanceof ChatScreen chat){
+    var field=(net.minecraft.client.gui.components.EditBox)chat.getFocused();
+    check(field.getValue().equals("wasd j"),"Chat draft was changed by the route");
+   }
    check(AutoMining.active(),"Opening GUI stopped automine: "+index);
    check(!AutoMining.input(mc.options.keyAttack,false),"Mining input leaked into GUI controls: "+index);
    check(!mc.isPaused(),"GUI still paused the world: "+index);
-   check(mc.player.getZ()>beforeZ+.05,"Movement/mining stalled behind GUI "+index+" z="+mc.player.getZ()+" before="+beforeZ);
-   System.out.println("AUTOMINE_GUI_PASSED "+api.minecraftVersion()+" "+index+" "+mc.gui.screen().getClass().getSimpleName());
-   var hit=mc.player.pick(4.5,1,false);
-   check(hit instanceof net.minecraft.world.phys.BlockHitResult&&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK,"No reachable mining target before closing GUI "+index);
-   resumeTarget=((net.minecraft.world.phys.BlockHitResult)hit).getBlockPos().immutable();
-   check(!mc.level.getBlockState(resumeTarget).isAir(),"Mining probe was already air "+index);
-   mc.gui.setScreen(null);phase=30;age=0;
+   check(!AutoMining.input(mc.options.keyUp,false),"Forward input leaked into GUI "+index);
+   System.out.println("AUTOMINE_GUI_PASSED "+api.minecraftVersion()+" "+index+" "+mc.gui.screen().getClass().getSimpleName()+" blocks="+mined+" movement="+(mc.player.getZ()-beforeZ));
+   beforeZ=mc.player.getZ();
+   if(index==7)mc.player.closeContainer();else mc.gui.setScreen(null);phase=30;age=0;
   }else if(phase==30&&++age>14){
    check(AutoMining.active(),"Closing GUI stopped automine: "+index);
    check(mc.missTime==0,"Closing GUI left attack cooldown latched: "+index+" missTime="+mc.missTime);
-   check(mc.level.getBlockState(resumeTarget).isAir(),"Mining did not break the targeted block after closing GUI "+index+" target="+resumeTarget);
+   check(mc.player.getZ()>beforeZ+.1,"Tunnel did not resume after closing GUI "+index);
    System.out.println("AUTOMINE_GUI_CLOSE_MINING_PASSED "+api.minecraftVersion()+" "+index);
-   if(++index<7){beforeZ=mc.player.getZ();mc.gui.setScreen(screen(mc,index));phase=3;age=0;}
+   if(++index<7){openMenu(mc);}
    else if(index==7){
     AutoMining.stop();var server=mc.getSingleplayerServer();
     setup=java.util.concurrent.CompletableFuture.runAsync(()->{
@@ -90,10 +100,23 @@ net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TI
    check(AutoMining.active(),"Second restart failed");policies(Map.of("auto","Test disabled"));AutoMining.tick();check(!AutoMining.active(),"Remote disable did not stop automine");policies(Map.of());
    var position=mc.player.position();boolean flying=mc.player.getAbilities().flying;
    mc.player.getAbilities().flying=true;mc.player.setPos(2000000,65,2000000);
-   check(!kiru.swing.modules.mining.MiningAim.groundAhead(mc,0),"Flight bypassed unloaded terrain guard");
+   check(!kiru.swing.modules.mining.MiningTerrain.loaded(mc,mc.player.blockPosition().south()),"Flight bypassed unloaded terrain guard");
    mc.player.setPos(position);mc.player.getAbilities().flying=flying;
    System.out.println("AUTOMATION_STOP_POLICY_PASSED "+api.minecraftVersion());System.out.println("MINING_UNLOADED_FLIGHT_GUARD_PASSED "+api.minecraftVersion());restore(mc);done=true;mc.stop();
   }
  }catch(Throwable failure){failure.printStackTrace();System.out.println("AUTOMATION_SMOKE_FAILED");restore(mc);done=true;mc.stop();}});}
+ private static void openMenu(Minecraft mc){
+  beforeZ=mc.player.getZ();beforeMined=kiru.swing.modules.mining.MiningFeedback.total();phase=3;age=0;
+  if(index==7){
+   var server=mc.getSingleplayerServer();
+   server.execute(()->server.getPlayerList().getPlayers().getFirst().openMenu(new net.minecraft.world.SimpleMenuProvider(
+    (id,inventory,player)->net.minecraft.world.inventory.ChestMenu.threeRows(id,inventory),Component.literal("Server shop"))));
+  }else{
+   mc.gui.setScreen(screen(mc,index));
+   if(mc.gui.screen() instanceof ChatScreen chat){
+    for(char c:"wasd j".toCharArray())chat.charTyped(new net.minecraft.client.input.CharacterEvent(c));
+   }
+  }
+ }
  private AutomationSmoke(){}
 }

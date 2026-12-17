@@ -14,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AddonChatMixin {
     @Inject(method = "addMessage", at = @At("HEAD"))
     private void companion$addonChat(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag tag, CallbackInfo callback) {
-        kiru.swing.addons.AddonManager.message("chat", message.getString());
+        String text=message.getString();
+        if(source==GuiMessageSource.SYSTEM_SERVER)kiru.swing.modules.ChunkAtlas.message(message,text);
+        kiru.swing.addons.AddonManager.message("chat", text);
     }
 }

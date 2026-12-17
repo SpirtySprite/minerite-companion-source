@@ -35,7 +35,7 @@ public final class PlayerStatusHud {
     public static void draw(GuiGraphicsExtractor g){draw(g,false);}
     public static void draw(GuiGraphicsExtractor g,boolean preview){
         var mc=Minecraft.getInstance();var s=settings();
-        if(mc.player==null||!kiru.swing.modules.RemoteModules.allowed("playerstatus")||!s.enabled||s.hideAll||!s.anyIndicators()||!preview&&(!visible()||mc.gui.screen()!=null))return;
+        if(mc.player==null||!kiru.swing.modules.RemoteModules.allowed("playerstatus")||!s.enabled||s.hideAll||!s.anyIndicators()||!preview&&(!visible()||!HudLayout.gameplay(mc.gui.screen())))return;
         Player p=mc.player;var l=layout(g);
         boolean mount=s.mountVisible&&p.getVehicle() instanceof LivingEntity,air=s.airVisible&&p.getAirSupply()<p.getMaxAirSupply();
         if(s.mainIndicators()==0&&!mount&&!air)return;

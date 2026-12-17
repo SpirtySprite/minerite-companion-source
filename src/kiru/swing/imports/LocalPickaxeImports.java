@@ -6,13 +6,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import kiru.swing.appearance.OreAppearancePack;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 
 public final class LocalPickaxeImports {
     public static final String ID = "kiru/local-pickaxes";
-    public static Path folder() { return FabricLoader.getInstance().getGameDir().resolve("kiru/pickaxes"); }
+    public static Path folder() { return ImportSnapshots.folder(); }
     public static void createFolder() {
         try {
             var root = folder(); Files.createDirectories(root);
@@ -21,10 +20,11 @@ public final class LocalPickaxeImports {
     }
     public static List<PackResources> append(List<PackResources> packs, PackType type) {
         if (type != PackType.CLIENT_RESOURCES || packs.isEmpty()) { return packs; }
-        var snapshot = PickaxeImportReader.read(folder());
+        var snapshot = ImportSnapshots.current();
         for (String error : snapshot.catalog().errors()) { System.getLogger("KiruImports").log(System.Logger.Level.WARNING, error); }
-        if (snapshot.resources().isEmpty()) { return packs; }
+        var resources = PersonalHandSkin.apply(snapshot.resources());
+        if (resources.isEmpty()) { return packs; }
         var copy = new java.util.ArrayList<>(packs);
-        copy.add(new OreAppearancePack(ID, "Modèles de pioche · " + ClientBrand.name(), PersonalHandSkin.apply(snapshot.resources()))); return copy;
+        copy.add(new OreAppearancePack(ID, "Modèles de pioche · " + ClientBrand.name(), resources)); return copy;
     }
 }

@@ -3,18 +3,16 @@ package kiru.swing.cosmetics;
 import kiru.swing.ui.ClientBrand;
 
 import kiru.swing.hud.SettingsScreen;
-import kiru.swing.modules.CosmeticsBridge;
 import kiru.swing.modules.ModuleSettings;
 
 public final class WardrobeScreen extends SettingsScreen {
-    public WardrobeScreen(){super("Parures et compagnons","Composer une tenue et observer ses animations");}
+    public WardrobeScreen(){super("Réglages des cosmétiques","Composer une tenue et observer ses animations");}
     @Override protected void describe(){
         var s=LocalCosmetics.settings();
         group("Équipement");
-        action("Parcourir le catalogue","Essayer les créations sur votre joueur et composer votre tenue",()->"Catalogue",()->minecraft.gui.setScreen(new CosmeticCatalogScreen(this)));
-        toggle("Afficher les créations de "+ClientBrand.name(),"Affiche vos cosmétiques locaux sans changer les réglages Cosmetica",LocalCosmetics::enabled,LocalCosmetics::toggle);
+        toggle("Afficher les créations de "+ClientBrand.name(),"Afficher les accessoires équipés sur votre personnage",LocalCosmetics::enabled,LocalCosmetics::toggle);
         action("Aperçu sur mon joueur","Observer la tenue de face ou de dos",()->"Voir",()->minecraft.gui.setScreen(new WardrobePreviewScreen(this)));
-        action("Modèle d’ailes","Parcourir les cinq paires et choisir celle à porter",()->s.currentWing().label,()->initialGroup(1));
+        action("Modèle d’ailes","Parcourir les paires et choisir celle à porter",()->s.currentWing().label,()->initialGroup(1));
         toggle("Afficher les ailes","Porter le modèle sélectionné dans le dos",()->s.nocturne,()->{s.nocturne=!s.nocturne;ModuleSettings.save();});
         choice("Compagnon d’épaule","Choisir un modèle à porter",CosmeticSettings.COMPANIONS.stream().map(LocalCosmetics::label).toList(),
             ()->CosmeticSettings.COMPANIONS.indexOf(s.companionStyle),i->{s.companionStyle=CosmeticSettings.COMPANIONS.get(i);s.braise=true;ModuleSettings.save();});
@@ -51,14 +49,12 @@ public final class WardrobeScreen extends SettingsScreen {
                     LocalCosmetics.playSignature();
                 });
         }
-        action("Position des ailes","Automatique : déployées en vol plané, repliées au sol",()->switch(s.wings){case "open"->"Déployées";case "folded"->"Repliées";default->"Automatique";},()->{s.wings=s.wings.equals("auto")?"open":s.wings.equals("open")?"folded":"auto";ModuleSettings.save();});
-        if (s.braise && "braise".equals(s.companionStyle)) {
-            toggle("Braise se repose","Le compagnon ferme les yeux et respire doucement",()->s.sleeping,()->{s.sleeping=!s.sleeping;ModuleSettings.save();});
-            action("Faire réagir Braise","Il tourne la tête et observe autour de lui",()->"Regarder",()->LocalCosmetics.react(false));
-            action("Étirement de Braise","Il ouvre son aile extérieure et s’étire",()->"Étirer",()->LocalCosmetics.react(true));
+        action("Position des ailes","En automatique, Vespera, Alcyon et Iolite se replient en s’accroupissant. Les autres s’ouvrent en vol plané.",()->switch(s.wings){case "open"->"Déployées";case "folded"->"Repliées";default->"Automatique";},()->{s.wings=s.wings.equals("auto")?"open":s.wings.equals("open")?"folded":"auto";ModuleSettings.save();});
+        if (s.braise && LocalCosmetics.petReactions(s.companionStyle)) {
+            toggle("Repos du compagnon","Le compagnon ferme les yeux et respire doucement",()->s.sleeping,()->{s.sleeping=!s.sleeping;ModuleSettings.save();});
+            action("Faire réagir le compagnon","Il tourne la tête et observe autour de lui",()->"Regarder",()->LocalCosmetics.react(false));
+            action("Étirement du compagnon","Le compagnon s’étire",()->"Étirer",()->LocalCosmetics.react(true));
         }
-        group("Cosmetica");
-        action("Ouvrir Cosmetica","Le catalogue, les capes et les accessoires Cosmetica restent disponibles",()->"Catalogue",()->CosmeticsBridge.openCatalogue(this));
         info("Visibilité","Ces créations sont visibles sur votre client. Aucun équipement n’est envoyé aux autres joueurs",()->"Locale");
         if(!LocalCosmetics.error().isEmpty())info("Modèles",LocalCosmetics.error(),()->"Indisponibles");
     }

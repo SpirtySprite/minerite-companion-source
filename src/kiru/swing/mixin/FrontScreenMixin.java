@@ -34,11 +34,10 @@ public abstract class FrontScreenMixin extends Screen {
             if(Set.of("menu.quit","menu.disconnect","menu.returnToMenu").contains(key)){exit=button;nativeActions.remove(button);}
             else if(key.equals("menu.options")){options=button;nativeActions.remove(button);}
         }
-        var clicker=Button.builder(Component.literal("Mine de poche"),b->kiru.swing.clicker.ClickerRuntime.open(this)).build();clicker.active=kiru.swing.modules.RemoteModules.allowed("clicker");nativeActions.add(clicker);
         clearWidgets();minerite$layout=FrontLayout.fit(width,height,pause);var l=minerite$layout;
         for(int i=0;i<main.size();i++)addRenderableWidget(new FrontButton(l.actionX(i,main.size()),l.y(),l.width(),l.row(),main.get(i),i==0));
         addRenderableWidget(new FrontIconButton(l.dockX(0),l.dockY(),l.dockSize(),"nav_grid","Modules",()->minecraft.gui.setScreen(new kiru.swing.modules.HubScreen())));
-        addRenderableWidget(new FrontIconButton(l.dockX(1),l.dockY(),l.dockSize(),"brush","Garde-robe",()->minecraft.gui.setScreen(new kiru.swing.modules.CosmeticsScreen())));
+        addRenderableWidget(new FrontIconButton(l.dockX(1),l.dockY(),l.dockSize(),"brush","Cosmétiques",()->minecraft.gui.setScreen(new kiru.swing.cosmetics.CosmeticCatalogScreen(this))));
         addRenderableWidget(new FrontIconButton(l.dockX(2),l.dockY(),l.dockSize(),"nav_book","Wiki Minerite",()->kiru.swing.wiki.WikiBrowserScreen.open(this)));
         addRenderableWidget(new FrontIconButton(l.dockX(3),l.dockY(),l.dockSize(),"settings","Réglages de " + kiru.swing.ui.ClientBrand.name(),()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
         var more=List.copyOf(nativeActions);

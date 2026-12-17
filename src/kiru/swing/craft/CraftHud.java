@@ -3,7 +3,7 @@ import kiru.swing.hud.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class CraftHud {
-    public static void draw(GuiGraphicsExtractor g,boolean preview){var mc=Minecraft.getInstance();var profile=CraftingTracker.profile();if(mc.player==null||!preview&&(profile.pinned.isEmpty()||mc.gui.screen()!=null||mc.gui.hud.isHidden()||!HudLayout.settings.craft.visible))return;
+    public static void draw(GuiGraphicsExtractor g,boolean preview){var mc=Minecraft.getInstance();var profile=CraftingTracker.profile();if(mc.player==null||!preview&&(profile.pinned.isEmpty()||!kiru.swing.hud.HudLayout.gameplay(mc.gui.screen())||mc.gui.hud.isHidden()||!HudLayout.settings.craft.visible))return;
         String id=profile.pinned.isEmpty()?"legendaire_ingot":profile.pinned;var plan=CraftPlanner.plan(id,profile.target,CraftingTracker.owned);var rows=plan.materials();int width=238,height=73+rows.size()*22;var box=HudLayout.place(HudLayout.Widget.CRAFT,g,width,height,g.guiWidth()-width-10,80);
         if(kiru.swing.web.WebHud.collecting()){
             var html=new StringBuilder(kiru.swing.web.WebHud.header("Objectif de fabrication",Long.toString(profile.target)));

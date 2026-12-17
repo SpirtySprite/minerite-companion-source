@@ -1,0 +1,1 @@
+{"id":"umbra_waist","name":"Sceau de minuit","kind":"waist","model":"model.mesh","texture":"umbra_waist.png","source":"art/prism/umbra_waist.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"body","translation":[0,12,0],"scale":1},"animations":{"idle":"umbra_waist.idle","walk":"umbra_waist.walk"},"default_animation":"umbra_waist.idle"}

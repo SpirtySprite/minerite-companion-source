@@ -35,8 +35,15 @@ public final class MixinTargetChecks {
                 if(value(annotation,"value") instanceof List<?> values)for(var type:values)targets.add(((Type)type).getInternalName());
                 if(value(annotation,"targets") instanceof List<?> values)for(var type:values)targets.add(type.toString().replace('.','/'));
             }
+            // @Pseudo mixins explicitly target optional third-party classes outside Minecraft.
+            if(metadata.stream().anyMatch(a->a.desc.equals("Lorg/spongepowered/asm/mixin/Pseudo;"))){
+                targets.removeIf(t -> MixinTargetChecks.class.getClassLoader().getResource(t+".class")==null);
+                if(targets.isEmpty())continue;
+            }
             for(var handler:node.methods)for(var annotation:annotations(handler)){
-                if(!annotation.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/")||!(value(annotation,"method") instanceof List<?> selectors))continue;
+                boolean injector=annotation.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/")
+                    || annotation.desc.startsWith("Lcom/llamalad7/mixinextras/injector/");
+                if(!injector||!(value(annotation,"method") instanceof List<?> selectors))continue;
                 var selected=new ArrayList<MethodNode>();
                 for(var selector:selectors){int count=0;for(String target:targets){var matches=methods(target,selector.toString());selected.addAll(matches);count+=matches.size();}if(count==0)problems.add(mixin+"."+handler.name+": missing target "+selector);checked++;}
                 if(annotation.desc.endsWith("/Inject;")){
@@ -45,8 +52,13 @@ public final class MixinTargetChecks {
                     if(callback>0)for(var method:selected){var expected=Type.getArgumentTypes(method.desc);if(callback!=expected.length||!java.util.Arrays.equals(java.util.Arrays.copyOf(handlerArgs,callback),expected))problems.add(mixin+"."+handler.name+": handler arguments mismatch "+method.name+method.desc);}
                 }
                 Object locations=value(annotation,"at");var at=locations instanceof List<?> list?list:locations==null?List.of():List.of(locations);
-                for(var location:at)if(location instanceof AnnotationNode point&&"INVOKE".equals(value(point,"value"))){
-                    String target=String.valueOf(value(point,"target"));int count=0;
+                for(var location:at)if(location instanceof AnnotationNode point){
+                    String target=String.valueOf(value(point,"target"));
+                    if("NEW".equals(value(point,"value")) && target.startsWith("(")){
+                        var constructor=Type.getMethodType(target);
+                        target=constructor.getReturnType().getDescriptor()+"<init>"+Type.getMethodDescriptor(Type.VOID_TYPE,constructor.getArgumentTypes());
+                    }else if(!"INVOKE".equals(value(point,"value")))continue;
+                    int count=0;
                     for(var method:selected)for(var instruction:method.instructions)if(instruction instanceof MethodInsnNode call&&target.equals("L"+call.owner+";"+call.name+call.desc))count++;
                     int ordinal=value(point,"ordinal") instanceof Integer number?number:0;
                     if(count<=ordinal)problems.add(mixin+"."+handler.name+": missing invocation "+target+" ordinal "+ordinal+" (found "+count+")");invocations++;

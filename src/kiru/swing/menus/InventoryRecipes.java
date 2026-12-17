@@ -341,11 +341,12 @@ public final class InventoryRecipes {
     public void draw(GuiGraphicsExtractor g,int mx,int my,float dt){
         updateFilter();fitEffects();hits.clear();
         var ui=UiOptions.current;int h=panelHeight(),viewport=visibleRows()*CELL;
-        surface(g,x,y,w,h,ui.tint(ClientSkin.CANVAS),ui.line(),7);
-        RpgSurfaces.clientLabel(g,Component.literal("Recettes"),x+7,y+6,w-(w>=78?32:12),1,ui.text());
+        boolean web=kiru.swing.web.WebContainers.recipes(g,x,y,w,h,filtered.size());
+        if(!web)RpgSurfaces.window(g,x,y,w,h,ui.accentColor(),1);
+        if(!web)RpgSurfaces.clientLabel(g,Component.literal("RECETTES"),x+7,y+6,w-(w>=78?32:12),.9f,ui.text());
         String total=Integer.toString(filtered.size());
         int countWidth=mc.font.width(RpgSurfaces.clientComponent(Component.literal(total)));
-        if(w>=78)RpgSurfaces.clientLabel(g,Component.literal(total),x+w-countWidth-7,y+7,countWidth+1,.85f,ui.muted());
+        if(!web&&w>=78)RpgSurfaces.clientLabel(g,Component.literal(total),x+w-countWidth-7,y+7,countWidth+1,.85f,ui.muted());
         surface(g,x+5,y+21,w-10,20,ui.tint(ClientSkin.PANEL),search.isFocused()?ui.accentColor():ui.line(),4);
         search.setTextColor(ui.text());search.extractWidgetRenderState(g,mx,my,dt);
         int offset=scroll.prepare(page,filtered.size(),cols,CELL,viewport);
@@ -363,7 +364,7 @@ public final class InventoryRecipes {
             var entry=filtered.get(i);
             int rx=gridX+i%cols*CELL,ry=gridY+i/cols*CELL-offset;
             boolean over=!modal()&&my>=gridY&&my<gridY+viewport&&inside(mx,my,rx,ry,CELL,CELL);
-            if(over||gridFocused&&entry==cursor)UiTheme.roundedRaw(g,rx,ry,CELL,CELL,UiTheme.alpha(ui.accentColor(),.35f),3);
+            RpgSurfaces.card(g,rx,ry,CELL-1,CELL-1,over,gridFocused&&entry==cursor,ui.accentColor());
             g.item(entry.item,rx+1,ry+1);hits.add(new Hit(rx,ry,entry));
             if(over)g.setTooltipForNextFrame(mc.font,List.of(entry.title.getVisualOrderText(),Component.literal(entry.recipes.isEmpty()?"Aucune recette connue":entry.recipes.size()+(entry.recipes.size()==1?" recette":" recettes")).getVisualOrderText()),mx,my);
         }

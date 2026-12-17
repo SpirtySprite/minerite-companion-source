@@ -51,7 +51,8 @@ public class RpgStorageScreen<T extends AbstractContainerMenu> extends AbstractC
         finder=findItems?new StorageFinder(rows*9):null;
         containerIcon=(menu instanceof ShulkerBoxMenu?Items.SHULKER_BOX:Items.ENDER_CHEST).getDefaultInstance();
     }
-    private int side(){return x+190;}
+    private boolean browserLeft(){return w>=395;}
+    private int side(){return browserLeft()?x+10:x+190;}
     private int inner(){return w-201;}
     private int footer(){return y+h-29;}
     private static boolean inside(double mx,double my,int x,int y,int w,int h){
@@ -65,12 +66,13 @@ public class RpgStorageScreen<T extends AbstractContainerMenu> extends AbstractC
     @Override protected void init(){
         super.init();
         if(finder==null)return;
-        w=Math.min(422,width-12);h=Math.min(height-6,Math.max(202,imageHeight+22));
+        w=Math.min(454,width-12);h=Math.min(height-6,Math.max(202,imageHeight+22));
         x=(width-w)/2;y=(height-h)/2;
-        leftPos=x+5;topPos=y+(h-imageHeight)/2;
+        leftPos=browserLeft()?x+w-181:x+5;topPos=y+(h-imageHeight)/2;
         lastX=Integer.MIN_VALUE;shownLore=null;
         if(search==null){
             search=new EditBox(font,0,0,100,14,Component.literal("Chercher dans le stockage"));
+            search.setResponder(query -> finder.update(menu,query));
             search.setMaxLength(80);search.setBordered(false);search.setTextShadow(false);
             search.setHint(RpgSurfaces.clientComponent(Component.literal("Rechercher…")));
             search.addFormatter((value,index)->RpgSurfaces.clientComponent(Component.literal(value)).getVisualOrderText());
@@ -101,9 +103,11 @@ public class RpgStorageScreen<T extends AbstractContainerMenu> extends AbstractC
         finder.update(menu,search.getValue());
         MenuTransitions.bounds(x,y,w,h);
         g.fill(0,0,width,height,UiTheme.alpha(0xff000000,(float)ui.dim*.65f));
-        UiTheme.roundedRaw(g,x,y,w,h,ui.line(),9);
-        UiTheme.roundedRaw(g,x+1,y+1,w-2,h-2,ui.tint(ClientSkin.CANVAS),8);
-        UiTheme.roundedRaw(g,side()-6,y+3,inner()+13,h-6,ui.tint(ClientSkin.PANEL),7);
+        boolean web=kiru.swing.web.WebContainers.draw(g,browserLeft()?"finder":"storage","",x,y,w,h,browserLeft()?w-186:side()-x-6,accent,1,menu,leftPos,topPos,mx,my);
+        if(!web)RpgSurfaces.window(g,x,y,w,h,ui.accentColor(),1);
+        if(!web)RpgSurfaces.landscape(g,side()-6,y+2,inner()+12,h-4,.33f);
+        int divider=browserLeft()?x+w-186:side()-7;
+        g.fill(divider,y+2,divider+1,y+h-2,ui.line());
         int under=-1;
         for(var slot:menu.slots)if(inside(mx,my,leftPos+slot.x,topPos+slot.y,16,16)&&slot.hasItem()){under=slot.index;break;}
         if(!finder.searching()&&under>=0&&under<rows*9&&lastX!=Integer.MIN_VALUE&&(lastX!=mx||lastY!=my))finder.select(under);
@@ -111,14 +115,8 @@ public class RpgStorageScreen<T extends AbstractContainerMenu> extends AbstractC
         for(var slot:menu.slots){
             int sx=leftPos+slot.x,sy=topPos+slot.y;
             boolean selected=slot.index==finder.selected(),match=finder.searching()&&finder.matches(slot.index);
-            int edge=selected?ui.accentColor():match?UiTheme.mix(ui.line(),ui.accentColor(),.65f):ui.line();
-            UiTheme.roundedRaw(g,sx-1,sy-1,18,18,edge,3);
-            int fill=selected?ClientSkin.LIBRARY_ACTIVE:slot.hasItem()?ClientSkin.RAISED:ClientSkin.CANVAS;
-            UiTheme.roundedRaw(g,sx,sy,16,16,ui.tint(fill),2);
-            if(slot.hasItem()){
-                int rarity=kiru.swing.modules.RarityOutlines.color(slot.getItem());
-                if(rarity!=0)g.fill(sx+2,sy+15,sx+14,sy+16,UiTheme.alpha(rarity,.65f));
-            }
+            if(!web)RpgSurfaces.slot(g,sx-1,sy-1,18,slot.getItem(),selected||match||under==slot.index,accent);
+            if(selected||match)g.fill(sx,sy+15,sx+16,sy+16,ui.accentColor());
         }
         drawFinder(g,mx,my,!finder.searching()&&under>=rows*9?under:finder.selected());
     }
@@ -213,7 +211,7 @@ public class RpgStorageScreen<T extends AbstractContainerMenu> extends AbstractC
     }
     @Override public boolean keyPressed(KeyEvent e){
         if(finder!=null){
-            if(e.hasControlDown()&&e.key()==InputConstants.KEY_F){setFocused(search);return true;}
+            if(e.hasControlDown()&&e.key()==InputConstants.KEY_F){finder.update(menu,search.getValue());setFocused(search);return true;}
             if(search.isFocused()){
                 switch(e.key()){
                     case InputConstants.KEY_ESCAPE -> {if(search.getValue().isEmpty())setFocused(null);else search.setValue("");}

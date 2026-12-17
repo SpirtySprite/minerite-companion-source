@@ -12,7 +12,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 public final class HudLayout {
-    public enum Widget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE, STATUS, BPS }
+    public static boolean gameplay(net.minecraft.client.gui.screens.Screen screen) {
+        return screen==null || screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+    }
+
+    public enum Widget { SESSION, OBJECTIVES, ALERTS, FPS, COORDINATES, INVENTORY, CRAFT, BALANCE, GEMS, PRESTIGE, STATUS, BPS, STAFF, CRATE_LOOT }
     public static final Map<Widget, PanelLayout.Bounds> bounds = new LinkedHashMap<>();
     public static Settings settings = new Settings();
     private static final Map<Widget,kiru.swing.ui.HudSizeMotion> motion=new java.util.EnumMap<>(Widget.class);
@@ -34,8 +38,8 @@ public final class HudLayout {
     private static final kiru.swing.modules.SettingsWriter writer=new kiru.swing.modules.SettingsWriter(FILE,failure->System.getLogger("KiruHud").log(System.Logger.Level.WARNING,"Could not save HUD layout",failure));
 
     public static void initialize() {
-        editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiru.hud_editor", com.mojang.blaze3d.platform.InputConstants.KEY_F10,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiru", "hud"))));
+        editor = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.vector.hud_editor", com.mojang.blaze3d.platform.InputConstants.KEY_F10,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("vector", "hud"))));
         try {
             if (Files.exists(FILE)) {
                 var loaded = new GsonBuilder().create().fromJson(Files.readString(FILE), Settings.class);
@@ -49,10 +53,13 @@ public final class HudLayout {
                     if(loaded.prestige==null)loaded.prestige=new PanelLayout();
                     if(loaded.craft==null)loaded.craft=new PanelLayout();
                     if(loaded.bps==null)loaded.bps=new PanelLayout();
+                    if(loaded.crateLoot==null)loaded.crateLoot=new PanelLayout();
+                    if(loaded.staff==null)loaded.staff=new PanelLayout();
+                    loaded.staffInterval=Math.clamp(loaded.staffInterval,30,120);
                     if(loaded.fps==null)loaded.fps=new PanelLayout();
                     if(loaded.coordinates==null)loaded.coordinates=new PanelLayout();
                     if(loaded.inventory==null)loaded.inventory=new PanelLayout();
-                    for (var panel : java.util.List.of(loaded.bps, loaded.session, loaded.objectives, loaded.alerts, loaded.fps, loaded.coordinates, loaded.inventory, loaded.craft, loaded.balance, loaded.gems, loaded.prestige)) {
+                    for (var panel : java.util.List.of(loaded.bps, loaded.staff, loaded.crateLoot, loaded.session, loaded.objectives, loaded.alerts, loaded.fps, loaded.coordinates, loaded.inventory, loaded.craft, loaded.balance, loaded.gems, loaded.prestige)) {
                         panel.opacity=Math.clamp(Double.isFinite(panel.opacity)?panel.opacity:1,0,1);
                         panel.scale = Math.clamp(Double.isFinite(panel.scale) ? panel.scale : 1, .4, 2.5);
                         panel.x = Math.clamp(Double.isFinite(panel.x) ? panel.x : 0, 0, 1);
@@ -71,7 +78,12 @@ public final class HudLayout {
     }
 
     public static PanelLayout panel(Widget widget) {
-        return switch (widget) { case SESSION -> settings.session; case OBJECTIVES -> settings.objectives; case ALERTS -> settings.alerts; case BPS -> settings.bps; case FPS -> settings.fps; case COORDINATES -> settings.coordinates; case INVENTORY -> settings.inventory; case CRAFT -> settings.craft; case BALANCE -> settings.balance; case GEMS -> settings.gems; case PRESTIGE -> settings.prestige; case STATUS -> settings.statusPanel; };
+        return switch (widget) { case SESSION -> settings.session; case OBJECTIVES -> settings.objectives; case ALERTS -> settings.alerts; case BPS -> settings.bps; case CRATE_LOOT -> settings.crateLoot; case STAFF -> settings.staff; case FPS -> settings.fps; case COORDINATES -> settings.coordinates; case INVENTORY -> settings.inventory; case CRAFT -> settings.craft; case BALANCE -> settings.balance; case GEMS -> settings.gems; case PRESTIGE -> settings.prestige; case STATUS -> settings.statusPanel; };
+    }
+
+    public static boolean sizeSettled(Widget widget,int width,int height) {
+        var current=sizes.get(widget);
+        return current!=null&&current.width()==width&&current.height()==height;
     }
 
     public static PanelLayout.Bounds place(Widget widget, GuiGraphicsExtractor graphics, int width, int height, int autoX, int autoY) {
@@ -82,10 +94,12 @@ public final class HudLayout {
         int targetWidth=width,targetHeight=height;
         var size=motion.computeIfAbsent(widget,key->new kiru.swing.ui.HudSizeMotion(targetWidth,targetHeight)).size(width,height,System.nanoTime(),o.animations&&o.hudResize&&!editing);
         sizes.put(widget,size);
-        var desired=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),width,height,autoX,autoY,multiplier);
-        var intermediate=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),size.width(),size.height(),autoX,autoY,multiplier);
-        if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
-        if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
+        if((width!=size.width()||height!=size.height())&&!panel.positioned){
+            var desired=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),width,height,autoX,autoY,multiplier);
+            var intermediate=panel.bounds(graphics.guiWidth(),graphics.guiHeight(),size.width(),size.height(),autoX,autoY,multiplier);
+            if(autoX>graphics.guiWidth()/2)autoX+=desired.width()-intermediate.width();
+            if(autoY>graphics.guiHeight()/2)autoY+=desired.height()-intermediate.height();
+        }
         var result = panel.bounds(graphics.guiWidth(), graphics.guiHeight(), size.width(), size.height(), autoX, autoY,multiplier);
         if(nativePass && !panel.positioned && widget==Widget.STATUS){
             int y = Math.clamp(PlayerStatusHud.bottom(graphics) - result.height(), 0, graphics.guiHeight() - result.height());
@@ -131,7 +145,8 @@ public final class HudLayout {
             return;
         }
         if(!kiru.swing.web.WebHud.draw(graphics,preview,()->drawNative(graphics,preview)))drawNative(graphics,preview);
-        if(!preview&&mc.player!=null&&mc.gui.screen()==null&&!mc.gui.hud.isHidden()){
+        if(!preview&&mc.player!=null&&HudLayout.gameplay(mc.gui.screen())&&!mc.gui.hud.isHidden()){
+            kiru.swing.modules.ChunkAtlas.hud(graphics);
             if(settings.session.visible && kiru.swing.modules.RemoteModules.allowed("session"))SessionHud.drawGain(graphics);
             lastLiveWidgets.clear();lastLiveWidgets.addAll(bounds.keySet());
         }
@@ -153,12 +168,13 @@ public final class HudLayout {
         if(!preview||previewWidget(Widget.ALERTS))kiru.swing.alerts.OreAlerts.render(graphics, preview);
         UtilityHud.draw(graphics, preview);
         if(!preview||previewWidget(Widget.STATUS))PlayerStatusHud.draw(graphics,preview);
+        if(kiru.swing.modules.RemoteModules.allowed("crates"))CrateLootHud.draw(graphics,preview);
         if((!preview||previewWidget(Widget.CRAFT))&&kiru.swing.modules.RemoteModules.allowed("crafting"))kiru.swing.craft.CraftHud.draw(graphics,preview);
     }
 
     public static void reset(Widget widget) {
         var defaults = new Settings();
-        switch (widget) { case SESSION -> settings.session = defaults.session; case OBJECTIVES -> settings.objectives = defaults.objectives; case ALERTS -> settings.alerts = defaults.alerts; case BPS -> settings.bps=defaults.bps; case FPS -> settings.fps=defaults.fps; case COORDINATES -> settings.coordinates=defaults.coordinates; case INVENTORY -> settings.inventory=defaults.inventory; case CRAFT -> settings.craft=defaults.craft; case BALANCE -> settings.balance=defaults.balance; case GEMS -> settings.gems=defaults.gems; case PRESTIGE -> settings.prestige=defaults.prestige; case STATUS -> settings.statusPanel=defaults.statusPanel; }
+        switch (widget) { case SESSION -> settings.session = defaults.session; case OBJECTIVES -> settings.objectives = defaults.objectives; case ALERTS -> settings.alerts = defaults.alerts; case BPS -> settings.bps=defaults.bps; case CRATE_LOOT -> settings.crateLoot=defaults.crateLoot; case STAFF -> settings.staff=defaults.staff; case FPS -> settings.fps=defaults.fps; case COORDINATES -> settings.coordinates=defaults.coordinates; case INVENTORY -> settings.inventory=defaults.inventory; case CRAFT -> settings.craft=defaults.craft; case BALANCE -> settings.balance=defaults.balance; case GEMS -> settings.gems=defaults.gems; case PRESTIGE -> settings.prestige=defaults.prestige; case STATUS -> settings.statusPanel=defaults.statusPanel; }
     }
 
     public static void save() {
@@ -175,6 +191,10 @@ public final class HudLayout {
         public PanelLayout alerts = new PanelLayout();
         public PanelLayout fps = new PanelLayout();
         public PanelLayout bps = new PanelLayout();
+        public PanelLayout crateLoot = new PanelLayout();
+        public PanelLayout staff = new PanelLayout();
+        public boolean staffSuggestions = true;
+        public int staffInterval = 30;
         public PanelLayout coordinates = new PanelLayout();
         public PanelLayout inventory = new PanelLayout();
         public PanelLayout craft = new PanelLayout();

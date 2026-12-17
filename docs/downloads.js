@@ -51,7 +51,6 @@ function renderDownloads() {
     card.append(element('span', channel === 'stable' ? 'RECOMMANDÉE' : 'PRÉVERSION', 'eyebrow'), element('h2', channel === 'stable' ? 'Version stable' : 'Version bêta'), element('p', release.version + ' · Minecraft ' + version, 'download-version'), element('p', channel === 'stable' ? 'La version conseillée pour jouer au quotidien.' : 'Pour tester les nouveautés avant leur sortie stable.', 'intro'));
     const link = element('a', 'Télécharger le JAR ↓', 'start-link'); link.href = release.url; link.download = release.filename; card.append(link);
     const notes = element('a', 'Lire les notes de version →', 'download-notes'); notes.href = './#' + encodeURIComponent(release.version); card.append(notes);
-    if (version === '26.3') card.append(element('p', 'Cosmetica est proposé séparément sur 26.3 lorsqu’une version compatible est disponible.', 'intro'));
     const checksum = element('details', ''); checksum.append(element('summary', 'Vérifier le fichier · SHA-256'), element('code', release.sha256)); card.append(checksum); downloads.append(card);
   }
   for (const release of releases) {

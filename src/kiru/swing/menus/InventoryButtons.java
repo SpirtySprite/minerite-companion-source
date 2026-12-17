@@ -34,6 +34,32 @@ public final class InventoryButtons {
         for(var button:settings().profile().buttons){if(!button.enabled)continue;var box=InventoryButtonGeometry.place(width,height,left,top,button,blocked);if(box!=null){result.add(new Hit(button,box));blocked.add(box);}}
         return result;
     }
+    boolean dockable(){
+        if(!settings().enabled)return false;
+        int i=0;
+        for(var button:settings().profile().buttons){
+            if(button.x!=-42||button.y!=28*i++||button.size!=24)return false;
+        }
+        return i>0&&i<=6&&settings().profile().buttons.stream().anyMatch(b->b.enabled);
+    }
+    void dock(GuiGraphicsExtractor g,int x,int y,int w,int mx,int my,boolean visible){
+        hits.clear();edit=null;
+        if(!visible)return;
+        var ui=kiru.swing.ui.UiOptions.current;
+        kiru.swing.ui.RpgSurfaces.clientLabel(g,Component.literal("RACCOURCIS"),x+9,y+10,w-15,1.04f,ui.text());
+        int top=y+27;
+        for(var button:settings().profile().buttons){
+            if(!button.enabled)continue;
+            var box=new Box(x+6,top,w-8,25);
+            boolean hover=box.contains(mx,my);
+            hits.add(new Hit(button,box));
+            kiru.swing.ui.RpgSurfaces.card(g,box.x(),top,box.w(),25,hover,false,ui.accentColor());
+            paint(g,button,new Box(x+8,top+2,21,21),hover,false);
+            kiru.swing.ui.RpgSurfaces.clientLabel(g,Component.literal(button.label),x+34,top+8,w-40,1,ui.text());
+            if(hover&&!button.command.isEmpty())g.setTooltipForNextFrame(Minecraft.getInstance().font,Component.literal("/"+button.command),mx,my);
+            top+=28;
+        }
+    }
     public void draw(GuiGraphicsExtractor g,int mx,int my,int left,int top,Box inventory,Box recipes,boolean modal){
         hits.clear();edit=null;if(!settings().enabled||modal)return;
         var blocked=new ArrayList<Box>();blocked.add(inventory);if(recipes!=null)blocked.add(recipes);

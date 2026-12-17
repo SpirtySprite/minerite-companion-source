@@ -12,21 +12,26 @@ record CosmeticAsset(String id, String label, Anchor anchor, CosmeticMesh mesh, 
                      float x, float y, float z, float scale) {
     enum Anchor {BODY, HEAD, RIGHT_ARM, RIGHT_LEG}
 
-    static CosmeticAsset load(String id) throws IOException {
+    static com.google.gson.JsonObject manifest(String id) throws IOException {
         String directory = "/assets/kiru/cosmetics/" + id + "/";
         var manifest = CosmeticAsset.class.getResourceAsStream(directory + "cosmetic.json");
         if (manifest == null) throw new IOException("Missing manifest for " + id);
         try (var reader = new InputStreamReader(manifest, StandardCharsets.UTF_8)) {
-            var json = JsonParser.parseReader(reader).getAsJsonObject();
-            var attachment = json.getAsJsonObject("attachment");
-            var position = attachment.getAsJsonArray("translation");
-            var mesh = CosmeticMesh.read(CosmeticAsset.class.getResourceAsStream(directory + "model.mesh"));
-            var texture = Identifier.fromNamespaceAndPath("kiru", "cosmetics/" + id + "/" + json.get("texture").getAsString());
-            var anchor = Anchor.valueOf(attachment.get("part").getAsString().toUpperCase(java.util.Locale.ROOT));
-            return new CosmeticAsset(id, json.get("name").getAsString(), anchor, mesh, new CosmeticAnimator(mesh), texture,
-                position.get(0).getAsFloat(), position.get(1).getAsFloat(), position.get(2).getAsFloat(),
-                attachment.get("scale").getAsFloat());
+            return JsonParser.parseReader(reader).getAsJsonObject();
         }
+    }
+
+    static CosmeticAsset load(String id) throws IOException {
+        String directory = "/assets/kiru/cosmetics/" + id + "/";
+        var json = manifest(id);
+        var attachment = json.getAsJsonObject("attachment");
+        var position = attachment.getAsJsonArray("translation");
+        var mesh = CosmeticMesh.read(CosmeticAsset.class.getResourceAsStream(directory + "model.mesh"));
+        var texture = Identifier.fromNamespaceAndPath("kiru", "cosmetics/" + id + "/" + json.get("texture").getAsString());
+        var anchor = Anchor.valueOf(attachment.get("part").getAsString().toUpperCase(java.util.Locale.ROOT));
+        return new CosmeticAsset(id, json.get("name").getAsString(), anchor, mesh, new CosmeticAnimator(mesh), texture,
+            position.get(0).getAsFloat(), position.get(1).getAsFloat(), position.get(2).getAsFloat(),
+            attachment.get("scale").getAsFloat());
     }
 
     LocalCosmetics.Frame frame(String clip, double position, double now, boolean loop, double size) {

@@ -27,7 +27,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     private PanelLayout.Bounds dragBox;
     // Minecraft also draws the gameplay HUD under this screen. Input must use the editor preview.
     private final java.util.EnumMap<HudLayout.Widget,PanelLayout.Bounds> editorBounds=new java.util.EnumMap<>(HudLayout.Widget.class);
-    private boolean controlsHidden,dockTop;
+    private boolean controlsHidden,dockTop=true;
     private HudEditorGeometry inspector;
     private enum Tray { NONE, WIDGETS, ADJUST, ALIGN }
     private Tray tray=Tray.NONE;
@@ -62,7 +62,8 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     private void openWardrobe(){if(wardrobeAllowed())minecraft.gui.setScreen(new kiru.swing.cosmetics.CosmeticCatalogScreen(this));}
     private boolean nativeControlsReady;
     @Override protected void init() {
-        int h=switch(tray){case NONE->31;case WIDGETS->154;case ADJUST->140;case ALIGN->119;};
+        int widgetRows=(HudLayout.Widget.values().length+3)/4;
+        int h=switch(tray){case NONE->31;case WIDGETS->85+23*widgetRows;case ADJUST->140;case ALIGN->119;};
         inspector=tray==Tray.NONE?HudEditorGeometry.fit(width,height,dockTop,h)
             :HudEditorGeometry.beside(width,height,dockTop,h,editorBounds.get(selected));
         int x=inspector.x(),y=inspector.y(),w=inspector.width();
@@ -93,9 +94,10 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
                 button((selected==widget?"✓ ":"")+kiru.swing.i18n.FrenchUI.text(label(widget)),left+n%4*(col+gap),top+n/4*23,col,()->select(widget));
             }
             int third=(usable-gap*2)/3;
-            button(showExamples?"Vue en jeu":"Tous les aperçus",left,top+71,third,()->webAction("examples",""));
-            button("Placer auto",left+third+gap,top+71,third,()->webAction("arrange",""));
-            var undo=addRenderableWidget(new StatsScreen.FlatButton(left+2*(third+gap),top+71,third,"Annuler",()->webAction("undo-placement","")));
+            int actions=top+23*widgetRows+2;
+            button(showExamples?"Vue en jeu":"Tous les aperçus",left,actions,third,()->webAction("examples",""));
+            button("Placer auto",left+third+gap,actions,third,()->webAction("arrange",""));
+            var undo=addRenderableWidget(new StatsScreen.FlatButton(left+2*(third+gap),actions,third,"Annuler",()->webAction("undo-placement","")));
             undo.active=!previousPlacement.isEmpty();
         }else if(tray==Tray.ADJUST){
             int third=(usable-gap*2)/3;
@@ -151,7 +153,7 @@ public final class HudEditor extends Screen implements kiru.swing.web.WebUi.Surf
     }
     private void toggleControls(){controlsHidden=!controlsHidden;dragging=false;resizing=false;HudLayout.save();refreshControls();}
 
-    private static String label(HudLayout.Widget widget){return switch(widget){case SESSION->"Session";case OBJECTIVES->"Objectives";case ALERTS->"Ore alerts";case BPS->"Blocs par seconde";case FPS->"FPS";case COORDINATES->"Coordinates";case INVENTORY->"Inventory";case CRAFT->"Crafting";case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case STATUS->"État du joueur";};}
+    private static String label(HudLayout.Widget widget){return switch(widget){case SESSION->"Session";case OBJECTIVES->"Objectives";case ALERTS->"Ore alerts";case CRATE_LOOT->"Butin des coffres";case STAFF->"Staff en ligne";case BPS->"Blocs par seconde";case FPS->"FPS";case COORDINATES->"Coordinates";case INVENTORY->"Inventory";case CRAFT->"Crafting";case BALANCE->"Solde";case GEMS->"Gemmes";case PRESTIGE->"Prestige";case STATUS->"État du joueur";};}
 
     private PanelLayout panel() { return HudLayout.panel(selected); }
     private void select(HudLayout.Widget widget) { nudgeKey=-1;positionLabelUntil=0;selected = widget; tray=Tray.ADJUST; dragging = false; resizing = false; refreshControls(); }

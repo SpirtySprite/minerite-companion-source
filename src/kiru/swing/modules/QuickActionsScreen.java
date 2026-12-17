@@ -45,7 +45,7 @@ public final class QuickActionsScreen extends Screen {
         list.add(new Destination("Modules","Catalogue","nav_grid",()->minecraft.gui.setScreen(parent instanceof HubScreen?parent:new HubScreen())));
         if(minecraft.player!=null)list.add(new Destination("Éditeur du HUD","Affichage en jeu","hud",()->minecraft.gui.setScreen(new HudEditor(null,this))));
         if(RemoteModules.allowed("localcosmetics")&&RemoteModules.allowed("cosmetics"))
-            list.add(new Destination("Catalogue des cosmétiques","Garde-robe","brush",()->minecraft.gui.setScreen(new kiru.swing.cosmetics.CosmeticCatalogScreen(this))));
+            list.add(new Destination("Catalogue des cosmétiques","Cosmétiques","brush",()->minecraft.gui.setScreen(new kiru.swing.cosmetics.CosmeticCatalogScreen(this))));
         list.add(new Destination("Réglages du client","Apparence et commandes","settings",()->minecraft.gui.setScreen(new kiru.swing.ui.CompanionSettingsScreen(this))));
         list.add(new Destination("Raccourcis clavier","Commandes","settings",()->minecraft.gui.setScreen(new KeybindScreen(this))));
         list.add(new Destination("Wiki Minerite","Guides du serveur","nav_book",()->kiru.swing.wiki.WikiBrowserScreen.open(this)));

@@ -7,11 +7,15 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Quaternionf;
 
 public final class CosmeticMesh {
-    record Part(int node,float[] vertices,int[] indices){}
+    record Part(int node,float[] vertices,int[] indices,boolean quads,boolean emissive,boolean flat){}
     record Clip(float duration,int frames,float[] transforms){}
     final int[] parents;
     final int[] order;
@@ -34,8 +38,10 @@ public final class CosmeticMesh {
     }
     public static CosmeticMesh read(InputStream input)throws IOException{
         if(input==null)throw new IOException("Cosmetic resource missing");
-        try(var in=new DataInputStream(input)){
-            if(in.readInt()!=0x4d434f53||in.readInt()!=1)throw new IOException("Unsupported cosmetic mesh");
+        try(var in=new DataInputStream(new java.io.BufferedInputStream(input,32768))){
+            if(in.readInt()!=0x4d434f53)throw new IOException("Unknown cosmetic mesh");
+            int version=in.readInt();
+            if(version!=1&&version!=2)throw new IOException("Unsupported cosmetic mesh");
             int count=count(in,1,128);int[] parents=new int[count];float[] rest=new float[count*10];
             for(int i=0;i<count;i++){
                 parents[i]=in.readInt();
@@ -44,14 +50,16 @@ public final class CosmeticMesh {
             }
             int partCount=count(in,1,128),totalVertices=0;var parts=new ArrayList<Part>();
             for(int i=0;i<partCount;i++){
-                int node=count(in,0,count-1),vertices=count(in,3,100_000);totalVertices+=vertices;
+                int node=count(in,0,count-1);
+                boolean emissive=version==2&&in.readBoolean();
+                int vertices=count(in,3,100_000);totalVertices+=vertices;
                 if(totalVertices>200_000)throw new IOException("Cosmetic mesh exceeds vertex limit");
                 float[] data=new float[vertices*8];readFloats(in,data,0,data.length);
                 for(int v=0;v<vertices;v++)for(int axis=6;axis<8;axis++)if(data[v*8+axis]<0||data[v*8+axis]>1)throw new IOException("Invalid cosmetic UV");
                 int indexCount=count(in,3,600_000);
-                if(indexCount%3!=0)throw new IOException("Invalid cosmetic triangle list");
+                if(indexCount%(version==2?4:3)!=0)throw new IOException("Invalid cosmetic face list");
                 int[] indices=new int[indexCount];for(int j=0;j<indexCount;j++)indices[j]=count(in,0,vertices-1);
-                parts.add(new Part(node,data,indices));
+                parts.add(new Part(node,data,indices,version==2,emissive,flatFaces(data,indices,version==2?4:3)));
             }
             int clipCount=count(in,1,32);var clips=new LinkedHashMap<String,Clip>();
             for(int i=0;i<clipCount;i++){
@@ -79,28 +87,54 @@ public final class CosmeticMesh {
         for(int i=7;i<10;i++)if(values[offset+i]<=0||values[offset+i]>10)throw new IOException("Invalid cosmetic scale");
     }
     public float duration(String name){var clip=clips.get(name);return clip==null?0:clip.duration;}
-    public void submit(float[] transforms,com.mojang.blaze3d.vertex.PoseStack poses,net.minecraft.client.renderer.SubmitNodeCollector collector,net.minecraft.resources.Identifier texture,int light,int overlay,boolean reverse){
-        var matrices=matrices(transforms);var normals=new org.joml.Matrix3f[matrices.length];
-        for(int i=0;i<matrices.length;i++)normals[i]=new org.joml.Matrix3f(matrices[i]).invert().transpose();
-        collector.order(0).submitCustomGeometry(poses,net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutCull(texture),(pose,vertices)->{
-            var position=new org.joml.Vector3f();var normal=new org.joml.Vector3f();
-            for(var part:parts){
-                var matrix=matrices[part.node()];var normalMatrix=normals[part.node()];
-                for(int i=0;i<part.indices().length;i+=3){
-                    vertex(part,part.indices()[i+(reverse?2:0)],matrix,normalMatrix,position,normal,pose,vertices,light,overlay);
-                    vertex(part,part.indices()[i+1],matrix,normalMatrix,position,normal,pose,vertices,light,overlay);
-                    vertex(part,part.indices()[i+(reverse?0:2)],matrix,normalMatrix,position,normal,pose,vertices,light,overlay);
-                    vertex(part,part.indices()[i+(reverse?0:2)],matrix,normalMatrix,position,normal,pose,vertices,light,overlay);
+    private static boolean flatFaces(float[] v,int[] indices,int stride) {
+        for(int i=0;i<indices.length;i+=stride) {
+            int a=indices[i]*8;
+            for(int j=1;j<stride;j++) {
+                int b=indices[i+j]*8;
+                if(v[a+3]!=v[b+3]||v[a+4]!=v[b+4]||v[a+5]!=v[b+5])return false;
+            }
+        }
+        return true;
+    }
+
+    public void submit(float[] transforms,PoseStack poses,net.minecraft.client.renderer.SubmitNodeCollector collector,net.minecraft.resources.Identifier texture,int light,int overlay,boolean reverse){
+        var bones=matrices(transforms);
+        collector.order(0).submitCustomGeometry(poses,net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutCull(texture),
+            (pose,out)->emit(bones,pose,out,light,overlay,reverse));
+    }
+
+    // The collector supplies the final pose at draw time. Never mutate the shared pose or the bone hierarchy.
+    void emit(Matrix4f[] bones,PoseStack.Pose pose,VertexConsumer out,int light,int overlay,boolean reverse) {
+        var world=new Matrix4f();
+        var normals=new Matrix3f();
+        var point=new Vector3f();
+        var n=new Vector3f();
+        int node=-1;
+        for(var part:parts) {
+            if(node!=part.node) {
+                node=part.node;
+                pose.pose().mul(bones[node],world);
+                normals.set(bones[node]).invert().transpose();
+                pose.normal().mul(normals,normals);
+            }
+            int stride=part.quads?4:3;
+            int brightness=part.emissive?0x00F000F0:light;
+            float[] v=part.vertices;
+            int[] indices=part.indices;
+            for(int i=0;i<indices.length;i+=stride) {
+                // Older triangle meshes repeat the last corner. Preserve winding on mirrored limbs.
+                for(int j=0;j<4;j++) {
+                    int corner=Math.min(j,stride-1);
+                    int k=indices[i+(reverse?stride-1-corner:corner)]*8;
+                    world.transformPosition(v[k],v[k+1],v[k+2],point);
+                    if(j==0||!part.flat)normals.transform(v[k+3],v[k+4],v[k+5],n).normalize();
+                    out.addVertex(point.x,point.y,point.z,-1,v[k+6],v[k+7],overlay,brightness,n.x,n.y,n.z);
                 }
             }
-        });
+        }
     }
-    private static void vertex(Part part,int index,Matrix4f matrix,org.joml.Matrix3f normalMatrix,org.joml.Vector3f position,org.joml.Vector3f normal,com.mojang.blaze3d.vertex.PoseStack.Pose pose,com.mojang.blaze3d.vertex.VertexConsumer vertices,int light,int overlay){
-        int i=index*8;float[] data=part.vertices();
-        matrix.transformPosition(position.set(data[i],data[i+1],data[i+2]));
-        normalMatrix.transform(normal.set(data[i+3],data[i+4],data[i+5])).normalize();
-        vertices.addVertex(pose,position).setColor(-1).setUv(data[i+6],data[i+7]).setOverlay(overlay).setLight(light).setNormal(pose,normal);
-    }
+
     public float[] sample(String name,double seconds,boolean loop){
         var clip=clips.get(name);if(clip==null)return rest.clone();
         double time=Double.isFinite(seconds)?Math.max(0,seconds):0;
@@ -125,7 +159,8 @@ public final class CosmeticMesh {
         for(int node:order){
             int i=node*10;rotation.set(transforms[i+3],transforms[i+4],transforms[i+5],transforms[i+6]);
             var matrix=new Matrix4f().translationRotateScale(transforms[i],transforms[i+1],transforms[i+2],rotation.x,rotation.y,rotation.z,rotation.w,transforms[i+7],transforms[i+8],transforms[i+9]);
-            matrices[node]=parents[node]<0?matrix:new Matrix4f(matrices[parents[node]]).mul(matrix);
+            if(parents[node]>=0)matrices[parents[node]].mul(matrix,matrix);
+            matrices[node]=matrix;
         }
         return matrices;
     }

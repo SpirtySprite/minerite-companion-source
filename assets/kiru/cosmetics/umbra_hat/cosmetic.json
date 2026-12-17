@@ -1,0 +1,1 @@
+{"id":"umbra_hat","name":"Cornes du crépuscule","kind":"hat","model":"model.mesh","texture":"umbra_hat.png","source":"art/prism/umbra_hat.bbmodel","source_units_per_block":16,"model_units_per_block":1,"attachment":{"part":"head","translation":[0,24,0],"scale":1},"animations":{"idle":"umbra_hat.idle","walk":"umbra_hat.walk"},"default_animation":"umbra_hat.idle"}

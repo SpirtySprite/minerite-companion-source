@@ -26,6 +26,7 @@ public final class RpgMenuSmoke {
     private static String fullPageHeight;
     private static long pageWaitStarted;
     private static long lastPageSeen;
+    private static long shopQueryDeadline;
     private static kiru.swing.hud.HudEditHistory.Snapshot beforePlacement;
     private static String sessionDom(String script)throws Exception{
         var field=kiru.swing.web.WebHud.class.getDeclaredField("view");
@@ -51,16 +52,28 @@ public final class RpgMenuSmoke {
         stack.set(DataComponents.LORE,new ItemLore(java.util.Arrays.stream(lore).map(s->(Component)Component.literal(s).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0xB5C3D5).withItalic(false))).toList()));return stack;
     }
     public static void initialize(CompanionApi api){
+        boolean disposable=Boolean.getBoolean("companion.uilab.disposable");
+        if(disposable)ModuleSettings.data.setupVersion=1;
+        boolean containers=disposable&&Boolean.getBoolean("companion.web.containerSmoke");
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if(done||mc.gui.overlay()!=null)return;
             try{
-                if(!started){if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}started=true;TestWorld.open(api);}
+                if(!started){
+                    if(Boolean.getBoolean("companion.uilab.disposable"))ModuleSettings.data.setupVersion=1;
+                    if(!(mc.gui.screen() instanceof TitleScreen)){mc.gui.setScreen(new TitleScreen());return;}
+                    started=true;TestWorld.open(api);
+                }
                 TestWorld.tick(api);
                 if(age!=lastObservedAge){lastObservedAge=age;ticksWithoutProgress=0;}
                 if(++ticksWithoutProgress>600)throw new AssertionError("RPG smoke stalled at step "+age);
                 if(mc.level==null||mc.player==null)return;
+                if(Boolean.getBoolean("companion.uilab.rowSmoke")&&age==0&&mc.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen)return;
                 age++;
                 if(Boolean.getBoolean("companion.uilab.disposable"))mc.gui.toastManager().clear();
+                if(Boolean.getBoolean("companion.uilab.rowSmoke")&&age==1){
+                    if(!Boolean.getBoolean("companion.uilab.disposable"))throw new IllegalStateException("Row test needs a disposable profile");
+                    originalAuto=ModuleSettings.data.autoMining;originalShortcut=ModuleSettings.data.autoMiningEnabled;drillTick=0;
+                }
                 if(drillTick>=0){verifyAdaptiveMining(mc);return;}
                 if(age==10){
                     mc.options.pauseOnLostFocus=false;
@@ -93,6 +106,8 @@ public final class RpgMenuSmoke {
                     if(!(mc.gui.screen() instanceof CompanionInventoryScreen))throw new AssertionError("Survival inventory replaced before capture");
                     capture(api,"inventory");
                 }
+                if(age==21)mc.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_F,0,2));
+                if(age==24)capture(api,"inventory-recipes");
                 if(age==25)mc.gui.setScreen(new LorePreview());
                 if(age==35)capture(api,"pickaxe-lore");
                 if(age==40){
@@ -129,9 +144,17 @@ public final class RpgMenuSmoke {
                     var open=ServerMenuView.class.getDeclaredMethod("setShopSearch",boolean.class);
                     open.setAccessible(true);open.invoke(preview.view,true);
                     preview.view.search.setValue("Émeraude");
+                    shopQueryDeadline=System.nanoTime()+2_000_000_000L;
                 }
                 if(age==85){
                     var field=((ServerPreview)mc.gui.screen()).view.search;
+                    // A GUI resize can batch two ticks before the first filtered frame.
+                    var query=ServerMenuView.class.getDeclaredField("lastQuery");
+                    query.setAccessible(true);
+                    if(!MenuRules.normalize("Émeraude").equals(query.get(((ServerPreview)mc.gui.screen()).view))){
+                        if(System.nanoTime()>=shopQueryDeadline)throw new AssertionError("Shop search did not render");
+                        age--;return;
+                    }
                     if(field.getX()+field.getWidth()>=mc.gui.screen().width-138)throw new AssertionError("Compact search overlaps toolbar");
                     capture(api,"shop-compact-search");
                     var preview=(ServerPreview)mc.gui.screen();
@@ -184,6 +207,11 @@ public final class RpgMenuSmoke {
                     if(Boolean.getBoolean("companion.uilab.disposable")){
                         if(!((ServerPreview)mc.gui.screen()).reviewUpgrades(api,mc)){age--;return;}
                     }else capture(api,"upgrades");
+                    if(containers){
+                        mc.options.guiScale().set(2);mc.resizeGui();
+                        mc.gui.setScreen(new ServerPreview(MenuRules.Kind.AUTOSELL));
+                        age=278;return;
+                    }
                     System.out.println("RPG_MENU_SMOKE_PASSED inventory, equipment lore, shulker, enderchest, shop and auction presentation; native slot coordinates retained");
                     if(!Boolean.getBoolean("companion.uilab.disposable")){done=true;mc.stop();return;}
                     UiOptions.current.webUi=true;
@@ -329,6 +357,50 @@ public final class RpgMenuSmoke {
                     furnace.getSlot(1).set(new ItemStack(Items.COAL,12));
                     furnace.getSlot(2).set(new ItemStack(Items.GOLD_INGOT,3));
                     mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.FurnaceScreen(furnace,inventory,Component.translatable("container.furnace")));
+                }
+                if(containers&&age>=328){
+                    if(age==328){
+                        capture(api,"workstation");
+                        mc.gui.setScreen(new KiruCraftingScreen(new CraftingMenu(47,mc.player.getInventory()),mc.player.getInventory(),Component.literal("Fabrication")));
+                    }
+                    if(age==338){
+                        capture(api,"crafting-preview");
+                        mc.player.containerMenu=mc.player.inventoryMenu;
+                        mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.CREATIVE);
+                        mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),false));
+                    }
+                    if(age==348){
+                        capture(api,"creative");
+                        var tool=new ItemStack(Items.DIAMOND_PICKAXE);
+                        tool.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse("nexo:mythique_pickaxe"));
+                        mc.player.getInventory().setItem(mc.player.getInventory().getSelectedSlot(),ItemStack.EMPTY);
+                        mc.player.getInventory().setItem(14,tool);
+                        var ingot=new ItemStack(Items.PAPER);
+                        ingot.set(DataComponents.ITEM_MODEL,net.minecraft.resources.Identifier.parse("nexo:mythique_ingot"));
+                        mc.player.getInventory().setItem(15,ingot);
+                        mc.player.getInventory().setItem(16,new ItemStack(Items.GOLD_INGOT,30));
+                        var counter=new net.minecraft.server.level.ServerBossEvent(java.util.UUID.randomUUID(),Component.literal("\ua447 2,500,000 \ua437 0"),
+                            net.minecraft.world.BossEvent.BossBarColor.BLUE,net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
+                        mc.gui.hud.getBossOverlay().update(net.minecraft.network.protocol.game.ClientboundBossEventPacket.createAddPacket(counter));
+                        mc.gui.setScreen(new kiru.swing.modules.HubScreen());
+                    }
+                    if(age==360){
+                        inspectorCheck("!!document.querySelector('.prestige-link')");
+                        inspector("document.querySelector('.prestige-link').click()");
+                    }
+                    if(age==372){
+                        inspectorCheck("current.kind==='prestigeplan'&&current.rank===0&&current.tier===11&&current.rows.length>5");
+                        inspectorCheck("current.rows.some(r=>r.name==='Fragments · mythique'&&r.missing==='20')&&current.rows.some(r=>r.name==='Lingots d’or'&&r.used==='30')&&!!current.moneyLeft");
+                        capture(api,"prestige-plan");
+                        inspector("document.querySelector('[data-action=tab2]').click()");
+                    }
+                    if(age==382){
+                        inspectorCheck("current.tab===2&&current.rows.length===3");
+                        capture(api,"prestige-route");
+                        System.out.println("CONTAINER_SMOKE_PASSED");
+                        done=true;mc.stop();
+                    }
+                    return;
                 }
                 if(age==328){
                     capture(api,"workstation");
@@ -879,29 +951,29 @@ public final class RpgMenuSmoke {
                             mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
                         }
                         if(age==889+types.size()*6){
-                            inspectorCheck("current.kind==='studio'&&current.total>=70&&current.pages>=2");
+                            inspectorCheck("current.kind==='studio'&&current.total>=70&&current.locker");
                             inspector("function studioQuery(q){var input=document.getElementById('search');input.value=q;input.dispatchEvent(new Event('input',{bubbles:true}));}"+
                                 "function gallery(){return document.querySelector('.studio-model-scroll');}"+
-                                "var tiles=document.querySelectorAll('.model-tile'),grid=document.querySelector('.studio-model-grid');var columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;");
-                            inspectorCheck("columns>=4&&tiles[0].getBoundingClientRect().height<100");
-                            inspector("document.querySelector('[data-action=next]').click()");
+                                "var tiles=document.querySelectorAll('.lk-card'),grid=document.querySelector('.lk-grid');var columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;");
+                            inspectorCheck("columns===3&&tiles.length===current.total&&tiles[0].getBoundingClientRect().height>100");
+                            inspector("gallery().scrollTop=320");
                         }
                         if(age==897+types.size()*6){
-                            inspectorCheck("current.page===2");
+                            inspectorCheck("gallery().scrollTop>0");
                             inspector("gallery().scrollTop=gallery().scrollHeight;var end=gallery().scrollTop;studioQuery('reliques');");
                         }
                         if(age==905+types.size()*6){
                             inspectorCheck("current.total===6&&current.page===1&&gallery().scrollTop===0");
-                            inspector("document.querySelector(\"[data-action='model:kiru_library:imports/vesper']\").click()");
+                            inspector("document.querySelector(\"[data-action='try:kiru_library:imports/vesper']\").click()");
                         }
                         if(age==913+types.size()*6){
-                            inspectorCheck("current.chosen.indexOf('Vesper')===0&&document.querySelector('.model-tile.selected').title===current.chosen");
+                            inspectorCheck("current.chosen.indexOf('Vesper')===0&&document.querySelector('.lk-card.selected').title===current.chosen");
                             capture(api,"studio-relics");
                             inspector("document.querySelector('[data-studio-clear]').click()");
                         }
                         if(age==921+types.size()*6){
-                            inspectorCheck("current.page===2&&Math.abs(gallery().scrollTop-end)<2");
-                            inspector("document.querySelector('[data-action=previous]').click()");
+                            inspectorCheck("Math.abs(gallery().scrollTop-end)<2");
+                            inspector("gallery().scrollTop=0");
                         }
                         if(age==928+types.size()*6){
                             inspectorCheck("current.page===1&&gallery().scrollTop===0");
@@ -924,7 +996,7 @@ public final class RpgMenuSmoke {
                         if(age==949+types.size()*6){
                             inspectorCheck("current.kind==='studio'&&!current.fullscreen&&Math.abs(gallery().scrollTop-studioEnd)<2");
                             capture(api,"studio-catalogue");
-                            System.out.println("STUDIO_CATALOGUE_PASSED compact grid, actual bundled models, filtering on page two and fullscreen scroll restoration");
+                            System.out.println("STUDIO_CATALOGUE_PASSED three-column grid, actual bundled models, search from the last row and fullscreen scroll restoration");
                             UiOptions.current.webUi=false;
                             mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
                         }
@@ -957,13 +1029,13 @@ public final class RpgMenuSmoke {
                             UiOptions.current.webUi=true;
                             mc.gui.setScreen(new kiru.swing.modules.AppearanceScreen());
                         }
-                        if(age==985+types.size()*6)inspector("document.querySelector('[data-action=next]').click()");
+                        if(age==985+types.size()*6)inspector("gallery().scrollTop=320");
                         if(age==993+types.size()*6){
-                            inspectorCheck("current.page===2");
+                            inspectorCheck("gallery().scrollTop>0");
                             inspector("gallery().scrollTop=gallery().scrollHeight;var reloadDepth=gallery().scrollTop;document.querySelector('[data-action=reload]').click()");
                         }
                         if(age>995+types.size()*6&&!kiru.swing.modules.PickaxeLibrary.reloading&&"true".equals(inspector("!!current.status&&current.status.indexOf('importé')>=0"))){
-                            inspectorCheck("current.page===2&&Math.abs(gallery().scrollTop-reloadDepth)<2");
+                            inspectorCheck("Math.abs(gallery().scrollTop-reloadDepth)<2");
                             System.out.println("STUDIO_RESOURCE_RELOAD_PASSED real reload retained the current gallery page and offset");
                             System.out.println("VECTOR_WORKSPACES_CAPTURED");drillTick=0;
                         }
@@ -999,7 +1071,7 @@ public final class RpgMenuSmoke {
     private static void checkStorage(RpgStorageScreen<?> screen,int slot,long total)throws Exception{
         var finder=storageField(screen,"finder");
         if((int)saleField(finder,"selected")!=slot||(long)saleField(finder,"quantity")!=total)
-            throw new AssertionError("Incorrect storage selection/count: "+saleField(finder,"selected")+" / "+saleField(finder,"quantity"));
+            throw new AssertionError("Incorrect storage selection/count for "+saleField(finder,"rawQuery")+" : "+saleField(finder,"selected")+" / "+saleField(finder,"quantity"));
     }
     private static boolean reviewStorageFinder(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
         int step=storageStep++;
@@ -1062,11 +1134,12 @@ public final class RpgMenuSmoke {
             }
             case 36 -> {
                 checkStorage(screen,2,53);
-                int sx=(int)storageField(screen,"x")+5,sy=(int)storageField(screen,"y")+((int)storageField(screen,"h")-168)/2;
+                int panelWidth=(int)storageField(screen,"w");
+                int sx=(int)storageField(screen,"x")+(panelWidth>=395?panelWidth-181:5),sy=(int)storageField(screen,"y")+((int)storageField(screen,"h")-168)/2;
                 var from=menu.getSlot(25);var to=menu.getSlot(4);
                 saleClick(screen,sx+from.x+8,sy+from.y+8,0,0);
                 if(menu.getCarried().getCount()!=28)throw new AssertionError("Storage click missed the original slot");
-                saleClick(screen,(int)storageField(screen,"x")+205,(int)storageField(screen,"y")+86,0,0);
+                saleClick(screen,(int)storageField(screen,"x")+(panelWidth>=395?25:205),(int)storageField(screen,"y")+86,0,0);
                 if(menu.getCarried().getCount()!=28)throw new AssertionError("Clicking the item preview dropped the carried stack");
                 saleClick(screen,sx+to.x+8,sy+to.y+8,1,0);
                 saleClick(screen,sx+from.x+8,sy+from.y+8,0,0);
@@ -1117,8 +1190,8 @@ public final class RpgMenuSmoke {
         }
         var screen=(KiruStorageScreen)mc.gui.screen();
         var sale=saleField(screen,"sale");var menu=screen.getMenu();
-        int gx=(int)saleField(sale,"x")+6,gy=(int)saleField(sale,"y")+((int)saleField(sale,"height")-216)/2;
-        int side=(int)saleField(sale,"x")+188;
+        int gx=(int)saleField(sale,"x")+(int)saleField(sale,"width")-182,gy=(int)saleField(sale,"y")+((int)saleField(sale,"height")-216)/2;
+        int side=(int)saleField(sale,"x")+10;
         var scroll=(SmoothScroll)saleField(sale,"scroll");
         switch(step){
             case 13 -> {
@@ -1361,42 +1434,165 @@ public final class RpgMenuSmoke {
     private static int autoReview,originalSlot,autoWindowWidth,autoWindowHeight,autoGuiScale;
     private static int drillTick=-1;
     private static boolean drillStarted;
+    private static final boolean flightDrill=Boolean.getBoolean("companion.uilab.flightSmoke");
+    private static final int oreEnd=flightDrill?32:5;
+    private static final int roomEnd=flightDrill?78:6;
+    private static double peakFlightStep,lastFlightZ;
+    private static volatile int instantCuts;
+    private static int flyingStartTick;
+    private static boolean toggledInFlight;
+    private static int endsReached,overviewTicks,dropTicks;
+    private static boolean dropStarted;
+    private static final int[] expectedLanes={16,9,2,9,16};
     private static java.util.concurrent.CompletableFuture<Boolean> blockMined;
     private static void verifyAdaptiveMining(net.minecraft.client.Minecraft mc)throws Exception{
-        var target=new net.minecraft.core.BlockPos(0,146,3);
         var server=mc.getSingleplayerServer();
         var dimension=mc.level.dimension();
         if(++drillTick==1){
+            mc.options.pauseOnLostFocus=false;
             mc.gui.setScreen(null);mc.gameMode.setLocalMode(net.minecraft.world.level.GameType.SURVIVAL);
             mc.player.getInventory().setSelectedSlot(0);
+            if(flightDrill){
+                mc.options.keyDrop.setKey(InputConstants.UNKNOWN);
+                mc.options.keySwapOffhand.setKey(InputConstants.UNKNOWN);
+                for(var slotKey:mc.options.keyHotbarSlots)slotKey.setKey(InputConstants.UNKNOWN);
+                net.minecraft.client.KeyMapping.resetMapping();
+            }
             ModuleSettings.data.autoMining=new ModuleSettings.AutoMiningSettings();ModuleSettings.data.autoMiningEnabled=true;
             server.execute(()->{
                 var commands=server.getCommands();var source=server.createCommandSourceStack();
-                commands.performPrefixedCommand(source,"gamemode survival @a");
-                commands.performPrefixedCommand(source,"tp @a 0.5 145 0.5 0 0");
-                commands.performPrefixedCommand(source,"item replace entity @a hotbar.0 with torch");
-                commands.performPrefixedCommand(source,"item replace entity @a hotbar.5 with diamond_pickaxe");
-                commands.performPrefixedCommand(source,"fill 0 145 0 0 145 5 air");
-                commands.performPrefixedCommand(source,"setblock 0 146 3 stone");
+                var player=server.getPlayerList().getPlayers().getFirst();
+                for(int slot=0;slot<9;slot++)player.getInventory().setItem(slot,ItemStack.EMPTY);
+                // Only the server knows this pickaxe cuts five wide and three high.
+                net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world,miner,cell,state,entity)->{
+                    if(world!=server.getLevel(dimension)||cell.getZ()<1||cell.getZ()>oreEnd||cell.getY()<145||cell.getY()>147
+                        ||cell.getX()<0||cell.getX()>18||!state.is(net.minecraft.world.level.block.Blocks.STONE))return;
+                    if(flightDrill&&state.getDestroyProgress(miner,world,cell)>=1)instantCuts++;
+                    for(int dx=-2;dx<=2;dx++)for(int dy=-1;dy<=1;dy++){
+                        var neighbor=cell.offset(dx,dy,0);
+                        if(world.getBlockState(neighbor).is(net.minecraft.world.level.block.Blocks.STONE))world.removeBlock(neighbor,false);
+                    }
+                });
+                for(var cmd:List.of("gamemode survival @a","fill -1 "+(flightDrill?141:144)+" -3 19 148 "+(roomEnd+1)+" bedrock",
+                    "fill 0 "+(flightDrill?142:145)+" -2 18 148 "+roomEnd+" air","fill 0 145 1 18 147 "+oreEnd+" stone",
+                    "tp @a 17.15 145 -1.5 14 0","item replace entity @a hotbar.0 with diamond_pickaxe"))
+                    commands.performPrefixedCommand(source,cmd);
+                if(flightDrill){
+                    commands.performPrefixedCommand(source,"attribute @a[limit=1] minecraft:block_break_speed base set 1024");
+                    var abilities=player.getAbilities();
+                    abilities.mayfly=true;abilities.flying=true;abilities.setFlyingSpeed(1f);
+                    player.onUpdateAbilities();
+                }
             });
         }
-        if(drillTick>120)throw new AssertionError("Shortcut drill timed out: "+AutoMining.status()+" · "+AutoMining.detectedTool()+" · "+mc.player.position()+" · focus "+mc.isWindowActive());
         var inv=mc.player.getInventory();
-        if(!drillStarted&&drillTick>=5&&inv.getSelectedItem().is(Items.TORCH)&&inv.getItem(5).is(Items.DIAMOND_PICKAXE)&&mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.STONE)){
-            // Deliver the synthetic shortcut under the same focused-window condition as a physical keypress.
+        var pos=mc.player.position();
+        if(drillTick>(flightDrill?1500:900))throw new AssertionError("Row drill timed out after "+endsReached+" ends: "+AutoMining.status()+" at "+pos);
+        if(!drillStarted&&drillTick>=(flightDrill?30:6)&&Math.abs(pos.x-17.15)<.1&&(!flightDrill||mc.player.getAbilities().flying)&&inv.getSelectedItem().is(Items.DIAMOND_PICKAXE)){
+            // The inventory and teleport packets can arrive before the first block batch.
+            mc.player.setYRot(14);mc.player.setXRot(0);
+            var target=mc.player.pick(mc.player.blockInteractionRange(),1,false);
+            if(!(target instanceof net.minecraft.world.phys.BlockHitResult block)
+                ||target.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK||block.getBlockPos().getX()!=16||block.getBlockPos().getZ()!=1)return;
             var focus=mc.getWindow().getClass().getDeclaredField("focused");focus.setAccessible(true);focus.setBoolean(mc.getWindow(),true);
-            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
-            drillStarted=true;
-        }else if(drillStarted&&blockMined==null&&mc.level.getBlockState(target).isAir()&&AutoMining.active()){
-            if(!inv.getSelectedItem().is(net.minecraft.tags.ItemTags.PICKAXES))throw new AssertionError("Mining without hotbar tool");
-            blockMined=server.submit(()->server.getLevel(dimension).getBlockState(target).isAir());
+            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));drillStarted=true;
+        }else if(drillStarted&&endsReached<expectedLanes.length){
+            if(AutoMining.status().endsWith("Minage en ligne droite")&&Math.abs(mc.player.getXRot())>.01)throw new AssertionError("Camera pitch changed at "+pos+" pitch="+mc.player.getXRot()+" tool="+AutoMining.dimensions()+" tick="+drillTick);
+            if(flightDrill){
+                if(!mc.player.getAbilities().flying||Math.abs(pos.y-145)>.15)throw new AssertionError("Lost flight altitude at "+pos+" flying="+mc.player.getAbilities().flying+" state="+AutoMining.status()+" tick="+drillTick);
+                if(lastFlightZ!=0)peakFlightStep=Math.max(peakFlightStep,Math.abs(pos.z-lastFlightZ));
+                lastFlightZ=pos.z;
+            }
+            int lane=expectedLanes[endsReached];
+            if((endsReached%2==0?pos.z>roomEnd-.15:pos.z<-.85)&&Math.abs(pos.x-(lane+.5))<.15){
+                endsReached++;
+                if(endsReached==1&&!AutoMining.dimensions().contains("5 × 3 × 1"))
+                    throw new AssertionError("Undeclared five-wide server cut was not learned: "+AutoMining.dimensions());
+                if(flightDrill&&endsReached==1)mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("flight drill",false));
+                System.out.println("AUTOMINE_ROW_END "+endsReached+" lane="+lane+" pos="+pos);
+            }
+        }else if(endsReached==expectedLanes.length&&blockMined==null){
+            blockMined=server.submit(()->{
+                for(int x=0;x<=18;x++)for(int y=145;y<=147;y++)for(int z=1;z<=oreEnd;z++){
+                    boolean wall=x==5||x==6||x==12||x==13;
+                    var actual=server.getLevel(dimension).getBlockState(new net.minecraft.core.BlockPos(x,y,z));
+                    if(wall?!actual.is(net.minecraft.world.level.block.Blocks.STONE):!actual.isAir())return false;
+                }
+                return true;
+            });
         }else if(blockMined!=null&&blockMined.isDone()){
-            if(!blockMined.join()){blockMined=null;return;}
-            AutoMining.stop();ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
-            System.out.println("ADAPTIVE_SHORTCUT_DRILL_PASSED actual shortcut, survival hotbar equip and integrated-server block removal");
+            if(!blockMined.join())throw new AssertionError("At least one stone block remains in a tested lane");
+            if(!AutoMining.active()||!inv.getSelectedItem().is(Items.DIAMOND_PICKAXE))
+                throw new AssertionError("Did not keep the held pickaxe: "+inv.getSelectedItem()+" · "+AutoMining.status());
+            if(flightDrill){
+                if(!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen)||mc.mouseHandler.isMouseGrabbed())
+                    throw new AssertionError("Chat lost focus during flight turns");
+                mc.gui.setScreen(null);
+            }
+            net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+            blockMined=null;endsReached++;
+        }else if(endsReached>expectedLanes.length){
+            if(overviewTicks==0&&flyingStartTick==0&&AutoMining.active())return;
+            if(flightDrill){
+                if(peakFlightStep<8||instantCuts!=3*oreEnd)throw new AssertionError("Incomplete high-speed test: peak="+peakFlightStep+" instantCuts="+instantCuts);
+                if(++flyingStartTick==1){
+                    server.execute(()->server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"tp @a 9.5 145 0.5 0 0"));
+                    return;
+                }
+                if(!toggledInFlight){
+                    if(Math.abs(pos.x-9.5)>.15)return;
+                    mc.options.keyUp.setDown(true);mc.options.keySprint.setDown(true);
+                    if(mc.player.getDeltaMovement().z<8)return;
+                    net.minecraft.client.KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+                    toggledInFlight=true;return;
+                }
+                if(!AutoMining.active())throw new AssertionError("Held forward cancelled a flying start: "+AutoMining.status());
+                if(!AutoMining.status().startsWith("Rangée 2 ·")||pos.z>55)return;
+                mc.options.keyUp.setDown(false);mc.options.keySprint.setDown(false);
+                if(Math.abs(pos.x-2.5)>.15)throw new AssertionError("Flying restart lost the measured pickaxe width at "+pos);
+                AutoMining.stop();
+                System.out.println("AUTOMINE_FLIGHT_PASSED peak="+peakFlightStep+" blocks/tick, "+instantCuts+" instant server cuts; three five-wide lanes, two-block walls and a running start above eight blocks/tick verified");
+                done=true;mc.stop();return;
+            }
+            if(overviewTicks++==0){
+                server.execute(()->{
+                    var commands=server.getCommands();var source=server.createCommandSourceStack();
+                    for(var command:List.of("gamemode spectator @a","time set noon","weather clear","tp @a 9.5 160 -8 0 50"))
+                        commands.performPrefixedCommand(source,command);
+                });
+                if(!mc.gui.hud.isHidden())mc.gui.hud.toggle();
+            }
+            if(overviewTicks==30){
+                net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                    try{image.writeToFile(Path.of(System.getProperty("companion.uilab.root"),"build","automine-tunnels.png"));}
+                    catch(Exception failure){throw new RuntimeException(failure);}
+                    finally{image.close();}
+                });
+            }
+            if(overviewTicks<45)return;
+            if(++dropTicks==1){
+                server.execute(()->{
+                    var commands=server.getCommands();var source=server.createCommandSourceStack();
+                    for(var command:List.of("fill 30 142 0 34 150 10 air","fill 30 142 0 34 142 10 bedrock","fill 30 144 0 34 144 2 bedrock","fill 32 143 8 32 144 8 stone",
+                        "gamemode survival @a","tp @a 32.5 145 0.5 0 0","item replace entity @a weapon.mainhand with iron_pickaxe"))commands.performPrefixedCommand(source,command);
+                });
+                return;
+            }
+            if(!dropStarted&&Math.abs(pos.x-32.5)<.1&&!mc.player.isSpectator()){
+                kiru.swing.modules.ModuleControls.toggle("auto");dropStarted=true;
+            }
+            if(!dropStarted||pos.z<9)return;
+            if(!mc.level.getBlockState(new net.minecraft.core.BlockPos(32,143,8)).isAir()
+                ||!mc.level.getBlockState(new net.minecraft.core.BlockPos(32,144,8)).isAir())
+                throw new AssertionError("Single-block pickaxe left a feet or head obstruction");
+            if(!AutoMining.active()||Math.abs(pos.y-143)>.1||Math.abs(pos.x-32.5)>.15||Math.abs(mc.player.getXRot())>.01)
+                throw new AssertionError("Floor opening interrupted the straight row at "+pos);
+            AutoMining.stop();
+            ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
+            System.out.println("AUTOMINE_TUNNELS_PASSED crosshair column alignment, 5x3x1 level pitch, 7-block strides, five row ends, two-block descent and single-block tool clearance");
             done=true;mc.stop();
         }
-        if(drillTick==12||drillTick==60)System.out.println("ADAPTIVE_DRILL_STATE key="+drillStarted+" status="+AutoMining.status()+" position="+mc.player.position()+" tool="+inv.getSelectedItem()+" target="+mc.level.getBlockState(target));
+        if(drillTick%80==0)System.out.println("AUTOMINE_DRILL state="+AutoMining.status()+" position="+pos+" held="+inv.getSelectedItem());
     }
     private static final ItemStack[] originalBar=new ItemStack[9];
     private static ModuleSettings.AutoMiningSettings originalAuto;
@@ -1413,7 +1609,8 @@ public final class RpgMenuSmoke {
                 var worn=new ItemStack(Items.NETHERITE_PICKAXE);worn.setDamageValue(worn.getMaxDamage()-2);
                 inv.setItem(1,worn);inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));
                 inv.setItem(5,item(Items.DIAMOND_PICKAXE,"Pioche des galeries",0xabdaff,"Zone de minage : 3 × 3 × 2"));
-                if(!AutoMining.detectedTool().contains("case 6")||!AutoMining.dimensions().contains("3 × 3 × 2")||inv.getSelectedSlot()!=0)
+                inv.setSelectedSlot(5);
+                if(!AutoMining.detectedTool().contains("case 6")||!AutoMining.dimensions().contains("3 × 3 × 2")||inv.getSelectedSlot()!=5)
                     throw new AssertionError("Incorrect tool preview or hotbar changed during preview");
                 inspector("document.querySelector('[data-action=\"open:auto\"]').click()");
             }
@@ -1424,8 +1621,8 @@ public final class RpgMenuSmoke {
                 inspector("launchButtons()[0].click()");
             }
             case 17 -> {
-                if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.mining()||!AutoMining.status().contains("pause"))
-                    throw new AssertionError("Start control failed to equip the predicted tool and pause during settings");
+                if(!AutoMining.active()||inv.getSelectedSlot()!=5||AutoMining.input(mc.options.keyAttack,false))
+                    throw new AssertionError("Start control failed to keep the held tool and isolate settings input");
                 inspectorCheck("launchState()==='active'&&launchButtons()[0].disabled&&!launchButtons()[1].disabled");
                 inspector("launchButtons()[1].click()");
             }
@@ -1436,44 +1633,31 @@ public final class RpgMenuSmoke {
                 mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
             }
             case 34 -> {
-                inspectorCheck("launchState()==='blocked'&&launchButtons()[0].disabled&&document.querySelector('.mining-status').textContent.includes('barre rapide')");
+                inspectorCheck("launchState()==='blocked'&&launchButtons()[0].disabled&&document.querySelector('.mining-status').textContent.includes('pioche')");
                 inspectorCheck("launchButtons()[0].getBoundingClientRect().right<=document.querySelector('#vector-module-fields').getBoundingClientRect().right+1");
                 capture(api,"automine-tool-needed");
-                ModuleSettings.data.autoMining.mine=false;
             }
             case 41 -> {
-                inspectorCheck("launchState()==='ready'&&document.querySelector('.mining-heading h2').textContent==='Marche automatique'&&!document.querySelector('.mining-facts')");
-                ModuleSettings.data.autoMining.mine=true;
-                inv.setItem(2,new ItemStack(Items.IRON_PICKAXE));inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
+                inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
             }
             case 48 -> {
-                inspectorCheck("launchState()==='ready'&&!launchButtons()[0].disabled");
-                inspector("document.querySelector('[data-mining-group]').click()");
+                inspectorCheck("launchState()==='ready'&&!launchButtons()[0].disabled&&!document.querySelector('[data-mining-group]')");
             }
             case 55 -> {
-                inspectorCheck("vectorSettingsView.mode==='all'&&Array.from(document.querySelectorAll('details[open]')).some(g=>g.textContent.includes('Optimiser les BPS'))");
                 mc.getWindow().setWindowed(autoWindowWidth,autoWindowHeight);mc.options.guiScale().set(autoGuiScale);mc.resizeGui();
-                AutoMining.start();
-                inv.setSelectedSlot(0);AutoMining.tick();
-                if(AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual tool switch was overridden");
-                inv.setSelectedSlot(2);AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=2)throw new AssertionError("Healthy held pickaxe was replaced");
-                AutoMining.stop();inv.setItem(2,ItemStack.EMPTY);inv.setItem(5,ItemStack.EMPTY);inv.setSelectedSlot(1);
-                AutoMining.start();
-                if(AutoMining.active()||!AutoMining.status().contains("bon état"))throw new AssertionError("Critical pickaxe accepted");
-                inv.setSelectedSlot(0);inv.setItem(5,new ItemStack(Items.DIAMOND_PICKAXE));
-                ModuleSettings.data.autoMining.mine=false;AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Walking-only session changed hotbar");
-                AutoMining.stop();ModuleSettings.data.autoMining.mine=true;ModuleSettings.data.autoMining.adaptive=false;
-                AutoMining.start();
-                if(!AutoMining.active()||inv.getSelectedSlot()!=0)throw new AssertionError("Manual mining changed hotbar");
-                AutoMining.stop();
+                ModuleSettings.data.autoMining.adaptive=false;
+                ModuleSettings.data.autoMining.forward=false;
+                ModuleSettings.data.autoMining.mine=false;
+                kiru.swing.modules.ModuleControls.toggle("auto");
+                if(!AutoMining.active()||inv.getSelectedSlot()!=5)throw new AssertionError("Module toggle did not start held tool with a legacy profile");
+                kiru.swing.modules.ModuleControls.toggle("auto");
+                if(AutoMining.active())throw new AssertionError("Module toggle did not stop the route");
                 for(int i=0;i<9;i++)inv.setItem(i,originalBar[i]);
                 inv.setSelectedSlot(originalSlot);
                 ModuleSettings.data.autoMining=originalAuto;ModuleSettings.data.autoMiningEnabled=originalShortcut;
                 mc.gui.screen().onClose();
-                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, paused, stop, missing tool, recovery after hotbar change, compact layout and manual controls");
-                System.out.println("AUTOMINE_START_PASSED settings action, tool preview, footprint, healthy held preference, worn tool, manual handover, walking and manual mode");
+                System.out.println("AUTOMINE_LAUNCHER_PASSED ready, running behind settings, stop, missing tool, recovery after hotbar change, compact layout and single route");
+                System.out.println("AUTOMINE_START_PASSED settings action, held pickaxe, footprint, module toggle and legacy profile");
                 return true;
             }
         }
@@ -2088,10 +2272,37 @@ public final class RpgMenuSmoke {
                 case 10 -> ruleKey(InputConstants.KEY_END);
                 case 15 -> {
                     requireRuleEnd();capture(api,"autosell-rule-grid-compact");
+                    ruleKey(InputConstants.KEY_SPACE);itemKey("productKey",InputConstants.KEY_SPACE);
+                    if(saleField(view,"inspectedSlot")!=fixture.getSlot(44)||clicked!=-1)throw new AssertionError("Opening the rule changed its sale state");
+                    view.releaseKey(InputConstants.KEY_SPACE);
+                }
+                case 17 -> {
+                    capture(api,"autosell-rule-sheet");
+                    var slot=fixture.getSlot(44);var snapshot=slot.getItem();var previous=mc.player.containerMenu;
+                    try{
+                        mc.player.containerMenu=fixture;slot.set(new ItemStack(Items.STONE));
+                        itemKey("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Changed rule received a stale sheet action");
+                        slot.set(snapshot);itemKey("productKey",InputConstants.KEY_RETURN);
+                        if(clicked!=44)throw new AssertionError("Rule sheet sent the wrong slot");
+                        clicked=-1;itemKey("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        if(clicked!=-1)throw new AssertionError("Held Enter repeated the sheet action");
+                    }finally{mc.player.containerMenu=previous;slot.set(snapshot);}
+                    itemKey("productKey",InputConstants.KEY_ESCAPE);
+                }
+                case 19 -> {
+                    requireRuleEnd();
+                    var l=MenuRules.fit(width,height,MenuRules.Kind.AUTOSELL);
+                    clickAt(l.bodyX()+(l.columns()-1)*(l.cardWidth()+8)+12,l.bodyY()+(l.rows()-1)*(l.cardHeight()+7)+l.cardHeight()/2);
+                    if(saleField(view,"inspectedSlot")!=fixture.getSlot(44)||clicked!=-1)throw new AssertionError("Rule icon missed its sheet");
+                    itemKey("productKey",InputConstants.KEY_ESCAPE);
+                }
+                case 22 -> {
+                    requireRuleEnd();
                     clickRuleFilter(1);
                 }
-                case 20 -> clickRuleFilter(0);
-                case 25 -> {requireRuleEnd();view.search.setValue("Introuvable");}
+                case 25 -> clickRuleFilter(0);
+                case 28 -> {requireRuleEnd();view.search.setValue("Introuvable");}
                 case 30 -> {checkRuleSlots();view.search.setValue("");}
                 case 35 -> {
                     requireRuleEnd();var previous=mc.player.containerMenu;
@@ -2118,7 +2329,7 @@ public final class RpgMenuSmoke {
                     finally{mc.player.containerMenu=previous;}
                     if(clicked!=44)throw new AssertionError("Search result activated another rule");
                     mc.getWindow().setWindowed(reviewWidth,reviewHeight);
-                    System.out.println("AUTOSELL_GRID_PASSED responsive density, filter and query bookmarks, live deletion at last row, stale rule, original server slot and held key");
+                    System.out.println("AUTOSELL_GRID_PASSED responsive density, keyboard and icon inspection, stale sheet and held Enter, filter and query bookmarks, live deletion at last row and original server slot");
                     return true;
                 }
             }
@@ -2402,9 +2613,9 @@ public final class RpgMenuSmoke {
             if(clipped?lines.size()!=2||!text.endsWith("…"):!text.equals(name.replace(" ","")))
                 throw new AssertionError("Incorrect item name wrapping: "+text);
         }
-        private void oreInput(String handler,int key)throws Exception{
+        private void itemKey(String handler,int key)throws Exception{
             var input=ServerMenuView.class.getDeclaredMethod(handler,int.class);input.setAccessible(true);
-            if(!(boolean)input.invoke(view,key))throw new AssertionError("Ore guide ignored key "+key);
+            if(!(boolean)input.invoke(view,key))throw new AssertionError(handler+" ignored key "+key);
         }
         private void requireOreEnd()throws Exception{
             checkSelectedSlot(44);
@@ -2415,47 +2626,47 @@ public final class RpgMenuSmoke {
             switch(oreStep++){
                 case 0 -> {
                     oreWidth=mc.getWindow().getWidth();oreHeight=mc.getWindow().getHeight();oreScale=mc.options.guiScale().get();
-                    view.search.setFocused(false);oreInput("oreKey",InputConstants.KEY_END);
+                    view.search.setFocused(false);itemKey("oreKey",InputConstants.KEY_END);
                 }
                 case 5 -> {requireOreEnd();checkOreTitles();view.search.setValue("rare amethyste");}
                 case 10 -> {checkSelectedSlot(11);view.search.setValue("rien ici");}
                 case 15 -> {
                     checkSelectedSlot(-1);
                     mc.getWindow().setWindowed(1024,768);mc.options.guiScale().set(3);mc.resizeGui();
-                    view.search.setFocused(true);oreInput("oreKey",InputConstants.KEY_ESCAPE);view.search.setFocused(false);
+                    view.search.setFocused(true);itemKey("oreKey",InputConstants.KEY_ESCAPE);view.search.setFocused(false);
                 }
                 case 20 -> {
                     requireOreEnd();checkOreTitles();capture(api,"ore-index-bookmark");
                     int old=clicked;
-                    oreInput("oreKey",InputConstants.KEY_SPACE);oreInput("productKey",InputConstants.KEY_SPACE);
+                    itemKey("oreKey",InputConstants.KEY_SPACE);itemKey("productKey",InputConstants.KEY_SPACE);
                     view.releaseKey(InputConstants.KEY_SPACE);
-                    if(saleField(view,"inspectedOre")!=fixture.getSlot(44)||clicked!=old)throw new AssertionError("Reading an ore dispatched an action or repeated Space");
+                    if(saleField(view,"inspectedSlot")!=fixture.getSlot(44)||clicked!=old)throw new AssertionError("Reading an ore dispatched an action or repeated Space");
                 }
                 case 25 -> {
-                    capture(api,"ore-sheet-compact");oreInput("productKey",InputConstants.KEY_END);
+                    capture(api,"ore-sheet-compact");itemKey("productKey",InputConstants.KEY_END);
                 }
                 case 30 -> {
                     if((int)saleField(view,"detailScroll")<=0)throw new AssertionError("Could not read the final server description line");
                     var slot=fixture.getSlot(44);var snapshot=slot.getItem();var previous=mc.player.containerMenu;
                     try{
                         mc.player.containerMenu=fixture;clicked=-1;slot.set(new ItemStack(Items.STONE));
-                        oreInput("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        itemKey("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
                         if(clicked!=-1)throw new AssertionError("Replaced ore forwarded the old action");
-                        slot.set(snapshot);oreInput("productKey",InputConstants.KEY_RETURN);
+                        slot.set(snapshot);itemKey("productKey",InputConstants.KEY_RETURN);
                         if(clicked!=44)throw new AssertionError("Wrong original slot from ore sheet");
-                        clicked=-1;oreInput("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
+                        clicked=-1;itemKey("productKey",InputConstants.KEY_RETURN);view.releaseKey(InputConstants.KEY_RETURN);
                         if(clicked!=-1)throw new AssertionError("Held Enter sent the action twice");
                     }finally{mc.player.containerMenu=previous;slot.set(snapshot);}
-                    oreInput("productKey",InputConstants.KEY_ESCAPE);
+                    itemKey("productKey",InputConstants.KEY_ESCAPE);
                 }
                 case 35 -> {
                     requireOreEnd();
                     var l=MenuRules.fit(width,height,MenuRules.Kind.ORES,true);
                     int index=35%l.columns(),col=l.bodyX()+index*(l.cardWidth()+8),row=l.bodyY()+(l.rows()-1)*(l.cardHeight()+7);
                     clickAt(col+12,row+l.cardHeight()/2);
-                    if(saleField(view,"inspectedOre")!=fixture.getSlot(44))throw new AssertionError("Ore icon missed its read-only sheet");
+                    if(saleField(view,"inspectedSlot")!=fixture.getSlot(44))throw new AssertionError("Ore icon missed its read-only sheet");
                     mc.getWindow().setWindowed(oreWidth,oreHeight);mc.options.guiScale().set(oreScale);mc.resizeGui();
-                    oreInput("productKey",InputConstants.KEY_ESCAPE);fixture.getSlot(16).set(ItemStack.EMPTY);
+                    itemKey("productKey",InputConstants.KEY_ESCAPE);fixture.getSlot(16).set(ItemStack.EMPTY);
                 }
                 case 40 -> {
                     requireOreEnd();
@@ -2508,6 +2719,8 @@ public final class RpgMenuSmoke {
                 throw new AssertionError("Navigation did not preserve the final row");
         }
         private boolean reviewNavigation(CompanionApi api,net.minecraft.client.Minecraft mc)throws Exception{
+            // A catch-up tick may precede the first layout pass.
+            if(navReview==0&&view.searchBox().getY()==0)return false;
             switch(navReview++){
                 case 0 -> {
                     capture(api,"server-navigation");
@@ -2517,7 +2730,7 @@ public final class RpgMenuSmoke {
                     requireNavSlot(46);
                     navKey(InputConstants.KEY_RIGHT,true);
                     requireNavSlot(48);
-                    navKey(InputConstants.KEY_DOWN,false);navKey(InputConstants.KEY_DOWN,false);requireNavSlot(53);
+                    navKey(InputConstants.KEY_TAB,false);navKey(InputConstants.KEY_TAB,false);requireNavSlot(53);
                     box.setValue("suivante page");
                 }
                 case 5 -> {

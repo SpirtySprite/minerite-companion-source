@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "vector_nightfall",
+  "version": "1.0.0",
+  "name": "Nightfall • Minerite textures",
+  "description": "Lets the enabled Nightfall pack supply its own artwork alongside Minerite. Does nothing when the resource pack is off.",
+  "environment": "client",
+  "mixins": ["nightfall.mixins.json"],
+  "depends": { "fabricloader": ">=0.19.3", "minecraft": "26.2", "java": ">=25" }
+}

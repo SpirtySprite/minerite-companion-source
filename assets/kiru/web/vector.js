@@ -1,95 +1,102 @@
 /* Vector presentation layer. Actions, validation, module state and persistence remain in Java. */
 var vectorLastDirectory=null;
-function vectorBrand(model){return '<div class="vector-brand"><span class="vector-mark" aria-hidden="true"></span><strong>'+esc(model.brand)+'</strong></div>';}
-function frontMenu(model){
-    var icons={modules:'tab',settings:'overlay',wardrobe:'cosmetics',clicker:'crafting',wiki:'servermenus'};
-    var tools=(model.footer||[]).filter(function(a){return !!icons[a.id]});
-    var other=(model.footer||[]).filter(function(a){return !icons[a.id]});
-    return '<div class="vector-entry enter"><header>'+vectorBrand(model)+'<span>'+esc(model.username)+'</span></header>'+
-        '<main><h1>'+esc(model.kind==='pause'?'Reprendre la partie':model.brand)+'</h1>'+
-        '<div class="vector-entry-play">'+(model.actions||[]).map(function(a){return button(a,a.primary?'primary':'');}).join('')+'</div>'+
-        '<nav class="vector-entry-tools" aria-label="Outils du client">'+tools.map(function(a){return '<button data-action="'+esc(a.id)+'"'+(a.disabled?' disabled':'')+'>'+moduleIcon(icons[a.id])+'<span>'+esc(a.label)+'</span></button>';}).join('')+'</nav></main>'+
-        '<footer>'+other.map(function(a){return button(a,'quiet');}).join('')+'</footer></div>';
+function vectorBrand(m){
+    var mark='<svg aria-hidden="true" viewBox="0 0 84 78" fill="currentColor"><path fill-rule="evenodd" d="M42 1 77 21v36L42 77 7 57V21zM42 6 11 24v30l31 18 31-18V24z"/><path d="M1 22l20 8 21 32 21-32 20-8-41 47zM22 23l12 5 8 15 8-15 12-5-20 34zM42 11l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>';
+    return '<div class="crest">'+mark+'<span>'+esc(m.brand)+' <em>Client</em></span></div>';
 }
-function vectorHeader(model,mode){
-    var module=mode==='module',settings=mode==='settings';
-    return '<header class="vector-header">'+vectorBrand(model)+'<nav aria-label="Navigation du client">'+
-        button({id:module?'module:catalog':settings?'client:modules':'category:0',label:module&&model.module?model.module.returnLabel||'Modules':'Modules'},!settings?'vector-current':'')+
-        (!module?button({id:settings?'client:hud':'hud',label:'Éditeur HUD'}):'')+
-        (!module&&!settings?button({id:'settings',label:'Réglages'}):settings?'<span class="vector-current">Réglages</span>':'')+
-        '</nav>'+button({id:module?'module:catalog':'back',label:module?'Retour aux modules':'Fermer'},'vector-close')+'</header>';
+function libraryWordmark(m){return vectorBrand(m)}
+function iconAction(a,icon){
+    return '<button class="icon-key" data-action="'+esc(a.id)+'" title="'+esc(a.label)+'" aria-label="'+esc(a.label)+'">'+moduleIcon(icon)+'</button>';
 }
-function libraryWordmark(model){
-    return '<div class="library-wordmark"><span class="vector-mark"></span><strong>'+esc(model.brand)+'<small>CLIENT</small></strong></div>';
+function frontMenu(m){
+    var icons={modules:'tab',settings:'overlay',wardrobe:'cosmetics',wiki:'servermenus',more:'wheel'};
+    var tools='',exit='',extra='';
+    (m.footer||[]).forEach(function(a){
+        if(a.id==='modules')extra=button(a,'highlight');
+        if(icons[a.id])tools+=iconAction(a,icons[a.id]);
+        else if(a.label==='Options')tools+=iconAction(a,'inventoryStyle');
+        else exit+='<button class="icon-key" data-action="'+esc(a.id)+'" title="'+esc(a.label)+'" aria-label="'+esc(a.label)+'">×</button>';
+    });
+    return '<main class="landing"><header><span>'+esc(m.username)+'</span>'+exit+'</header>'+
+        '<section>'+vectorBrand(m)+'<div class="launch">'+
+        (m.actions||[]).map(function(a){return button(a)}).join('')+extra+'</div></section>'+
+        '<nav>'+tools+'</nav></main>';
 }
-function shortcutWorkspace(model){
-    var entries=model.entries||[];
-    var filters=model.navigation.map(function(tab){
-        return '<button data-action="'+esc(tab.id)+'" aria-pressed="'+!!tab.selected+'">'+esc(tab.label)+'</button>';
-    }).join('');
-    var rows=entries.map(function(row){
-        var id=esc(row.id),label=esc(row.label);
-        var help=row.clashes?'<small class="shortcut-clash">Aussi utilisé par '+esc(row.clashes)+'</small>':'';
-        var binding=row.listening?'Appuyez…':esc(row.binding);
-        return '<article id="binding-'+id+'" class="shortcut-row" data-setting-row="'+id+'"><div class="shortcut-name"><strong>'+label+'</strong>'+help+'</div>'+
-            '<button class="shortcut-key" data-action="bind:'+id+'" aria-label="Modifier la touche de '+label+'" aria-pressed="'+!!row.listening+'">'+binding+'</button>'+
-            '<div class="shortcut-row-tools"><button data-action="reset:'+id+'" title="Par défaut · '+esc(row.defaultKey)+'" aria-label="Rétablir '+label+'">Rétablir</button>'+
-            '<button data-action="clear:'+id+'" aria-label="Effacer la touche de '+label+'"'+(row.unbound?' disabled':'')+'>Effacer</button></div></article>';
-    }).join('');
-    var active=model.capture;
-    return '<main class="vector-shell shortcut-window"><header class="shortcut-head"><h1>Raccourcis</h1>'+
-        '<div class="library-find">'+moduleIcon('zoom')+'<input id="search" maxlength="80" placeholder="Action ou touche…" aria-label="Rechercher une action ou une touche" value="'+esc(model.query||'')+'">'+
-        (model.query?'<button data-directory-clear aria-label="Effacer la recherche">×</button>':'')+'</div>'+
-        button({id:'back',label:'Retour'},'quiet')+'</header>'+
-        '<nav class="shortcut-filters" aria-label="Afficher les raccourcis">'+filters+'</nav>'+
-        '<section class="scroll shortcut-list" aria-label="Affectations">'+(rows||'<p class="empty">Aucun raccourci dans cette vue.</p>')+'</section>'+
-        '<footer class="shortcut-footer'+(active?' listening':'')+'"><div role="status">'+(active?'<strong>'+esc(active)+'</strong><span>Appuyez sur une touche ou un bouton de souris. Échap annule, Suppr efface.</span>':esc(model.status))+'</div>'+
-        (!active?button({id:'reset-all',label:'Tout rétablir'},'quiet'):'')+'</footer></main>';
+
+function commandBar(m){
+    var home=m.kind==='modules',bindings=m.presentation==='keybindings';
+    return '<header class="command">'+vectorBrand(m)+'<nav>'+
+        button({id:home?'category:0':m.module?'module:catalog':'client:modules',label:'Mods'},home||m.module?'current':'')+
+        (home||m.module||bindings?button({id:home?'settings':'client:settings',label:'Réglages'}):'<button class="current" aria-current="page">Réglages</button>')+
+        (bindings?'<button class="current" aria-current="page">Raccourcis</button>':button({id:home?'shortcuts':'client:shortcuts',label:'Raccourcis'}))+'</nav>'+
+        '<button class="leave" data-action="back" aria-label="Fermer">×</button></header>';
 }
-function libraryNav(icon,label,attributes,caption){
-    return '<button '+attributes+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+moduleIcon(icon)+'<span>'+esc(caption||label)+'</span></button>';
-}
-function vectorSidebar(model){
-    var icons={quickActions:'zoom',wiki:'servermenus',addons:'crafting',shortcuts:'overlay'};
-    var tools=(model.footer||[]).filter(function(a){return icons[a.id]});
-    var filters=[['all','tab','Modules'],['favourites','objectives','Favoris'],['active','fps','Modules actifs']];
-    return '<aside class="library-rail">'+libraryWordmark(model)+'<nav aria-label="Bibliothèque">'+filters.map(function(f){
-        return libraryNav(f[1],f[2],'data-module-filter="'+f[0]+'" aria-pressed="'+(moduleFilter===f[0])+'"');
-    }).join('')+'</nav><nav aria-label="Outils du client">'+tools.map(function(a){
-        return libraryNav(icons[a.id],a.label,'data-action="'+esc(a.id)+'"',a.id==='quickActions'?a.label.split(' · ')[0]:a.label);
-    }).join('')+'</nav><div class="library-dock">'+libraryNav('overlay','Réglages','data-action="settings"')+
-        libraryNav('coordinates','Modifier le HUD','data-action="hud"')+'</div></aside>';
-}
-function vectorDirectoryRow(c,searching){
-    var identity=window.vectorIdentities&&window.vectorIdentities[c.id],color=c.customAccent||(identity&&identity.color);
-    var id=esc(c.id),label=esc(c.label),off=c.disabled?' disabled':'',accent=color?' style="--module-accent:#'+esc(color)+'"':'';
-    if(c.customAccent)accent=' style="--module-accent:#'+esc(c.customAccent)+';--library-icon:#'+esc(c.customAccent)+'"';
-    var hint=esc(c.disabled?c.reason:c.showDescription===false?'':c.help);
-    function tool(action,name,icon,attributes){
-        return '<button data-action="'+action+':'+id+'" title="'+name+'" aria-label="'+name+' · '+label+'" '+(attributes||'')+off+'>'+icon+'</button>';
+function railGuide(m){
+    if(m.kind==='modules'){
+        return '<div class="rail-guide" id="mod-guide"><strong>Modules</strong><p>Survolez un module pour voir sa description.</p></div>';
     }
-    var pin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path class="pin-head" d="M7 3h10v2h-2v5l3 3v2H6v-2l3-3V5H7z"/><path d="M12 15v7"/></svg>';
-    var gear='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 3 1-1h4l1 3 3 1 3 1v4l-2 2-1 3 1 3-3 2-3-1-3 1-3-2 1-3-2-2-2-1V8l3-1 2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
-    var state=c.disabled?'Indisponible':c.checked?'Activé':'Désactivé';
-    return '<article class="module-card vector-tile compact-tile '+(c.checked?'is-on':'is-off')+' '+esc(c.style||'')+'"'+accent+'>'+
-        '<button class="tile-identity" role="switch" aria-checked="'+!!c.checked+'" data-action="toggle:'+id+'" title="'+state+' · '+label+'" aria-label="'+label+'"'+off+'>'+
-        (c.showIcon===false?'':'<span>'+moduleIcon(c.id)+'</span>')+'<i class="tile-switch" aria-hidden="true"></i></button>'+
-        '<div class="tile-details">'+(searching?'<small class="result-category">'+esc(c.category)+'</small>':'')+
-        '<button class="tile-name" data-action="open:'+id+'" title="'+hint+'"'+off+'>'+label+'</button>'+
-        (searching?(hint?'<span class="result-help">'+hint+'</span>':'')+'</div>':'')+
-        '<div class="tile-tools">'+tool('pin','Favori',pin,'aria-pressed="'+!!c.favourite+'"')+tool('open','Réglages',gear)+'</div>'+(searching?'':'</div>')+'</article>';
+    var sections=moduleGroups(m);
+    return sections.length<2?'':'<div class="rail-guide"><strong>Rubriques</strong>'+sections.map(function(section){
+        return '<button data-jump-group="'+esc(section.id)+'">'+esc(section.title)+'</button>';
+    }).join('')+'</div>';
 }
+document.addEventListener('click',function(e){
+    var link=e.target.closest('[data-jump-group]');
+    if(link)vectorJumpSection(link.dataset.jumpGroup);
+});
+function describeTile(e){
+    var tile=e.target.closest('.library-grid .module-card'),guide=document.getElementById('mod-guide');
+    if(!guide||!tile)return;
+    var name=tile.querySelector('.tile-name');
+    if(guide.dataset.target===name.dataset.action)return;
+    guide.dataset.target=name.dataset.action;
+    guide.querySelector('strong').textContent=name.textContent;
+    guide.querySelector('p').textContent=name.title;
+}
+document.addEventListener('mouseover',describeTile);
+document.addEventListener('focusin',describeTile);
+function profileRail(m){
+    var profiles=m.hudProfiles||[];
+    return '<aside class="profiles"><nav aria-label="Profils du HUD">'+profiles.map(function(p,i){
+        return '<div class="profile-line" data-active="'+!!p.active+'"><button data-action="profile:select:'+i+'" title="'+esc(p.name)+'">'+esc(p.name)+'</button>'+
+        '<button data-rename="'+i+'" aria-label="Renommer '+esc(p.name)+'"><svg viewBox="0 0 24 24"><path d="m3 17 13-13 5 5L8 22H3zM18 2l2-2 5 5-2 2z"/></svg></button></div>';
+    }).join('')+'</nav>'+(m.prestigePlanner?'<button class="prestige-link" data-action="prestigePlan">Prochain prestige</button>':'')+railGuide(m)+'<button data-rename="new" '+(profiles.length>=32?'disabled':'')+' title="Dupliquer la disposition, les styles et la visibilité du HUD">Nouveau profil HUD</button>'+
+        '<button class="edit-hud" data-action="'+(m.kind==='modules'?'hud':'client:hud')+'">Modifier le HUD</button></aside>';
+}
+document.addEventListener('click',function(e){
+    var target=e.target.closest('[data-rename]');
+    if(!target||target.disabled||document.querySelector('.profile-dialog'))return;
+    var index=target.dataset.rename,create=index==='new',form=document.createElement('form');
+    form.className='profile-dialog';
+    form.innerHTML='<label>'+(create?'Nouveau profil HUD':'Renommer le profil')+'<input maxlength="32" required></label><p>Disposition, visibilité et style des panneaux du HUD</p><button type="button">Annuler</button><button type="submit">Enregistrer</button>';
+    var shade=document.createElement('div');
+    shade.className='profile-shade';
+    shade.appendChild(form);
+    document.getElementById('root').appendChild(shade);
+    shade.onclick=function(e){if(e.target===shade)shade.remove();};
+    form.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shade.remove();}};
+    var field=form.querySelector('input');
+    field.value=create?'Profil '+(current.hudProfiles.length+1):current.hudProfiles[index].name;
+    field.focus();field.select();
+    form.querySelector('button').onclick=function(){shade.remove()};
+    form.onsubmit=function(event){
+        event.preventDefault();
+        if(!field.value.trim())return;
+        send(create?'profile:new':'profile:rename:'+index,field.value);
+        shade.remove();
+    };
+});
 var directoryRightPress=null;
 document.addEventListener('mousedown',function(event){
-    directoryRightPress=event.button===2?event.target.closest('.library-grid .compact-tile'):null;
+    directoryRightPress=event.button===2?event.target.closest('.library-grid .module-card'):null;
 });
 document.addEventListener('contextmenu',function(event){
-    if(event.target.closest('.library-grid .compact-tile'))event.preventDefault();
+    if(event.target.closest('.library-grid .module-card'))event.preventDefault();
 });
 document.addEventListener('mouseup',function(event){
     var tile=directoryRightPress;
     directoryRightPress=null;
-    if(event.button!==2||!tile||tile!==event.target.closest('.library-grid .compact-tile'))return;
+    if(event.button!==2||!tile||tile!==event.target.closest('.library-grid .module-card'))return;
     var settings=tile.querySelector('.tile-name');
     if(settings&&!settings.disabled){
         settings.focus({preventScroll:true});
@@ -99,16 +106,21 @@ document.addEventListener('mouseup',function(event){
 function moduleDirectory(model){
     vectorLastDirectory=model;renderedModuleFilter=moduleFilter;
     var list=filteredCards(model);
-    var heading=moduleFilter==='favourites'?'Favoris':moduleFilter==='active'?'Modules actifs':'Modules';
     var searching=!!(model.query||'').trim(),count=list.length+' '+(searching?'résultat':'module')+(list.length===1?'':'s');
     var empty=searching?'Aucun module trouvé.':moduleFilter==='favourites'?'Aucun favori dans cette catégorie.':'Aucun module dans cette vue.';
-    return '<div class="vector-shell library-window">'+vectorSidebar(model)+'<main class="vector-main library-main">'+
-        '<header class="library-head"><div><h1>'+heading+'</h1><p role="status">'+count+'</p></div>'+
-        '<div class="library-find'+(searching?' has-query':'')+'">'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Rechercher un module…" value="'+esc(model.query||'')+'">'+
-        (searching?'<button type="button" data-directory-clear aria-label="Effacer la recherche" title="Effacer la recherche">×</button>':'<kbd aria-hidden="true">/</kbd>')+'</div>'+
-        '<button class="library-dismiss" data-action="back" title="Retour au jeu" aria-label="Retour au jeu">×</button></header>'+
-        '<nav class="library-tabs" aria-label="Catégories">'+(model.navigation||[]).map(function(a){return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'">'+esc(a.label)+'</button>';}).join('')+'</nav>'+
-        '<div class="scroll directory-results">'+(list.length?'<div class="library-grid'+(searching?' search-results':'')+'">'+list.map(function(c){return vectorDirectoryRow(c,searching)}).join('')+'</div>':'<div class="empty library-empty">'+empty+(searching?'<button type="button" data-directory-clear>Effacer la recherche</button>':'')+'</div>')+'</div></main></div>';
+    var categories=(model.navigation||[]).map(function(a,i){
+        return '<button data-action="'+esc(a.id)+'" aria-current="'+(a.selected?'page':'false')+'">'+esc(({Affichage:'HUD',Apparence:'Style',Interfaces:'Menus',Commandes:'Touches',Extensions:'Add-ons'})[a.label]||a.label)+'</button>';
+    }).join('');
+    return '<div class="client-window library-window">'+commandBar(model)+'<div class="catalog-body">'+profileRail(model)+'<main>'+
+        '<div class="filter-row"><nav>'+categories+'</nav><div class="filters-local">'+
+        '<button data-module-filter="'+(moduleFilter==='active'?'all':'active')+'" aria-pressed="'+(moduleFilter==='active')+'" title="Actifs" aria-label="Actifs">✓</button>'+
+        '<button data-module-filter="'+(moduleFilter==='favourites'?'all':'favourites')+'" aria-pressed="'+(moduleFilter==='favourites')+'" title="Favoris" aria-label="Favoris">★</button></div>'+
+        '<label>'+moduleIcon('zoom')+'<input id="search" maxlength="80" aria-label="Rechercher un module" placeholder="Recherche…" value="'+esc(model.query||'')+'">'+
+        (searching?'<button data-directory-clear aria-label="Effacer la recherche">×</button>':'')+'</label></div>'+
+        '<div class="directory-results" aria-label="'+count+'">'+(list.length?'<div class="library-grid'+(searching?' search-results':'')+'">'+list.map(function(c){return vectorDirectoryRow(c,searching,model.layout==='INSPECTOR')}).join('')+'</div>':'<div class="library-empty">'+empty+(searching?'<button data-directory-clear>Effacer la recherche</button>':'')+'</div>')+'</div></main></div></div>'+
+        '<nav class="toolbelt">'+(model.footer||[]).filter(function(a){return ['quickActions','addons','wiki','settings','hud'].indexOf(a.id)>=0}).map(function(a){
+            return iconAction(a,({quickActions:'wheel',addons:'crafting',wiki:'servermenus',settings:'overlay',hud:'coordinates'})[a.id]);
+        }).join('')+'</nav>';
 }
 document.addEventListener('click',function(event){
     if(!event.target.closest('[data-directory-clear]'))return;
@@ -162,8 +174,8 @@ function vectorSectionNavigation(model){
         return '<button data-action="'+esc(item.id)+'" aria-current="'+(item.selected?'page':'false')+'"><strong>'+esc(item.label)+'</strong>'+
             (item.advanced?'<small>Avancé</small>':'')+'</button>';
     }).join('');
-    return '<aside class="vector-sections">'+libraryWordmark(model)+'<nav class="vector-section-list" aria-label="Rubriques des réglages">'+groups+'</nav>'+
-        '<div class="rail-settings-links">'+button({id:'client:modules',label:'Modules'})+button({id:'client:hud',label:'Éditeur HUD'})+'</div></aside>';
+    return '<aside class="vector-sections"><nav class="vector-section-list" aria-label="Rubriques des réglages">'+groups+'</nav>'+
+        '</aside>';
 }
 function settingsBody(model){
     var sections=model.sections||[{id:'group:0',title:model.section||'Réglages',rows:model.rows||[],selected:true}];
@@ -177,21 +189,67 @@ function settingsBody(model){
 function vectorSearchFeedback(){
     return '<div class="vector-search-feedback" hidden><span role="status" aria-live="polite"></span><button data-vector-clear>Effacer</button></div>';
 }
+function glyphResults(model,query,page){
+    var tokens=searchable(query).split(/\s+/);
+    var rows=model.rows.filter(function(r){
+        if(!r.glyphSearch)r.glyphSearch=searchable(r.label+' '+r.help);
+        return tokens.every(function(token){return r.glyphSearch.indexOf(token)>=0});
+    });
+    var pages=Math.max(1,Math.ceil(rows.length/40));
+    page=Math.max(0,Math.min(pages-1,page));
+    var nav='<div class="glyph-pages"><button data-action="back">‹ Retour</button><strong>'+rows.length+' / '+model.rows.length+' glyphes</strong>'+
+        '<button data-glyph-page="'+(page-1)+'" aria-label="Précédent" '+(page===0?'disabled':'')+'>‹</button>'+
+        '<span>'+(page+1)+' / '+pages+'</span><button data-glyph-page="'+(page+1)+'" aria-label="Suivant" '+(page+1===pages?'disabled':'')+'>›</button></div>';
+    return nav+'<div class="scroll vector-settings-scroll">'+(rows.length?settingRows({rows:rows.slice(page*40,page*40+40)}):
+        '<p role="status">Aucun glyphe trouvé. Essayez NOEL ou A614.</p>')+'</div>';
+}
+document.addEventListener('click',function(e){
+    var button=e.target.closest('[data-glyph-page]');
+    if(button&&!button.disabled)document.getElementById('glyph-results').innerHTML=glyphResults(current,settingsQuery,Number(button.dataset.glyphPage));
+});
 function settingsWorkspace(model){
     var id=model.customizationModule;
     var heading='<div class="vector-settings-title"><h1>'+esc(model.title||'Réglages')+'</h1>'+(model.subtitle?'<p>'+esc(model.subtitle)+'</p>':'')+'</div>';
+    if(model.glyphPicker)return '<div class="flight vector-preferences">'+commandBar(model)+
+        '<div class="vector-body" style="display:flex"><main class="vector-main" style="width:100%">'+heading+
+        '<div class="vector-preference-search">'+settingsSearch().replace('Trouver un réglage…','Rechercher un glyphe…').replace('Rechercher dans tous les réglages','Rechercher un glyphe')+'</div>'+
+        '<div id="glyph-results">'+glyphResults(model,settingsQuery,0)+'</div></main></div></div>';
     if(id)heading='<div class="vector-customization-title"><span class="vector-customization-symbol" aria-hidden="true">'+moduleIcon(id)+'</span>'+heading+'</div>';
     var back=id&&model.footer&&model.footer[0]||{id:'back',label:'Retour'};
-    return '<div class="shell settings-shell vector-shell vector-preferences enter">'+vectorHeader(model,'settings')+
+    return '<div class="flight vector-preferences">'+commandBar(model)+
         '<div class="vector-body">'+vectorSectionNavigation(model)+'<main class="vector-main">'+heading+'<div class="vector-preference-search">'+settingsSearch()+vectorSearchFeedback()+'</div>'+
-        '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="vector-foot">'+button(back,'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
+        '<div class="scroll vector-settings-scroll">'+settingsBody(model)+'</div></main></div><footer class="notice"><span class="status" role="status">'+esc(model.status||'')+'</span></footer></div>';
 }
-var vectorSettingsView={key:'',mode:'essential',section:''},vectorDialogReturn=null;
+var vectorSettingsView={key:'',beforeSearch:null},vectorDialogReturn=null;
 var vectorOriginalModuleIcon=moduleIcon;
 moduleIcon=function(id){var entry=window.vectorIdentities&&(window.vectorIdentities[id]||window.vectorIdentities.extensions);if(!entry)return vectorOriginalModuleIcon(id);return '<svg class="vector-identity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--module-accent,#'+entry.color+')">'+entry.path+'</svg>';};
 function vectorRows(model){return (model.sections||[{rows:model.rows||[]}]).reduce(function(all,s){return all.concat(s.rows||[])},[]);}
-function settingRows(model){return '<div class="settings-list">'+(model.rows||[]).map(function(r){
+document.addEventListener('keydown',function(event){
+    if((event.key!=='Enter'&&event.keyCode!==13)||event.isComposing||event.repeat)return;
+    var input=event.target;
+    if(!input.matches||!input.matches('[data-staff-name]'))return;
+    var button=input.parentElement.querySelector('[data-action]');
+    if(!button||button.disabled)return;
+    event.preventDefault();
+    input.blur();
+    button.click();
+});
+function settingRows(model){return '<div class="settings-list">'+(model.rows||[]).map(function(r,index,rows){
     var off=r.disabled?' disabled':'',control='',id=esc(r.id);
+    if(r.role==='staffName'&&rows[index+1]&&rows[index+1].role==='staffAdd'){
+        var add=rows[index+1];
+        return '<div class="setting-row vector-setting-row staff-entry" data-setting-row="'+id+'" data-type="field">'+
+            '<div class="copy"><h3>'+esc(r.label)+'</h3><p>'+esc(r.help)+'</p></div><div class="vector-setting-control">'+
+            '<input class="vector-text-control" type="text" data-staff-name data-field="'+id+'" maxlength="256" autocomplete="off" spellcheck="false" placeholder="Pseudo du joueur" value="'+esc(r.value)+'" title="'+esc(r.help)+'" aria-label="'+esc(r.label)+'"'+off+'>'+
+            '<button data-action="'+esc(add.id)+'" title="'+esc(add.help)+'"'+(add.disabled?' disabled':'')+'>'+esc(add.value)+'</button></div></div>';
+    }
+    if(r.role==='staffAdd'&&index>0&&rows[index-1].role==='staffName')return '';
+    if(r.role==='staffRemove'||r.role==='staffDefault'){
+        var custom=r.role==='staffRemove';
+        return '<div class="setting-row vector-setting-row staff-member" title="'+esc(r.help)+'" data-setting-row="'+id+'" data-type="'+esc(r.type)+'">'+
+            '<div class="copy"><h3>'+esc(r.label)+'</h3>'+(custom?'<p>'+esc(r.help)+'</p>':'')+'</div><div class="vector-setting-control">'+
+            (custom?'<button data-action="'+id+'" aria-label="'+esc(r.value+' '+r.label)+'"'+off+'>'+esc(r.value)+'</button>':'<span class="value">'+esc(r.value)+'</span>')+'</div></div>';
+    }
     if(r.type==='action'&&r.role&&r.role.indexOf('destination:')===0){
         return '<div class="setting-row destination-row" data-setting-row="'+id+'" data-type="action" data-target-label="'+esc(r.value)+'"><button class="settings-destination" data-action="'+id+'"'+off+'>'+
             '<span class="destination-symbol">'+moduleIcon(r.role.slice(12))+'</span><span class="destination-arrow" aria-hidden="true">›</span>'+
@@ -200,19 +258,19 @@ function settingRows(model){return '<div class="settings-list">'+(model.rows||[]
     if(r.type==='toggle')control='<button class="switch vector-setting-toggle '+(r.checked?'on':'')+'" role="switch" aria-checked="'+!!r.checked+'" aria-label="'+esc(r.label)+'" data-action="'+id+'"'+off+'><i aria-hidden="true"></i><span class="vector-toggle-word" aria-hidden="true"></span></button>';
     else if(r.type==='slider'){
         var fill=(r.value-r.min)/(r.max-r.min)*100;
-        control='<div class="slider-box vector-number-control"><div class="slider-head"><button data-vector-step="'+id+'" data-direction="-1" aria-label="Diminuer '+esc(r.label)+'"'+off+'>−</button><label class="number-value"><input type="text" inputmode="decimal" maxlength="16" data-number="'+id+'" data-min="'+r.min+'" data-max="'+r.max+'" value="'+esc(r.value)+'" aria-label="Valeur exacte : '+esc(r.label)+'"'+off+'><span>'+esc(r.suffix)+'</span></label><button data-vector-step="'+id+'" data-direction="1" aria-label="Augmenter '+esc(r.label)+'"'+off+'>+</button></div>'+
+        control='<div class="slider-box vector-number-control"><div class="slider-head"><button data-vector-step="'+id+'" data-direction="-1" aria-label="Diminuer '+esc(r.label)+'"'+off+'>−</button><label class="number-value"><input type="text" inputmode="decimal" maxlength="16" data-number="'+id+'" data-min="'+r.min+'" data-max="'+r.max+'" value="'+esc(Math.round(r.value*100)/100)+'" aria-label="Valeur exacte : '+esc(r.label)+'"'+off+'><span>'+esc(r.suffix)+'</span></label><button data-vector-step="'+id+'" data-direction="1" aria-label="Augmenter '+esc(r.label)+'"'+off+'>+</button></div>'+
             '<div class="slider-track"><input type="range" data-field="'+id+'" data-suffix="'+esc(r.suffix)+'" min="'+r.min+'" max="'+r.max+'" step="'+r.step+'" value="'+r.value+'" style="--fill:'+fill+'%" aria-label="'+esc(r.label)+'"'+off+'></div>'+
-            '<div class="vector-range-limits"><span>'+r.min+esc(r.suffix)+'</span>'+(r.default!=null?'<button data-vector-reset="'+id+'"'+off+'>Défaut : '+r.default+esc(r.suffix)+'</button>':'')+'<span>'+r.max+esc(r.suffix)+'</span></div></div>';
+            '<div class="vector-range-limits"><span>'+r.min+esc(r.suffix)+'</span>'+(r.default!=null?'<button data-vector-reset="'+id+'" title="Défaut · '+r.default+esc(r.suffix)+'" aria-label="Valeur par défaut"'+off+'>↺</button>':'')+'<span>'+r.max+esc(r.suffix)+'</span></div></div>';
     }else if(r.type==='choice'){
         if((r.choices||[]).length<=4)control='<div class="vector-choice-chips" role="group" aria-label="'+esc(r.label)+'">'+r.choices.map(function(label,index){return '<button data-vector-choice="'+id+'" data-option="'+index+'" aria-pressed="'+(r.selected===index)+'"'+off+'>'+esc(label)+'</button>'}).join('')+'</div>';
         else control='<button class="vector-choice-open" data-vector-choice-open="'+id+'"'+off+'><span>'+esc((r.choices||[])[r.selected]||r.value)+'</span><span aria-hidden="true">⌄</span></button>';
     }else if(r.type==='field')control='<input class="vector-text-control" type="text" data-field="'+id+'" maxlength="256" value="'+esc(r.value)+'" aria-label="'+esc(r.label)+'"'+off+'>';
     else if(r.type==='action')control='<button class="vector-setting-action" data-action="'+id+'"'+off+'>'+esc(r.value||'Ouvrir')+' <span aria-hidden="true">↗</span></button>';
     else control='<span class="value vector-information">'+esc(r.value)+'</span>';
-    return '<div class="setting-row vector-setting-row" data-setting-row="'+id+'" data-type="'+esc(r.type)+'"><div class="copy"><h3>'+esc(r.label)+'</h3>'+(r.help?'<p>'+esc(r.help)+'</p>':'')+'</div><div class="vector-setting-control">'+control+'</div></div>';
+    return '<div title="'+esc(r.help||'')+'" class="setting-row vector-setting-row" data-setting-row="'+id+'" data-type="'+esc(r.type)+'"><div class="copy"><h3>'+esc(r.label)+'</h3>'+(r.help?'<p>'+esc(r.help)+'</p>':'')+'</div><div class="vector-setting-control">'+control+'</div></div>';
 }).join('')+'</div>';}
 function vectorProjection(model,query){
-    return model.module.view!=='appearance'&&model.module.view!=='hud'&&vectorSettingsView.mode==='essential'&&!searchable(query)?'essential':'sections';
+    return searchable(query)?'search':'all';
 }
 function vectorBookmark(fields){
     var viewport=fields.getBoundingClientRect();
@@ -244,11 +302,10 @@ function vectorRestore(fields,mark){
     }
 }
 function miningConsole(model){
-    var session=model.miningSession,rows={},manual;
+    var session=model.miningSession,rows={};
     model.sections.forEach(function(section){
         section.rows.forEach(function(row){
             if(row.role)rows[row.role]=row;
-            if(row.role==='forward')manual=section;
         });
     });
     function fact(row,icon){
@@ -258,47 +315,45 @@ function miningConsole(model){
         return '<button data-action="'+esc(row.id)+'"'+(row.disabled||disabled?' disabled':'')+'>'+label+'</button>';
     }
     var status=session.active?session.activity:session.issue||'Prêt à démarrer';
-    var title=session.mine||!session.forward?'Session de minage':'Marche automatique';
-    var hint='La session utilise vos commandes manuelles et votre direction de départ.';
-    if(!session.mine)hint='Le déplacement utilise l’objet que vous tenez en main.';
-    else if(!session.forward)hint='Vous minez depuis votre position actuelle.';
-    else if(rows.adaptive.checked)hint='Orientez-vous vers la galerie. La visée et l’allure s’adaptent en jeu.';
-    if(session.active&&rows.adaptive.checked)hint='Fermez les menus pour reprendre en jeu.';
+    var title='Minage automatique';
+    var hint=session.active?'Le minage continue pendant l’utilisation des menus et du chat.':'Visez un bloc avec la pioche en main. Vous vous centrez sur sa rangée puis minez jusqu’au bord. Deux blocs séparent les galeries.';
     return '<section class="vector-essentials mining-console"><div class="mining-launch">'+
         '<div class="mining-heading">'+moduleIcon('session')+'<h2>'+title+'</h2></div>'+
         '<p class="mining-status" data-state="'+(session.issue?'blocked':session.active?'active':'ready')+'" role="status">'+esc(status)+'</p>'+
         (session.issue?'':'<p class="mining-instruction">'+hint+'</p>')+
         '<div class="mining-controls">'+command(rows.start,'Démarrer',session.active||!!session.issue)+command(rows.stop,'Arrêter',!session.active)+'</div></div>'+
-        (session.mine?'<dl class="mining-facts">'+fact(rows.tool,'auto')+fact(rows.area,'coordinates')+'</dl>':'')+
-        settingRows({rows:[rows.adaptive,rows.shortcut]})+
-        '<button class="mining-manual" data-mining-group="'+esc(manual.id)+'">'+esc(manual.title)+' <span aria-hidden="true">›</span></button></section>';
+        '<dl class="mining-facts">'+fact(rows.tool,'auto')+fact(rows.area,'coordinates')+'</dl>'+
+        settingRows({rows:[rows.shortcut]})+'</section>';
+}
+function moduleGroups(m){
+    return m.sections&&m.sections.length?m.sections:[{id:'group:0',title:'Général',rows:m.rows||[]}];
 }
 function vectorModuleFields(model,searching){
-    var m=model.module,view=m.view||'options',sections=model.sections||[{id:'group:0',title:'Réglages',rows:model.rows||[],selected:true}];
-    if(view==='options'&&vectorSettingsView.mode==='essential'&&!searching){
-        if(model.miningSession)return miningConsole(model);
-        var basic=model.essentials||((sections.find(function(s){return !s.advanced})||sections[0]).rows||[]).slice(0,6);
-        return '<section class="vector-essentials"><div class="vector-essentials-heading"><h2>Les réglages essentiels</h2><span>'+basic.length+' réglages rapides</span></div>'+settingRows({rows:basic})+'</section>'+(model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'');
-    }
-    return '<div class="settings-with-preview"><div class="settings-sections">'+sections.map(function(s,index){return '<details class="settings-section vector-all-section" data-section="'+esc(s.id)+'" '+(!s.advanced&&(s.selected||index===0)?'open':'')+'><summary><span>'+esc(s.title)+'</span><span class="section-count">'+s.rows.length+' réglages'+(s.advanced?' · avancés':'')+'</span></summary>'+(s.help?'<p class="vector-section-help">'+esc(s.help)+'</p>':'')+settingRows(s)+'</details>';}).join('')+'<div class="settings-empty" role="status" hidden>Aucun réglage trouvé. Essayez un autre mot.</div></div>'+(model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
+    var body=moduleGroups(model).map(function(s){
+        return '<details open class="settings-section" data-section="'+esc(s.id)+'"><summary><span>'+esc(s.title)+'</span></summary>'+
+            settingRows({rows:s.rows.filter(function(row){
+                return searching||!model.miningSession||['start','stop','tool','area','adaptive','shortcut'].indexOf(row.role)<0;
+            })})+'</details>';
+    }).join('');
+    return (model.miningSession&&!searching?miningConsole(model):'')+
+        '<div class="settings-with-preview"><div class="settings-sections">'+body+
+        '<div class="settings-empty" role="status" hidden>Aucun réglage trouvé.</div></div>'+
+        (model.preview?'<aside id="settings-live-preview" class="settings-preview">'+previewMarkup(model.preview)+'</aside>':'')+'</div>';
 }
 function moduleEditor(model){
     var m=model.module,view=m.view||'options',key=m.id+'|'+view;
-    if(vectorSettingsView.key!==key){vectorSettingsView={key:key,mode:'essential',section:model.section,places:{},beforeSearch:null};}
-    else if(model.section!==vectorSettingsView.section){vectorSettingsView.section=model.section;vectorSettingsView.mode='all';}
-    var tabs=[{id:'options',label:'Réglages',enabled:m.options!==false},{id:'appearance',label:'Apparence',enabled:m.canCustomize},{id:'hud',label:'HUD',enabled:m.hasHud}].filter(function(a){return a.enabled});
-    return '<div class="vector-shell vector-module-simple inspector-window"><aside class="inspector-rail">'+libraryWordmark(model)+
-        button({id:'module:catalog',label:'‹ '+(m.returnLabel||'Modules')},'inspector-back')+
-        '<div class="inspector-identity">'+moduleIcon(m.id)+'<small>'+esc(m.category)+'</small><h1>'+esc(m.label)+'</h1></div>'+
-        '<nav aria-label="Vues du module">'+tabs.map(function(a){return libraryNav(({options:'overlay',appearance:'cosmetics',hud:'coordinates'})[a.id],a.label,'data-action="module:'+a.id+'" aria-current="'+(a.id===view?'page':'false')+'"');}).join('')+'</nav>'+
-        ((m.siblings||[]).length?'<button class="inspector-switch" data-vector-switch>Changer de module ⌄</button>':'')+'</aside>'+
-        '<header class="inspector-head"><h2>'+esc((tabs.find(function(a){return a.id===view})||tabs[0]||{}).label||'Réglages')+'</h2>'+
-        '<button data-action="module:favourite" aria-label="Favori" aria-pressed="'+!!m.favourite+'">'+(m.favourite?'★':'☆')+'</button>'+
-        '<button data-action="module:toggle" role="switch" aria-checked="'+!!m.enabled+'"'+(m.allowed===false?' disabled':'')+'>'+(m.enabled?'Activé':'Désactivé')+'</button></header>'+
-        '<div class="vector-body"><main class="vector-main"><div class="vector-module-intro">'+(view==='options'?'<div class="vector-mode-tabs" role="group" aria-label="Niveau de réglage"><button data-vector-mode="essential" aria-pressed="'+(vectorSettingsView.mode==='essential')+'">Essentiel</button><button data-vector-mode="all" aria-pressed="'+(vectorSettingsView.mode==='all')+'">Tous les réglages</button></div>':'')+settingsSearch()+
-        ((model.sections||[]).length>1?'<button class="vector-section-jump" data-vector-sections>Rubriques ⌄</button>':'')+'</div>'+
-        vectorSearchFeedback()+'<div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorProjection(model,settingsQuery)+'">'+vectorModuleFields(model,!!searchable(settingsQuery))+'</div></main></div>'+
-        '<footer class="vector-foot">'+button({id:'module:catalog',label:'‹ '+(m.returnLabel||'Modules')},'quiet')+'<span class="status" role="status">'+esc(model.status||'')+'</span>'+button({id:'back',label:view==='options'?'Terminé':'Retour'},'primary')+'</footer></div>';
+    if(vectorSettingsView.key!==key)vectorSettingsView={key:key,beforeSearch:null};
+    var tabs=[['options','Options',m.options!==false],['appearance','Apparence',m.canCustomize],['hud','HUD',m.hasHud]];
+    return '<div class="client-window vector-module-simple">'+commandBar(model)+'<div class="catalog-body">'+profileRail(model)+
+        '<main class="module-sheet"><header class="module-profile"><button data-action="module:catalog" aria-label="Retour aux modules">←</button>'+
+        moduleIcon(m.id)+'<strong>'+esc(m.label)+'</strong>'+settingsSearch()+'<button data-action="module:favourite" aria-label="Favori" aria-pressed="'+!!m.favourite+'">'+(m.favourite?'★':'☆')+'</button>'+
+        '<button class="power" data-action="module:toggle" role="switch" title="Activer ou désactiver" aria-checked="'+!!m.enabled+'"'+(m.allowed===false?' disabled':'')+'>'+(m.enabled?'Activé':'Désactivé')+'</button></header>'+
+        (m.description?'<p class="mod-description">'+esc(m.description)+'</p>':'')+
+        '<nav class="views">'+tabs.filter(function(t){return t[2]}).map(function(t){
+            return '<button data-action="module:'+t[0]+'" aria-current="'+(t[0]===view?'page':'false')+'">'+t[1]+'</button>';
+        }).join('')+((m.siblings||[]).length?'<button data-vector-switch>Changer de module ⌄</button>':'')+'</nav>'+
+        vectorSearchFeedback()+'<div class="scroll vector-settings-scroll" id="vector-module-fields" data-vector-source="'+vectorProjection(model,settingsQuery)+'">'+vectorModuleFields(model,!!searchable(settingsQuery))+'</div>'+
+        '<span class="status" role="status">'+esc(model.status||'')+'</span></main></div></div>';
 }
 var vectorLegacyFilterSettings=filterSettings;
 var preferencesBrowse={places:{},beforeSearch:null,query:''};
@@ -330,6 +385,8 @@ function vectorFilterRows(fields,normalized,preferences){
     if(normalized)feedback.querySelector('span').textContent=shown+' réglage'+(shown===1?'':'s');
 }
 filterSettings=function(query){
+    var results=document.getElementById('glyph-results');
+    if(results){results.innerHTML=glyphResults(current,query,0);return;}
     var preferences=document.querySelector('.vector-preferences');
     var fields=preferences?preferences.querySelector('.vector-settings-scroll'):document.getElementById('vector-module-fields');
     if(!fields)return vectorLegacyFilterSettings(query);
@@ -350,25 +407,10 @@ filterSettings=function(query){
     browse.query=normalized;
 };
 function vectorRerenderSettings(){document.getElementById('root').innerHTML=render(current);filterSettings(settingsQuery);}
-function vectorChangeMode(mode){
-    var fields=document.getElementById('vector-module-fields');
-    vectorSettingsView.places[vectorSettingsView.mode]=vectorSettingsView.beforeSearch||vectorBookmark(fields);
-    vectorSettingsView.beforeSearch=null;
-    vectorSettingsView.mode=mode;
-    settingsQuery='';
-    vectorRerenderSettings();
-    vectorRestore(document.getElementById('vector-module-fields'),vectorSettingsView.places[mode]);
-}
 function vectorJumpSection(id){
-    if(vectorProjection(current,'')==='essential')vectorChangeMode('all');
-    else if(settingsQuery)vectorClearSearch();
-    var fields=document.getElementById('vector-module-fields');
-    var group=Array.from(fields.querySelectorAll('details')).find(function(node){return node.dataset.section===id;});
-    if(!group)return;
-    group.open=true;
-    fields.scrollTop+=group.getBoundingClientRect().top-fields.getBoundingClientRect().top;
-    group.querySelector('summary').focus({preventScroll:true});
-    send(id,'');
+    if(settingsQuery)vectorClearSearch();
+    var group=Array.from(document.querySelectorAll('#vector-module-fields details')).find(function(n){return n.dataset.section===id});
+    if(group){group.open=true;group.scrollIntoView({block:'start'});}
 }
 function vectorClearSearch(){
     var input=document.getElementById('settings-search');
@@ -424,10 +466,8 @@ document.addEventListener('click',function(event){
     }
     if(target.hasAttribute('data-vector-clear')){vectorClearSearch();return;}
     if(target.hasAttribute('data-vector-sections')){vectorOpenDialog('section');return;}
-    if(target.hasAttribute('data-mining-group')){vectorJumpSection(target.dataset.miningGroup);return;}
     if(target.hasAttribute('data-vector-switch')){vectorOpenDialog('module');return;}
     if(target.hasAttribute('data-vector-pick')){var kind=target.dataset.vectorPickKind,id=target.dataset.vectorPick;var rowId=target.dataset.vectorRow;vectorCloseDialog();if(kind==='section'){vectorJumpSection(id);return;}send(kind==='module'?'module:sibling:'+id:rowId,kind==='module'?'':id);return;}
-    if(target.hasAttribute('data-vector-mode')){vectorChangeMode(target.dataset.vectorMode);document.querySelector('[data-vector-mode="'+target.dataset.vectorMode+'"]').focus({preventScroll:true});revealSection(current);return;}
     var rows=current&&current.kind==='settings'?vectorRows(current):[],row;
     if(target.hasAttribute('data-vector-choice-open')){row=rows.find(function(r){return r.id===target.dataset.vectorChoiceOpen});if(row&&!row.disabled)vectorOpenDialog('choice',row);return;}
     if(target.hasAttribute('data-vector-choice')){row=rows.find(function(r){return r.id===target.dataset.vectorChoice});if(row&&!row.disabled)send(row.id,target.dataset.option);return;}
@@ -460,7 +500,7 @@ document.addEventListener('keydown',function(event){
     if(event.key==='Tab'){var controls=Array.from(dialog.querySelectorAll('button,input')).filter(function(n){return !n.hidden&&!n.disabled&&n.getClientRects().length});var first=controls[0],last=controls[controls.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
 });
 var vectorLegacyEscape=window.escapePage;
-window.escapePage=function(){if(document.getElementById('vector-picker-dialog')){vectorCloseDialog();return true;}return vectorLegacyEscape();};
+window.escapePage=function(){var form=document.querySelector('.profile-dialog');if(form){shade.remove();return true;}if(document.getElementById('vector-picker-dialog')){vectorCloseDialog();return true;}return vectorLegacyEscape();};
 var vectorLegacyPatchSettings=patchSettings;
 patchSettings=function(old,model){
     // The launcher derives its commands and guidance from several rows. Morph them together.
@@ -469,7 +509,7 @@ patchSettings=function(old,model){
     if(patched)vectorRows(model).forEach(function(r){if(r.type!=='choice')return;document.querySelectorAll('[data-vector-choice]').forEach(function(n){if(n.dataset.vectorChoice===r.id)n.setAttribute('aria-pressed',String(Number(n.dataset.option)===r.selected));});document.querySelectorAll('[data-vector-choice-open]').forEach(function(n){if(n.dataset.vectorChoiceOpen===r.id)n.querySelector('span').textContent=(r.choices||[])[r.selected]||r.value;});});
     return patched;
 };
-var vectorOriginalHudEditor=hudEditor;
+
 function positionHudInspector(model){
     var inspector=document.querySelector('.hud-inspector');
     if(!inspector)return;
@@ -490,7 +530,7 @@ function openHudInspector(m,tray,panel){
     var selected=(m.choices||[]).find(function(c){return c.selected});
     var tabs=[['widgets','WIDGETS','Panneaux'],['adjust','ADJUST','Options'],['alignment','ALIGN','Aligner']];
     return '<aside class="hud-inspector scroll" data-web-control aria-label="Éditeur du HUD"><header>'+
-        '<span class="vector-mark" aria-hidden="true"></span><strong>Éditeur HUD</strong>'+button({id:'back',label:'Terminé'},'primary')+'</header>'+
+        ''+vectorBrand(m)+'<strong>HUD</strong>'+button({id:'back',label:'Terminé'},'primary')+'</header>'+
         '<div class="hud-selection">'+moduleIcon(selected?selected.icon:'coordinates')+'<strong>'+esc(m.selectedLabel)+'</strong>'+
         '<button data-action="undo" aria-label="Annuler" title="Annuler · Ctrl+Z" '+(m.canUndo?'':'disabled')+'>↶</button>'+
         '<button data-action="redo" aria-label="Rétablir" title="Rétablir · Ctrl+Y" '+(m.canRedo?'':'disabled')+'>↷</button></div>'+
@@ -498,7 +538,7 @@ function openHudInspector(m,tray,panel){
         '<section class="hud-inspector-pane">'+panel+'</section><div class="hud-inspector-ranges">'+editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</div>'+
         '<footer>'+button({id:'modules',label:'Modules'})+button({id:'preferences',label:'Réglages'})+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'}):'')+button({id:'hide',label:'Masquer · H'})+'</footer></aside>';
 }
-hudEditor=function(m){
+function hudEditor(m){
     if(m.hidden)return '<button class="hud-reopen" data-web-control data-action="hide">Outils du HUD · H</button>';
     var tray=m.tray||'NONE',panel='';
     if(tray==='WIDGETS')panel='<div class="hud-picker hud-widget-choices">'+(m.choices||[]).map(function(c){
@@ -516,9 +556,19 @@ hudEditor=function(m){
     if(tray==='ADJUST')panel='<div class="hud-tray-tools">'+button({id:'visible',label:m.visible?'Visible en jeu':'Masqué en jeu'},m.visible?'selected':'')+button({id:'style',label:m.style},'quiet')+button({id:'reset',label:'Rétablir ce panneau'},'quiet')+'</div>'+
         (m.selected===0?'<div class="hud-tray-tools"><span>'+esc(m.rows)+' lignes de trouvailles</span>'+button({id:'rows-down',label:'−',disabled:m.rows<=3})+button({id:'rows-up',label:'+',disabled:m.rows>=16})+'</div>':'');
     if(panel)return openHudInspector(m,tray,panel);
-    return '<div class="vector-hud-editor '+(m.dockTop?'vector-hud-top-dock':'')+'"><header class="vector-hud-top" data-web-control>'+vectorBrand(m)+'<nav>'+button({id:'modules',label:'Modules'},'quiet')+button({id:'preferences',label:'Réglages'},'quiet')+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'},'quiet'):'')+'</nav><span>Éditeur HUD</span>'+button({id:'hide',label:'Masquer · H'},'quiet')+button({id:'back',label:'Terminé'},'primary')+'</header>'+
-        '<nav class="vector-hud-bottom" data-web-control aria-label="Outils du HUD"><div class="vector-hud-selected"><small>PANNEAU SÉLECTIONNÉ</small><strong>'+esc(m.selectedLabel)+'</strong><div>'+button({id:'widgets',label:'Panneaux'},tray==='WIDGETS'?'selected':'')+button({id:'adjust',label:'Options'},tray==='ADJUST'?'selected':'')+button({id:'alignment',label:'Aligner'},tray==='ALIGN'?'selected':'')+button({id:'undo',label:'↶',disabled:!m.canUndo},'quiet')+button({id:'redo',label:'↷',disabled:!m.canRedo},'quiet')+'</div></div>'+
-        editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</nav><div class="vector-hud-hint">Glisser pour déplacer · coins ou molette pour redimensionner · flèches 1 px · Maj + flèches 5 px</div></div>';
+    if(m.playMenu)return '<div class="play-hub" data-web-control>'+vectorBrand(m)+
+        '<button class="open-catalog" data-action="modules">'+moduleIcon('tab')+'Modules</button>'+
+        '<nav>'+button({id:'preferences',label:'Réglages'})+(m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'}):'')+
+        button({id:'widgets',label:'HUD'})+'</nav></div>'+
+        '<div class="play-close" data-web-control>'+button({id:'hide',label:'Masquer · H'})+button({id:'back',label:'Reprendre'})+'</div>';
+    return '<div class="hud-canvas '+(m.dockTop?'dock-above':'')+'">'+
+        '<header data-web-control>'+vectorBrand(m)+button({id:'modules',label:'Modules'})+button({id:'preferences',label:'Réglages'})+
+        (m.wardrobe?button({id:'wardrobe',label:'Cosmétiques'}):'')+button({id:'hide',label:'Masquer · H'})+button({id:'back',label:'Terminé'},'primary')+'</header>'+
+        '<div class="hud-console vector-hud-bottom" data-web-control><div class="hud-console-title"><strong>'+esc(m.selectedLabel)+'</strong>'+
+        '<button data-action="undo" aria-label="Annuler" '+(m.canUndo?'':'disabled')+'>↶</button>'+
+        '<button data-action="redo" aria-label="Rétablir" '+(m.canRedo?'':'disabled')+'>↷</button></div>'+
+        '<nav>'+button({id:'widgets',label:'Panneaux'})+button({id:'adjust',label:'Options'})+button({id:'alignment',label:'Aligner'})+'</nav>'+
+        editorRange('scale','Taille',m.scale,40,250)+editorRange('opacity','Opacité',m.opacity,0,100)+'</div></div>';
 };
 
 // Minecraft reuses a parent Screen when a child closes. The host gives its saved place back on the first render.
@@ -610,7 +660,7 @@ window.updatePage=function(model){
     var hudPlace=hudTools&&current.tray===model.tray?studioPlace(hudTools):null;
     var shortcuts=same&&model.presentation==='keybindings'&&document.querySelector('.shortcut-list');
     var shortcutScope=shortcuts&&(model.filter!==current.filter||model.query!==current.query);
-    var shortcutAtEnd=shortcuts&&shortcuts.scrollTop>0&&shortcuts.scrollHeight-shortcuts.clientHeight-shortcuts.scrollTop<1;
+    var shortcutPlace=shortcuts&&!shortcutScope?vectorBookmark(shortcuts):null;
     if(!same)shortcutPlaces={};
     if(shortcutScope&&!current.query)shortcutPlaces[current.filter]=vectorBookmark(shortcuts);
     var directory=same&&model.kind==='modules'&&directoryScroller(),directoryChanged=false,restoreHome=null;
@@ -623,12 +673,12 @@ window.updatePage=function(model){
             if(!(model.query||'').trim())restoreHome=directoryHomes[nextScope];
         }
     }
-    var studio=same&&model.kind==='studio'&&!model.fullscreen&&document.querySelector('.studio-model-scroll');
+    var studio=same&&model.locker&&document.querySelector('.studio-model-scroll');
     var nextStudioPlace=null;
     if(!same)studioBeforeSearch=null;
     if(studio){
         var category=function(m){return (m.navigation||[]).find(function(item){return item.selected;}).id;};
-        if(category(current)!==category(model)){
+        if(category(current)!==category(model)||current.scope!==model.scope){
             studioBeforeSearch=null;
             nextStudioPlace={top:0};
         }else if(current.query!==model.query){
@@ -652,6 +702,8 @@ window.updatePage=function(model){
         vectorSettingsView.key='';
     }
     var result=vectorOriginalUpdatePage(model);
+    document.body.classList.toggle('binding-view',model.presentation==='keybindings');
+    if(model.presentation==='keybindings')prepareBindingFocus(model);
     if(model.kind==='hudeditor'&&!draggingControl){
         positionHudInspector(model);
         var tools=document.querySelector('.hud-inspector');
@@ -661,8 +713,8 @@ window.updatePage=function(model){
         var list=document.querySelector('.shortcut-list');
         list.scrollTop=0;
         if(!model.query)vectorRestore(list,shortcutPlaces[model.filter]);
-    }else if(shortcutAtEnd){
-        shortcuts.scrollTop=shortcuts.scrollHeight;
+    }else if(shortcutPlace){
+        vectorRestore(document.querySelector('.shortcut-list'),shortcutPlace);
     }
     if(directoryChanged)restoreDirectoryPlace(directoryScroller(),restoreHome);
     if(directoryIntent){
@@ -684,3 +736,58 @@ window.updatePage=function(model){
     if(sectionChanged)revealSection(model);
     return result;
 };
+
+// Keep help visible in the embedded renderer, which has no browser tooltip layer.
+function showControlHint(e){
+    var target=e.target.closest('.vector-setting-row[title],.icon-key[title],.filters-local [title],.tile-options [aria-label],[data-vector-reset]');
+    var hint=document.getElementById('control-hint');
+    if(!target||!(target.title||target.getAttribute('aria-label'))){if(hint)hint.remove();return;}
+    if(!hint){hint=document.createElement('div');hint.id='control-hint';document.getElementById('root').appendChild(hint);}
+    hint.textContent=target.title||target.getAttribute('aria-label');
+    var r=target.getBoundingClientRect();
+    hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,r.left+(r.width-hint.offsetWidth)/2))+'px';
+    hint.style.top=(r.top>hint.offsetHeight+12?r.top-hint.offsetHeight-7:r.bottom+7)+'px';
+}
+document.addEventListener('mouseover',showControlHint);
+document.addEventListener('focusin',showControlHint);
+['scroll','mousedown','keydown','mouseleave'].forEach(function(type){
+    document.addEventListener(type,function(){var hint=document.getElementById('control-hint');if(hint)hint.remove();},true);
+});
+
+function prestigePage(m){
+    function control(id,text,disabled){return button({id:id,label:text,disabled:!!disabled});}
+    function picker(id,name,value,automatic,n,max){
+        return '<section><small>'+name+' · '+(automatic?'Auto':'Manuel')+'</small><div>'+
+            control(id+'-','−',n===0)+'<strong>'+esc(value)+'</strong>'+control(id+'+','+',n===max)+'</div></section>';
+    }
+    function step(r){
+        return '<article><strong>'+esc(r.name)+'</strong><b>'+esc(r.cost)+'</b>'+
+            (r.items?'<p>'+esc(r.items)+'</p>':'')+(r.tasks?'<p>'+esc(r.tasks)+'</p>':'')+
+            (r.progress?'<p class="live">'+esc(r.progress)+'</p>':'')+'</article>';
+    }
+    function row(r){
+        var numbers=m.tab===3?[r.bag,r.stored,r.extra]:[r.required,r.used,r.missing];
+        return '<div class="plan-row '+(r.done?'complete':'')+'"><span>'+esc(r.name)+'</span>'+
+            numbers.map(function(n){return '<b>'+esc(n)+'</b>';}).join('')+'</div>';
+    }
+    var tabs=['Ressources','Fabrication','Étapes','Sources'];
+    var help=['Les lingots déjà disponibles réduisent les besoins bruts. Les objectifs de minage sont séparés.',
+        'Les quantités à fabriquer incluent les composants des lingots manquants.',
+        'Coûts cumulés en supposant les objets consommés à chaque évolution. Les objectifs de minage sont par palier.',
+        'Stocks inclus dans le calcul. Rouvrez les coffres après un transfert pour actualiser les quantités.'];
+    var columns=m.tab===3?['Objet','Sac','Stockages','Ajouts']:['Objet','Besoin','Utilisé',m.tab===1?'À fabriquer':'À obtenir'];
+    return '<div class="client-window plan-window"><header class="command">'+vectorBrand(m)+'<nav>'+
+        tabs.map(function(t,i){return button({id:'tab'+i,label:t},i===m.tab?'current':'');}).join('')+
+        '</nav><button class="leave" data-action="back" aria-label="Retour">×</button></header>'+
+        '<div class="plan-body"><aside>'+picker('rank','Prestige',m.rank<0?'Inconnu':m.rank,m.rankAuto,m.rank,10)+
+        picker('tier','Pioche',m.tier<0?'Inconnue':m.subtitle,m.tierAuto,m.tier,19)+control('auto','Détection auto')+
+        '<section><small>Compter</small>'+control('stock',m.inventoryOnly?'Sac uniquement':'Sac et stockages')+'</section>'+
+        control('storage','Gérer les stockages')+control('extra','Ajout manuel')+'</aside>'+
+        '<div class="plan-detail"><div class="plan-head"><strong>'+esc(m.title)+'</strong>'+
+        (m.target?'<span>Pioche '+esc(m.target)+'</span>':'')+'</div>'+
+        (m.hint?'<p>'+esc(m.hint)+'</p>':'<div class="plan-budget">'+esc(m.coins)+' $ au total'+(m.moneyLeft?' · Manque '+esc(m.moneyLeft)+' $':'')+' · '+m.xp+' niveaux d’XP'+
+        (m.level>=0?' (reste '+Math.max(0,m.xp-m.level)+')':'')+'</div><p>'+help[m.tab]+'</p>'+
+        (m.tab===2?'':'<div class="plan-row plan-columns">'+columns.map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>')+
+        '<div class="plan-scroll" tabindex="0">'+(m.rows.length?m.rows.map(m.tab===2?step:row).join(''):'<p>Aucun besoin supplémentaire.</p>')+'</div>')+
+        '<div class="plan-note">'+esc(m.note)+'</div></div></div></div>';
+}

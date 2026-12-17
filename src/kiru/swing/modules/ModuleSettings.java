@@ -22,9 +22,17 @@ public final class ModuleSettings {
             }
         } catch (Exception failure) { System.getLogger("KiruModules").log(System.Logger.Level.WARNING, "Could not read module settings", failure); }
         if(data.localCosmetics==null)data.localCosmetics=new kiru.swing.cosmetics.CosmeticSettings();data.localCosmetics.sanitize();
-        if(data.smartMining==null)data.smartMining=new kiru.swing.modules.mining.SmartMiningSettings();data.smartMining.sanitize();
         if(data.cameraLock==null)data.cameraLock=new CameraLockSettings();data.cameraLock.sanitize();
         if(data.zoom==null)data.zoom=new ZoomSettings();data.zoom.sanitize();
+        if(data.perspective==null)data.perspective=new PerspectiveSettings();data.perspective.sanitize();
+        if(data.motionBlur==null)data.motionBlur=new MotionBlurSettings();data.motionBlur.sanitize();
+        data.extraStaff=StaffPresence.cleanExtras(data.extraStaff);
+        data.crateSeconds=Math.clamp(data.crateSeconds,5,20);
+        if(data.crateLoot==null)data.crateLoot=new LinkedHashMap<>();
+        data.crateLoot.values().removeIf(v->v==null||v.name()==null||v.count()<=0);
+        if(data.textRules==null)data.textRules=new TextRules.Settings();
+        data.textRules.sanitize();
+        TextRules.apply(data.textRules);
         if(data.updates==null)data.updates=new kiru.swing.update.UpdateSettings();
         if(data.inventoryButtons==null)data.inventoryButtons=new kiru.swing.menus.InventoryButtonSettings();data.inventoryButtons.sanitize();
         if(data.playUi==null)data.playUi=new kiru.swing.hud.PlayUiSettings();
@@ -36,10 +44,10 @@ public final class ModuleSettings {
         if(data.blockOverlay==null)data.blockOverlay=new BlockOverlaySettings();
         data.blockOverlay.sanitize();
         if (data.appearance == null) { data.appearance = new Appearance(); }
-        if (data.viewTarget == null) { data.viewTarget = new ViewTarget(); }
-        data.viewTarget.sanitize();
         if (data.chatStyle == null) { data.chatStyle = new ChatStyle(); }
         data.chatStyle.sanitize();
+        if (data.oreSweep == null) data.oreSweep = new OreSweepSettings();
+        data.oreSweep.sanitize();
         if (data.autoMining == null) { data.autoMining = new AutoMiningSettings(); }
         if (data.autoMining.target == null) { data.autoMining.target = new ViewTarget(); }
         data.autoMining.target.sanitize();
@@ -64,11 +72,25 @@ public final class ModuleSettings {
 
     public static final class Data {
         public int setupVersion;
+        public ArrayList<kiru.swing.hud.HudProfiles.Entry> hudProfiles=new ArrayList<>();
+        public int activeHudProfile;
         public NoelCalendar.Settings noel=new NoelCalendar.Settings();
         public kiru.swing.cosmetics.CosmeticSettings localCosmetics=new kiru.swing.cosmetics.CosmeticSettings();
         public kiru.swing.update.UpdateSettings updates=new kiru.swing.update.UpdateSettings();
         public kiru.swing.menus.InventoryButtonSettings inventoryButtons=new kiru.swing.menus.InventoryButtonSettings();
         public ZoomSettings zoom=new ZoomSettings();
+        public PerspectiveSettings perspective=new PerspectiveSettings();
+        public MotionBlurSettings motionBlur=new MotionBlurSettings();
+        public List<String> extraStaff=List.of();
+        public boolean quietTnt;
+        public boolean hideBlast=true,hideDebris=true,hideFuseSmoke=true,hideFuseFlash=true,muteBlast=true,muteFuse=true;
+        public boolean atlas,petStudio;
+        public int atlasX=74,atlasY=4;
+        public int atlasSize=132,petLook,atlasRange=32;
+        public boolean atlasGrid=true,atlasSurface;
+        public int crateSeconds=5;
+        public Map<String,CrateLoot.Row> crateLoot=new LinkedHashMap<>();
+        public TextRules.Settings textRules=new TextRules.Settings();
         public kiru.swing.ui.UiOptions interfaceUi = new kiru.swing.ui.UiOptions();
         public kiru.swing.hud.PlayUiSettings playUi = new kiru.swing.hud.PlayUiSettings();
         public kiru.swing.front.FrontSettings frontMenus = new kiru.swing.front.FrontSettings();
@@ -79,15 +101,12 @@ public final class ModuleSettings {
         public boolean rarityBorder=true,rarityHoverCorners=true,raritySelectedFill=true;
         public double rarityFillOpacity=.07,rarityMuted=.65;
         public boolean commandWheel = true;
-        public boolean clickerEnabled=true;
-        public boolean viewAnglesEnabled = true;
         public boolean autoMiningEnabled = true;
         public CameraLockSettings cameraLock=new CameraLockSettings();
         public Appearance appearance = new Appearance();
-        public ViewTarget viewTarget = new ViewTarget();
         public ChatStyle chatStyle = new ChatStyle();
+        public OreSweepSettings oreSweep = new OreSweepSettings();
         public AutoMiningSettings autoMining = new AutoMiningSettings();
-        public kiru.swing.modules.mining.SmartMiningSettings smartMining=new kiru.swing.modules.mining.SmartMiningSettings();
         public Map<String, Appearance> presets = new LinkedHashMap<>();
         public boolean perModelAppearance = true;
         public Map<String, Appearance> modelAppearances = new LinkedHashMap<>();
@@ -126,7 +145,7 @@ public final class ModuleSettings {
         }
     }
     public static final class AutoMiningSettings {
-        /** Automatic decisions are optional; all original manual controls remain available. */
+        /** Retained for round-tripping older profiles. Tunnel mining has no mode settings. */
         public boolean adaptive = true;
         public boolean optimiseBps;
         public boolean forward = true;

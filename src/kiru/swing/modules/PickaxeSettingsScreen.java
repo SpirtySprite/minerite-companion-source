@@ -57,7 +57,7 @@ public final class PickaxeSettingsScreen extends SettingsScreen {
             action("Ouvrir ou fermer Vesper","Replier la lame ou ouvrir le couteau",()->"Basculer",()->{kiru.swing.weapons.ButterflyKnife.fold();minecraft.gui.setScreen(null);});
         }
         action("Swing style","Choose your first-person arm motion",()->s().style,()->{var styles=List.of("Existing","Chop","Sweep","Snap","Vanilla","Still");s().style=styles.get((styles.indexOf(s().style)+1)%styles.size());save();});
-        toggle("Model animations","Use the model's authored animations",()->s().authoredAnimation,()->{s().authoredAnimation=!s().authoredAnimation;save();});
+        toggle(net.minecraft.client.resources.language.I18n.get("options.vector.model_animations"),"Use the model's authored animations",()->s().authoredAnimation,()->{s().authoredAnimation=!s().authoredAnimation;save();});
         control("Swing strength","Overall strength for studio swing styles",()->s().swing*100,0,150,"%",v->s().swing=v/100);
         control("Swing travel","Movement amount for Existing, Chop, Sweep and Snap",()->s().swingTravel*100,0,300,"%",v->s().swingTravel=v/100);
         control("Swing pitch","Forwards and backwards rotation amount",()->s().swingPitch*100,0,300,"%",v->s().swingPitch=v/100);
@@ -80,5 +80,4 @@ public final class PickaxeSettingsScreen extends SettingsScreen {
     private void save(){s().sanitize();ModuleSettings.save();}
     @Override protected String backLabel(){return "Pickaxe studio";}
     @Override protected String defaultStatus(){return ModuleSettings.data.perModelAppearance?"Saved for this model":"Shared across models";}
-    @Override public void onClose(){if(inWorkbench())super.onClose();else minecraft.gui.setScreen(new AppearanceScreen());}
 }
