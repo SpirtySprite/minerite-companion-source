@@ -4,7 +4,7 @@
   "provides": [
     "kiru_pickaxe_swing"
   ],
-  "version": "2.0.23",
+  "version": "2.0.26",
   "name": "Vector",
   "description": "Interface de jeu, suivi du minage et outils pour Minerite.",
   "environment": "client",

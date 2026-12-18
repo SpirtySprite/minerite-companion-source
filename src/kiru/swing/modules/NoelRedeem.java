@@ -32,6 +32,7 @@ public final class NoelRedeem {
     private static final Pattern DECEMBER=Pattern.compile("\\b(\\d{1,2})(?:er)?\\s+decembre\\b");
     private static final Pattern CONFIRM=Pattern.compile("(?:valider|confirmer|envoyer|verifier|soumettre|validate|confirm|submit|redeem|ok)(?: (?:le |mon |ce )?code)?");
     private static NoelRedeem pending;
+    private final long clickedAt=System.nanoTime();
     private final String code;
     private final int day;
     private final Screen calendar;
@@ -99,7 +100,10 @@ public final class NoelRedeem {
         if(request.submitted!=null){
             if(screen==request.submitted||screen instanceof WaitingForResponseScreen)return;
             if(screen!=null){pending=null;AutoNoel.tick(mc);return;}
-            if(mc.player.containerMenu!=mc.player.inventoryMenu||request.returnDelay-->0)return;
+            if(mc.player.containerMenu!=mc.player.inventoryMenu)return;
+            if(AutoNoel.active()){
+                if(!NoelPacing.canReopen(request.clickedAt,System.nanoTime()))return;
+            }else if(request.returnDelay-->0)return;
             pending=null;
             mc.player.connection.sendCommand("noel");
             return;

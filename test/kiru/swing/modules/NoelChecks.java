@@ -5,6 +5,12 @@ import com.google.gson.Gson;
 
 public final class NoelChecks {
     public static void main(String[] args){
+        for(int day=0;day<24;day++){
+            long click=day*1_000_000_000L;
+            require(!NoelPacing.canReopen(click,click+999_999_999L),"Early calendar reopen");
+            require(NoelPacing.canReopen(click,click+1_000_000_000L),"One second from click");
+            require(NoelPacing.canReopen(click,click+1_300_000_000L),"Extra wait after slow response");
+        }
         require(NoelHolograms.day("§c§lJour 1")==1,"Formatted header missed");
         require(NoelHolograms.day("Jour 24")==24,"Last day missed");
         for(String invalid:List.of("Jour 0","Jour 25","Jour 999","Bonjour 1","Jour 1 récompense"))
